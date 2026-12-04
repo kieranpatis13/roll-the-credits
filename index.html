@@ -306,6 +306,64 @@
       height: 410px;
     }
 
+    /* Card height & Grid width controls based on size & aspect ratios */
+    .cards-grid.size-compact {
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .cards-grid.size-standard {
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .cards-grid.size-large {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+    }
+
+    /* Compact Card Heights */
+    .cards-grid.size-compact .media-card.aspect-portrait {
+      height: 310px;
+    }
+    .cards-grid.size-compact .media-card.aspect-landscape {
+      height: 220px;
+    }
+    .cards-grid.size-compact .media-card.aspect-square {
+      height: 270px;
+    }
+
+    /* Standard Card Heights */
+    .cards-grid.size-standard .media-card.aspect-portrait {
+      height: 410px;
+    }
+    .cards-grid.size-standard .media-card.aspect-landscape {
+      height: 290px;
+    }
+    .cards-grid.size-standard .media-card.aspect-square {
+      height: 350px;
+    }
+
+    /* Large Card Heights */
+    .cards-grid.size-large .media-card.aspect-portrait {
+      height: 510px;
+    }
+    .cards-grid.size-large .media-card.aspect-landscape {
+      height: 350px;
+    }
+    .cards-grid.size-large .media-card.aspect-square {
+      height: 430px;
+    }
+
+    /* Aspect Ratio Overrides */
+    .media-card.aspect-portrait .media-poster-wrapper {
+      aspect-ratio: 4 / 5;
+    }
+    .media-card.aspect-landscape .media-poster-wrapper {
+      aspect-ratio: 16 / 9;
+    }
+    .media-card.aspect-square .media-poster-wrapper {
+      aspect-ratio: 1 / 1;
+    }
+
     .media-card:hover {
       transform: translateY(-8px);
       box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
@@ -314,7 +372,6 @@
 
     .media-poster-wrapper {
       position: relative;
-      aspect-ratio: 4 / 5; /* 1080 x 1350 px aspect ratio */
       background-color: #0b0c10;
       display: flex;
       align-items: center;
@@ -1205,6 +1262,24 @@
               <option value="Paramount+">Paramount+</option>
             </select>
           </div>
+
+          <div class="filter-group">
+            <span class="filter-label">Size</span>
+            <select id="viewSizeSelect" class="form-select" onchange="updateViewSettings()">
+              <option value="compact">Compact</option>
+              <option value="standard" selected>Standard</option>
+              <option value="large">Large</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-label">Aspect</span>
+            <select id="viewAspectSelect" class="form-select" onchange="updateViewSettings()">
+              <option value="portrait" selected>Portrait (4:5)</option>
+              <option value="landscape">Landscape (16:9)</option>
+              <option value="square">Square (1:1)</option>
+            </select>
+          </div>
         </div>
 
         <!-- Library List Container -->
@@ -1807,6 +1882,14 @@
       updateStorageStatusBadge();
       updatePrefillInstructions();
 
+      // Restore view settings selections
+      if (appState.viewSize) {
+        document.getElementById("viewSizeSelect").value = appState.viewSize;
+      }
+      if (appState.viewAspect) {
+        document.getElementById("viewAspectSelect").value = appState.viewAspect;
+      }
+
       // Click outside to close IMDB search dropdown
       document.addEventListener("click", (e) => {
         const dropdown = document.getElementById("imdbSearchDropdown");
@@ -1816,6 +1899,14 @@
         }
       });
     });
+
+    // Update and persist card view configurations
+    function updateViewSettings() {
+      appState.viewSize = document.getElementById("viewSizeSelect").value;
+      appState.viewAspect = document.getElementById("viewAspectSelect").value;
+      saveStateToLocalStorage();
+      renderLibrary();
+    }
 
     // Detect environment and update footer storage badge
     function updateStorageStatusBadge() {
@@ -2084,6 +2175,10 @@
       const genreFilter = document.getElementById("libraryFilterGenre").value;
       const platformFilter = document.getElementById("libraryFilterPlatform") ? document.getElementById("libraryFilterPlatform").value : "all";
 
+      const cardSize = appState.viewSize || "standard";
+      const cardAspect = appState.viewAspect || "portrait";
+
+      container.className = `cards-grid size-${cardSize}`;
       container.innerHTML = "";
 
       const filteredList = getActiveProfile().library.filter(item => {
@@ -2114,7 +2209,7 @@
 
       filteredList.forEach(item => {
         const card = document.createElement("div");
-        card.className = "media-card";
+        card.className = `media-card aspect-${cardAspect}`;
         card.onclick = () => showInfoModal(item, false);
 
         card.innerHTML = `
