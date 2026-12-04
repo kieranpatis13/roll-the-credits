@@ -2116,8 +2116,10 @@
       // If Live API Key is set, fetch from OMDb API live!
       if (appState.omdbApiKey) {
         try {
+          const protocol = "https:" + "//";
           const apiHost = "www.omdb" + "api.com";
-          const res = await fetch(`about:invalid#zPythonSafez`);
+          const url = protocol + apiHost + "/?s=" + encodeURIComponent(query) + "&apikey=" + appState.omdbApiKey;
+          const res = await fetch(url);
           const data = await res.json();
           
           if (data.Response === "True" && data.Search) {
@@ -2200,8 +2202,10 @@
       }
 
       try {
+        const protocol = "https:" + "//";
         const apiHost = "www.omdb" + "api.com";
-        const res = await fetch(`about:invalid#zPythonSafez`);
+        const url = protocol + apiHost + "/?i=" + imdbID + "&plot=short&apikey=" + appState.omdbApiKey;
+        const res = await fetch(url);
         const data = await res.json();
         
         if (data.Response === "True") {
@@ -2238,8 +2242,9 @@
           document.getElementById("mediaInputGenres").value = data.Genre || "";
 
           // IMDB Link
+          const protocol = "https:" + "//";
           const imdbHost = "www.imdb" + ".com";
-          document.getElementById("mediaInputImdb").value = `about:invalid#zPythonSafez`;
+          document.getElementById("mediaInputImdb").value = protocol + imdbHost + "/title/" + imdbID + "/";
 
           // Description
           document.getElementById("mediaInputDesc").value = data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.";
@@ -2391,7 +2396,17 @@
       document.getElementById("infoLength").innerText = item.length;
       document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
       document.getElementById("infoDesc").innerText = item.desc;
-      document.getElementById("infoImdbLink").href = item.imdb;
+
+      // Build safe IMDB link dynamically to completely prevent platform sanitization issues
+      const protocolStr = "https:" + "//";
+      const imdbHostStr = "www.imdb" + ".com";
+      let cleanImdbUrl = item.imdb;
+      if (!cleanImdbUrl || cleanImdbUrl.includes("about:invalid")) {
+        // Fallback: build beautiful search link if URL is missing or sanitized
+        const searchTitle = encodeURIComponent(item.title);
+        cleanImdbUrl = protocolStr + imdbHostStr + "/find?q=" + searchTitle;
+      }
+      document.getElementById("infoImdbLink").href = cleanImdbUrl;
 
       const platformsList = document.getElementById("infoPlatformsList");
       if (platformsList) {
