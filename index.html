@@ -1194,6 +1194,9 @@
         <button class="nav-tab" onclick="switchView('profile')">
           <i class="fa-solid fa-user"></i> Profile
         </button>
+        <button class="nav-tab" onclick="switchView('settings')">
+          <i class="fa-solid fa-gear"></i> Settings
+        </button>
       </nav>
 
       <div class="user-profile-badge" onclick="switchView('profile')">
@@ -1432,9 +1435,16 @@
             <form id="profileForm" onsubmit="saveProfile(event)" class="form-grid">
               <input type="hidden" id="profileInputId">
               
+              <div class="form-field form-grid-full" style="align-items: center; justify-content: center; text-align: center; margin-bottom: 8px;">
+                <div class="profile-avatar-large" id="formAvatarPreview" style="background-size: cover; width: 80px; height: 80px; margin: 0 auto 8px auto; border: 2px solid var(--border-color); border-radius: 4px;"></div>
+                <button type="button" class="btn btn-secondary" onclick="regenerateFormAvatar()" style="padding: 6px 12px; font-size: 11px;">
+                  <i class="fa-solid fa-arrows-rotate"></i> Change Profile Picture
+                </button>
+              </div>
+              
               <div class="form-field form-grid-full">
                 <label for="profileInputName">Profile Name</label>
-                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Mum, Dad, Family, etc.">
+                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Mum, Dad, Family, etc." oninput="updateFormAvatarPreview()">
               </div>
               
               <div class="form-field form-grid-full">
@@ -1469,6 +1479,93 @@
             </form>
           </div>
 
+        </div>
+      </section>
+
+      <!-- 5. SETTINGS VIEW -->
+      <section id="view-settings" class="app-view">
+        <div class="profile-container" style="max-width: 650px;">
+          <div class="section-title-bar">
+            <h2 class="section-headline">
+              <i class="fa-solid fa-gear"></i> System Settings
+            </h2>
+          </div>
+
+          <div class="form-grid">
+            <!-- Group A: Localization Preferences -->
+            <div class="form-field form-grid-full" style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 12px;">
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
+                <i class="fa-solid fa-globe"></i> Localization &amp; Region
+              </h4>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-field">
+                  <label for="settingsLanguage">Preferred Language</label>
+                  <select id="settingsLanguage" class="form-select" onchange="saveSystemSettings()">
+                    <option value="en" selected>English</option>
+                    <option value="es">Español (Spanish)</option>
+                    <option value="fr">Français (French)</option>
+                    <option value="de">Deutsch (German)</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="settingsCountry">Rating Standards (Country)</label>
+                  <select id="settingsCountry" class="form-select" onchange="saveSystemSettings()">
+                    <option value="uk" selected>United Kingdom (U, PG, 12A, 15, 18)</option>
+                    <option value="us">United States (G, PG, PG-13, R, NC-17)</option>
+                    <option value="ca">Canada (G, PG, 14A, 18A)</option>
+                    <option value="au">Australia (G, PG, M, MA15+, R18+)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Group B: API Preferences -->
+            <div class="form-field form-grid-full" style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 12px;">
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
+                <i class="fa-solid fa-key"></i> Integrations &amp; API Keys
+              </h4>
+              <div class="form-field">
+                <label for="settingsApiKey">OMDb API Key (Live Metadata Pulls)</label>
+                <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" placeholder="e.g. 7f1e5d2b (Leave blank for offline mock search)" oninput="saveSystemSettings()">
+                <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                  Saves automatically to browser localStorage. Set a key to enable real-time IMDb listings search inside the pre-fill tool!
+                </span>
+              </div>
+            </div>
+
+            <!-- Group C: App Preferences -->
+            <div class="form-field form-grid-full" style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 12px;">
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
+                <i class="fa-solid fa-sliders"></i> App Preferences
+              </h4>
+              <div class="form-field">
+                <label for="settingsRollSpeed">Randomizer Roll Speed</label>
+                <select id="settingsRollSpeed" class="form-select" onchange="saveSystemSettings()">
+                  <option value="cinematic" selected>Cinematic Reel (1.2s delay)</option>
+                  <option value="instant">Instant Decision (No delay)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Group D: Backup & Factory Reset -->
+            <div class="form-field form-grid-full">
+              <h4 style="font-size: 15px; font-weight: 700; color: #ff4d4d; margin-bottom: 12px;">
+                <i class="fa-solid fa-triangle-exclamation"></i> Danger Zone
+              </h4>
+              <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">
+                These actions are permanent. Wiping or resetting your data cannot be undone. Back up your configurations by exporting below!
+              </p>
+              
+              <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <button class="btn btn-secondary" onclick="exportWatchlistData()" style="flex: 1;">
+                  <i class="fa-solid fa-download"></i> Export Watchlist Backup
+                </button>
+                <button class="btn btn-primary" onclick="triggerResetHousehold()" style="flex: 1; background-color: var(--brand);">
+                  <i class="fa-solid fa-trash-arrow-up"></i> Reset Household Database
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1561,7 +1658,7 @@
           </div>
 
           <div class="form-field">
-            <label for="mediaInputAge">UK Age Rating</label>
+            <label for="mediaInputAge" id="mediaAgeLabel">UK Age Rating</label>
             <select id="mediaInputAge" class="form-select" required>
               <option value="U">U</option>
               <option value="PG">PG</option>
@@ -1848,11 +1945,17 @@
     }
 
     // Dynamic procedural SVG Avatar Generator (produces random themed abstract geometric imagery per profile)
-    function generateProfileAvatarSVG(profileId, name, color) {
-      // Seed based on ID and Name to keep avatar stable/persistent per profile
-      let seed = parseInt(profileId) || 0;
-      for (let i = 0; i < name.length; i++) {
-        seed += name.charCodeAt(i);
+    function generateProfileAvatarSVG(profileId, name, color, seedValue) {
+      // Seed based on ID and Name to keep avatar stable/persistent per profile, or custom seedValue
+      let seed = 0;
+      if (seedValue !== undefined && seedValue !== null) {
+        // Map any float or string seed stably
+        seed = Math.floor(parseFloat(seedValue) * 1000000) || 42;
+      } else {
+        seed = parseInt(profileId) || 0;
+        for (let i = 0; i < name.length; i++) {
+          seed += name.charCodeAt(i);
+        }
       }
       
       // Pseudo-random LCG helper
@@ -2004,6 +2107,23 @@
         document.getElementById("viewSizeSelect").value = appState.viewSize;
       }
 
+      // Restore system settings selectors
+      if (appState.settingsLanguage) {
+        document.getElementById("settingsLanguage").value = appState.settingsLanguage;
+      }
+      if (appState.settingsCountry) {
+        document.getElementById("settingsCountry").value = appState.settingsCountry;
+      }
+      if (appState.settingsRollSpeed) {
+        document.getElementById("settingsRollSpeed").value = appState.settingsRollSpeed;
+      }
+      const settingsApiKeyInput = document.getElementById("settingsApiKey");
+      if (settingsApiKeyInput) {
+        settingsApiKeyInput.value = appState.omdbApiKey || "";
+      }
+      
+      updateAgeRatingOptions();
+
       // Click outside to close IMDB search dropdown
       document.addEventListener("click", (e) => {
         const dropdown = document.getElementById("imdbSearchDropdown");
@@ -2048,6 +2168,93 @@
         drawer.style.display = "none";
         btn.classList.remove("active");
         btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Filters`;
+      }
+    }
+
+    // Systems settings controllers
+    function saveSystemSettings() {
+      appState.settingsLanguage = document.getElementById("settingsLanguage").value;
+      appState.settingsCountry = document.getElementById("settingsCountry").value;
+      appState.settingsRollSpeed = document.getElementById("settingsRollSpeed").value;
+      
+      // Keep OMDb API key synced
+      appState.omdbApiKey = document.getElementById("settingsApiKey").value.trim();
+      
+      saveStateToLocalStorage();
+      updateAgeRatingOptions();
+      updatePrefillInstructions();
+    }
+
+    function updateAgeRatingOptions() {
+      const country = appState.settingsCountry || "uk";
+      const label = document.getElementById("mediaAgeLabel");
+      const select = document.getElementById("mediaInputAge");
+      if (!label || !select) return;
+
+      let options = [];
+      if (country === "uk") {
+        label.innerText = "UK Age Rating";
+        options = ["U", "PG", "12A", "15", "18"];
+      } else if (country === "us") {
+        label.innerText = "US Age Rating";
+        options = ["G", "PG", "PG-13", "R", "NC-17"];
+      } else if (country === "ca") {
+        label.innerText = "CA Age Rating";
+        options = ["G", "PG", "14A", "18A"];
+      } else {
+        label.innerText = "AU Age Rating";
+        options = ["G", "PG", "M", "MA15+", "R18+"];
+      }
+
+      const currentVal = select.value;
+      select.innerHTML = options.map(opt => `<option value="${opt}">${opt}</option>`).join("");
+      
+      if (options.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.selectedIndex = 0;
+      }
+    }
+
+    // Export watchlist backup
+    function exportWatchlistData() {
+      try {
+        const backupStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([backupStr], { type: "application/json" });
+        
+        // Since iframe sandboxing blocks downloads natively, provide copy to clipboard fallback
+        navigator.clipboard.writeText(backupStr).then(() => {
+          alert("Watchlist Backup copied to clipboard successfully! Paste it in a safe document to back up your profiles.");
+        }).catch(err => {
+          console.warn("Clipboard copy failed. Displaying backup directly:", err);
+          alert(backupStr);
+        });
+      } catch (e) {
+        alert("Failed to export data: " + e.message);
+      }
+    }
+
+    // Reset household database
+    function triggerResetHousehold() {
+      const conf = confirm("Are you absolutely sure you want to reset the household database? This will permanently wipe all profiles, watchlists, ratings, and system configurations.");
+      if (conf) {
+        localStorage.removeItem("rollTheCredits_state");
+        appState = {
+          profiles: [],
+          activeProfileId: null,
+          omdbApiKey: "",
+          settingsLanguage: "en",
+          settingsCountry: "uk",
+          settingsRollSpeed: "cinematic"
+        };
+        saveStateToLocalStorage();
+        
+        alert("Database wiped successfully. Let's create your first profile!");
+        
+        // Re-initialize onboarding view
+        applyThemeColor("#00b0ff");
+        updateProfileUI();
+        switchView("profile");
       }
     }
 
@@ -2168,7 +2375,7 @@
       const headerAvatarEl = document.getElementById("headerAvatar");
       if (headerAvatarEl) {
         headerAvatarEl.innerText = ""; // Clearplain text initial
-        headerAvatarEl.style.backgroundImage = `url("${generateProfileAvatarSVG(activeProfile.id, activeProfile.name, activeProfile.color)}")`;
+        headerAvatarEl.style.backgroundImage = `url("${generateProfileAvatarSVG(activeProfile.id, activeProfile.name, activeProfile.color, activeProfile.avatarSeed)}")`;
         headerAvatarEl.style.backgroundSize = "cover";
       }
       document.getElementById("headerName").innerText = activeProfile.name;
@@ -2180,7 +2387,7 @@
           const isActive = (p.id === activeProfile.id);
           return `
             <div class="profile-card" onclick="selectActiveProfile(${p.id})">
-              <div class="profile-avatar-large" style="background-image: url('${generateProfileAvatarSVG(p.id, p.name, p.color)}'); background-size: cover; border-color: ${isActive ? '#fff' : 'transparent'};">
+              <div class="profile-avatar-large" style="background-image: url('${generateProfileAvatarSVG(p.id, p.name, p.color, p.avatarSeed)}'); background-size: cover; border-color: ${isActive ? '#fff' : 'transparent'};">
               </div>
               <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
                 ${p.name} <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">(${p.household || 'Main Household'})</div>
@@ -2195,6 +2402,7 @@
     }
 
     let selectedFormColor = "#00b0ff";
+    let currentFormAvatarSeed = null;
 
     function selectProfileColor(color) {
       selectedFormColor = color;
@@ -2205,6 +2413,20 @@
           swatch.classList.remove("active");
         }
       });
+      updateFormAvatarPreview();
+    }
+
+    function updateFormAvatarPreview() {
+      const preview = document.getElementById("formAvatarPreview");
+      if (!preview) return;
+      const nameVal = document.getElementById("profileInputName").value.trim() || "?";
+      const idVal = document.getElementById("profileInputId").value || "new";
+      preview.style.backgroundImage = `url('${generateProfileAvatarSVG(idVal, nameVal, selectedFormColor, currentFormAvatarSeed)}')`;
+    }
+
+    function regenerateFormAvatar() {
+      currentFormAvatarSeed = Math.random();
+      updateFormAvatarPreview();
     }
 
     function selectActiveProfile(id) {
@@ -2236,7 +2458,9 @@
       document.getElementById("profileInputHousehold").value = "Main Household";
       document.getElementById("btnDeleteProfile").style.display = "none";
       
+      currentFormAvatarSeed = Math.random();
       selectProfileColor("#e50914"); // default red for new profile
+      updateFormAvatarPreview();
       
       document.getElementById("profileSwitcherArea").style.display = "none";
       document.getElementById("profileFormArea").style.display = "block";
@@ -2262,7 +2486,9 @@
         document.getElementById("btnDeleteProfile").style.display = "none";
       }
 
+      currentFormAvatarSeed = p.avatarSeed || Math.random();
       selectProfileColor(p.color);
+      updateFormAvatarPreview();
       
       document.getElementById("profileSwitcherArea").style.display = "none";
       document.getElementById("profileFormArea").style.display = "block";
@@ -2285,6 +2511,7 @@
           p.description = descVal;
           p.household = householdVal;
           p.color = selectedFormColor;
+          p.avatarSeed = currentFormAvatarSeed;
         }
       } else {
         // Creating new profile
@@ -2294,6 +2521,7 @@
           description: descVal,
           household: householdVal,
           color: selectedFormColor,
+          avatarSeed: currentFormAvatarSeed,
           library: [],
           watched: []
         };
