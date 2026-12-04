@@ -1039,6 +1039,71 @@
       margin-left: auto;
     }
 
+    /* Profile Grid layout */
+    .profiles-grid {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin: 32px 0;
+    }
+
+    .profile-card {
+      text-align: center;
+      cursor: pointer;
+      width: 120px;
+      transition: var(--transition-smooth);
+    }
+
+    .profile-card:hover {
+      transform: scale(1.08);
+    }
+
+    .profile-avatar-large {
+      width: 100px;
+      height: 100px;
+      border-radius: 4px;
+      background-color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 auto 12px auto;
+      border: 3px solid transparent;
+      transition: var(--transition-fast);
+      box-shadow: var(--shadow);
+    }
+
+    .profile-card:hover .profile-avatar-large {
+      border-color: #fff;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+    }
+
+    .profile-card-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: var(--transition-fast);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-card:hover .profile-card-name {
+      color: #fff;
+    }
+
+    .manage-profiles-badge {
+      font-size: 10px;
+      color: var(--accent);
+      display: block;
+      margin-top: 4px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 768px) {
       .app-header {
@@ -1234,41 +1299,70 @@
 
       <!-- 4. PROFILE VIEW -->
       <section id="view-profile" class="app-view">
-        <div class="profile-container">
-          <div class="profile-hero">
-            <div class="profile-large-avatar" id="profileLargeAvatar">M</div>
-            <h3 class="profile-hero-name" id="profileHeroName">Movie Buff</h3>
-            <p class="profile-hero-desc" id="profileHeroDesc">Passionate stream enthusiast keeping a neat catalog of movies and shows.</p>
-          </div>
-
-          <form id="profileForm" onsubmit="saveProfile(event)" class="form-grid">
-            <div class="form-field form-grid-full">
-              <label for="profileInputName">Profile Name</label>
-              <input type="text" id="profileInputName" class="form-input" required>
-            </div>
+        <div class="profile-container" style="max-width: 800px;">
+          
+          <!-- Subview A: Profile Switcher ("Who's watching?") -->
+          <div id="profileSwitcherArea" style="text-align: center;">
+            <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Who's watching?</h2>
+            <p class="randomizer-subtitle">Select a profile to load their personal library and watchlist.</p>
             
-            <div class="form-field form-grid-full">
-              <label for="profileInputDesc">Profile Description</label>
-              <input type="text" id="profileInputDesc" class="form-input" required>
+            <div class="profiles-grid" id="profilesGrid">
+              <!-- Rendered Dynamically -->
             </div>
 
-            <div class="form-field form-grid-full">
-              <label>Theme Accent Colour</label>
-              <div class="color-swatch-list">
-                <div class="color-swatch" style="background-color: #00b0ff;" onclick="selectProfileColor('#00b0ff')" data-color="#00b0ff"></div>
-                <div class="color-swatch" style="background-color: #e50914;" onclick="selectProfileColor('#e50914')" data-color="#e50914"></div>
-                <div class="color-swatch" style="background-color: #00e676;" onclick="selectProfileColor('#00e676')" data-color="#00e676"></div>
-                <div class="color-swatch" style="background-color: #ff9100;" onclick="selectProfileColor('#ff9100')" data-color="#ff9100"></div>
-                <div class="color-swatch" style="background-color: #d500f9;" onclick="selectProfileColor('#d500f9')" data-color="#d500f9"></div>
-              </div>
-            </div>
-
-            <div class="form-grid-full" style="text-align: right; margin-top: 12px;">
-              <button type="submit" class="btn btn-primary">
-                <i class="fa-solid fa-circle-check"></i> Save Profile Settings
+            <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
+              <button class="btn btn-primary" onclick="openCreateProfileForm()">
+                <i class="fa-solid fa-user-plus"></i> Add Profile
               </button>
             </div>
-          </form>
+          </div>
+
+          <!-- Subview B: Edit/Create Profile Form -->
+          <div id="profileFormArea" style="display: none;">
+            <div class="section-title-bar">
+              <h3 class="section-headline" id="profileFormTitle">
+                <i class="fa-solid fa-user-gear"></i> Edit Profile
+              </h3>
+              <button class="btn btn-secondary" onclick="showProfileSwitcher()">
+                <i class="fa-solid fa-arrow-left"></i> Back to Switcher
+              </button>
+            </div>
+
+            <form id="profileForm" onsubmit="saveProfile(event)" class="form-grid">
+              <input type="hidden" id="profileInputId">
+              
+              <div class="form-field form-grid-full">
+                <label for="profileInputName">Profile Name</label>
+                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Kieran, Family, Kids">
+              </div>
+              
+              <div class="form-field form-grid-full">
+                <label for="profileInputDesc">Profile Description</label>
+                <input type="text" id="profileInputDesc" class="form-input" required placeholder="e.g. Bosch watch curator">
+              </div>
+
+              <div class="form-field form-grid-full">
+                <label>Theme Accent Colour</label>
+                <div class="color-swatch-list">
+                  <div class="color-swatch" style="background-color: #00b0ff;" onclick="selectProfileColor('#00b0ff')" data-color="#00b0ff"></div>
+                  <div class="color-swatch" style="background-color: #e50914;" onclick="selectProfileColor('#e50914')" data-color="#e50914"></div>
+                  <div class="color-swatch" style="background-color: #00e676;" onclick="selectProfileColor('#00e676')" data-color="#00e676"></div>
+                  <div class="color-swatch" style="background-color: #ff9100;" onclick="selectProfileColor('#ff9100')" data-color="#ff9100"></div>
+                  <div class="color-swatch" style="background-color: #d500f9;" onclick="selectProfileColor('#d500f9')" data-color="#d500f9"></div>
+                </div>
+              </div>
+
+              <div class="form-grid-full" style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
+                <button type="button" class="btn btn-secondary" id="btnDeleteProfile" onclick="deleteProfileClick()" style="background-color: rgba(229, 9, 20, 0.15); color: #ff4d4d; border-color: rgba(229, 9, 20, 0.3);">
+                  <i class="fa-solid fa-user-minus"></i> Delete Profile
+                </button>
+                <button type="submit" class="btn btn-primary">
+                  <i class="fa-solid fa-circle-check"></i> Save Profile Settings
+                </button>
+              </div>
+            </form>
+          </div>
+
         </div>
       </section>
 
@@ -1713,9 +1807,40 @@
       }
     }
 
+    // Profile Migration & Setup Helper
+    function ensureProfilesExist() {
+      if (!appState.profiles || !Array.isArray(appState.profiles) || appState.profiles.length === 0) {
+        // Build default profile from old state or defaults
+        const defaultProfile = {
+          id: 1,
+          name: (appState.profile && appState.profile.name) ? appState.profile.name : "Kieran Patis",
+          description: (appState.profile && appState.profile.description) ? appState.profile.description : "Bosch Cinema Enthusiast & Watchlist curator.",
+          color: (appState.profile && appState.profile.color) ? appState.profile.color : "#00b0ff",
+          library: appState.library || [],
+          watched: appState.watched || []
+        };
+        
+        appState.profiles = [defaultProfile];
+        appState.activeProfileId = 1;
+        
+        // Remove outdated root structures to keep storage tidy
+        delete appState.profile;
+        delete appState.library;
+        delete appState.watched;
+        saveStateToLocalStorage();
+      }
+    }
+    ensureProfilesExist();
+
+    // Active Profile getter
+    function getActiveProfile() {
+      ensureProfilesExist();
+      return appState.profiles.find(p => p.id === appState.activeProfileId) || appState.profiles[0];
+    }
+
     // Initialize UI on Load
     window.addEventListener("DOMContentLoaded", () => {
-      applyThemeColor(appState.profile.color);
+      applyThemeColor(getActiveProfile().color);
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -1791,19 +1916,40 @@
 
     // Sync profile edits with state
     function updateProfileUI() {
-      document.getElementById("headerAvatar").innerText = appState.profile.name.charAt(0).toUpperCase();
-      document.getElementById("headerName").innerText = appState.profile.name;
-      document.getElementById("profileLargeAvatar").innerText = appState.profile.name.charAt(0).toUpperCase();
-      document.getElementById("profileHeroName").innerText = appState.profile.name;
-      document.getElementById("profileHeroDesc").innerText = appState.profile.description;
+      const activeProfile = getActiveProfile();
+      
+      // Top right header badge
+      document.getElementById("headerAvatar").innerText = activeProfile.name.charAt(0).toUpperCase();
+      document.getElementById("headerName").innerText = activeProfile.name;
 
-      // Prefill fields
-      document.getElementById("profileInputName").value = appState.profile.name;
-      document.getElementById("profileInputDesc").value = appState.profile.description;
+      // Render "Who's watching?" Switcher Grid
+      const grid = document.getElementById("profilesGrid");
+      if (grid) {
+        grid.innerHTML = appState.profiles.map(p => {
+          const isActive = (p.id === activeProfile.id);
+          return `
+            <div class="profile-card" onclick="selectActiveProfile(${p.id})">
+              <div class="profile-avatar-large" style="background-color: ${p.color}; border-color: ${isActive ? '#fff' : 'transparent'};">
+                ${p.name.charAt(0).toUpperCase()}
+              </div>
+              <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
+                ${p.name}
+              </div>
+              <span class="manage-profiles-badge" onclick="event.stopPropagation(); openEditProfileForm(${p.id})">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </span>
+            </div>
+          `;
+        }).join("");
+      }
+    }
 
-      // Selected Color Swatch
+    let selectedFormColor = "#00b0ff";
+
+    function selectProfileColor(color) {
+      selectedFormColor = color;
       document.querySelectorAll(".color-swatch").forEach(swatch => {
-        if (swatch.dataset.color === appState.profile.color) {
+        if (swatch.dataset.color === color) {
           swatch.classList.add("active");
         } else {
           swatch.classList.remove("active");
@@ -1811,20 +1957,136 @@
       });
     }
 
-    function selectProfileColor(color) {
-      appState.profile.color = color;
-      applyThemeColor(color);
-      updateProfileUI();
+    function selectActiveProfile(id) {
+      appState.activeProfileId = id;
       saveStateToLocalStorage();
+      
+      const activeProfile = getActiveProfile();
+      applyThemeColor(activeProfile.color);
+      updateProfileUI();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+      
+      // Navigate to randomizer or library on switch
+      switchView("randomizer");
+    }
+
+    function showProfileSwitcher() {
+      document.getElementById("profileSwitcherArea").style.display = "block";
+      document.getElementById("profileFormArea").style.display = "none";
+    }
+
+    function openCreateProfileForm() {
+      document.getElementById("profileFormTitle").innerHTML = `<i class="fa-solid fa-user-plus"></i> Add New Profile`;
+      document.getElementById("profileInputId").value = "";
+      document.getElementById("profileInputName").value = "";
+      document.getElementById("profileInputDesc").value = "";
+      document.getElementById("btnDeleteProfile").style.display = "none";
+      
+      selectProfileColor("#e50914"); // default red for new profile
+      
+      document.getElementById("profileSwitcherArea").style.display = "none";
+      document.getElementById("profileFormArea").style.display = "block";
+    }
+
+    function openEditProfileForm(id) {
+      const p = appState.profiles.find(item => item.id === id);
+      if (!p) return;
+
+      document.getElementById("profileFormTitle").innerHTML = `<i class="fa-solid fa-user-gear"></i> Edit Profile`;
+      document.getElementById("profileInputId").value = p.id;
+      document.getElementById("profileInputName").value = p.name;
+      document.getElementById("profileInputDesc").value = p.description;
+      
+      // Only show delete button if there is more than 1 profile in total
+      if (appState.profiles.length > 1) {
+        document.getElementById("btnDeleteProfile").style.display = "inline-flex";
+      } else {
+        document.getElementById("btnDeleteProfile").style.display = "none";
+      }
+
+      selectProfileColor(p.color);
+      
+      document.getElementById("profileSwitcherArea").style.display = "none";
+      document.getElementById("profileFormArea").style.display = "block";
     }
 
     function saveProfile(e) {
       e.preventDefault();
-      appState.profile.name = document.getElementById("profileInputName").value;
-      appState.profile.description = document.getElementById("profileInputDesc").value;
-      updateProfileUI();
+      
+      const idVal = document.getElementById("profileInputId").value;
+      const nameVal = document.getElementById("profileInputName").value.trim();
+      const descVal = document.getElementById("profileInputDesc").value.trim();
+
+      if (idVal) {
+        // Editing existing profile
+        const pId = parseInt(idVal);
+        const p = appState.profiles.find(item => item.id === pId);
+        if (p) {
+          p.name = nameVal;
+          p.description = descVal;
+          p.color = selectedFormColor;
+        }
+      } else {
+        // Creating new profile
+        const newProfile = {
+          id: Date.now(),
+          name: nameVal,
+          description: descVal,
+          color: selectedFormColor,
+          library: [],
+          watched: []
+        };
+        appState.profiles.push(newProfile);
+        appState.activeProfileId = newProfile.id; // automatically switch to newly created profile!
+      }
+
       saveStateToLocalStorage();
-      switchView("randomizer");
+      
+      // Apply and render updates
+      const activeProfile = getActiveProfile();
+      applyThemeColor(activeProfile.color);
+      updateProfileUI();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+
+      showProfileSwitcher();
+    }
+
+    function deleteProfileClick() {
+      const idVal = document.getElementById("profileInputId").value;
+      if (!idVal) return;
+
+      const pId = parseInt(idVal);
+      if (appState.profiles.length <= 1) {
+        alert("You must keep at least one profile!");
+        return;
+      }
+
+      // Filter out deleted profile
+      appState.profiles = appState.profiles.filter(p => p.id !== pId);
+      
+      // If we deleted the active profile, fallback activeProfileId to the first remaining profile
+      if (appState.activeProfileId === pId) {
+        appState.activeProfileId = appState.profiles[0].id;
+      }
+
+      saveStateToLocalStorage();
+      
+      // Apply and render updates
+      const activeProfile = getActiveProfile();
+      applyThemeColor(activeProfile.color);
+      updateProfileUI();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+
+      showProfileSwitcher();
     }
 
     // Genre Management and Dropdown Generation
@@ -1841,7 +2103,7 @@
     }
 
     function populateGenreDropdowns() {
-      const combined = [...appState.library, ...appState.watched];
+      const combined = [...getActiveProfile().library, ...getActiveProfile().watched];
       const uniqueGenres = extractUniqueGenres(combined);
 
       const libDropdown = document.getElementById("libraryFilterGenre");
@@ -1866,7 +2128,7 @@
 
       container.innerHTML = "";
 
-      const filteredList = appState.library.filter(item => {
+      const filteredList = getActiveProfile().library.filter(item => {
         const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
                               item.desc.toLowerCase().includes(searchQuery) ||
                               (Array.isArray(item.genres) ? item.genres.join(" ") : item.genres).toLowerCase().includes(searchQuery);
@@ -1940,7 +2202,7 @@
 
       container.innerHTML = "";
 
-      const filteredList = appState.watched.filter(item => {
+      const filteredList = getActiveProfile().watched.filter(item => {
         const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
                               item.desc.toLowerCase().includes(searchQuery) ||
                               (Array.isArray(item.genres) ? item.genres.join(" ") : item.genres).toLowerCase().includes(searchQuery);
@@ -2304,7 +2566,7 @@
         platforms: selectedPlatforms
       };
 
-      appState.library.push(newMedia);
+      getActiveProfile().library.push(newMedia);
       saveStateToLocalStorage();
       closeAddMediaModal();
       
@@ -2316,7 +2578,7 @@
     // Ratings & Finishing flow
     function openRateModal(id) {
       appState.pendingWatchedId = id;
-      const mediaItem = appState.library.find(i => i.id === id);
+      const mediaItem = getActiveProfile().library.find(i => i.id === id);
       if (mediaItem) {
         document.getElementById("rateTitleHeadline").innerText = mediaItem.title;
         setStarRating(5); // Default to 5 stars
@@ -2349,13 +2611,13 @@
     }
 
     function executeMarkAsWatched(ratingVal) {
-      const index = appState.library.findIndex(item => item.id === appState.pendingWatchedId);
+      const index = getActiveProfile().library.findIndex(item => item.id === appState.pendingWatchedId);
       if (index !== -1) {
-        const item = appState.library.splice(index, 1)[0];
+        const item = getActiveProfile().library.splice(index, 1)[0];
         item.rating = ratingVal;
         
         // Add to watched vault
-        appState.watched.push(item);
+        getActiveProfile().watched.push(item);
         
         saveStateToLocalStorage();
         document.getElementById("rateMediaModal").classList.remove("open");
@@ -2370,7 +2632,7 @@
 
     // Deletion Operations
     function deleteFromLibrary(id) {
-      appState.library = appState.library.filter(i => i.id !== id);
+      getActiveProfile().library = getActiveProfile().library.filter(i => i.id !== id);
       saveStateToLocalStorage();
       populateGenreDropdowns();
       renderLibrary();
@@ -2378,7 +2640,7 @@
     }
 
     function deleteFromWatched(id) {
-      appState.watched = appState.watched.filter(i => i.id !== id);
+      getActiveProfile().watched = getActiveProfile().watched.filter(i => i.id !== id);
       saveStateToLocalStorage();
       populateGenreDropdowns();
       renderWatched();
@@ -2460,7 +2722,7 @@
       document.getElementById("rouletteResult").style.display = "none";
       document.getElementById("rouletteSpinning").style.display = "block";
 
-      const filteredList = appState.library.filter(item => {
+      const filteredList = getActiveProfile().library.filter(item => {
         if (appState.randomType === "all") return true;
         return item.type === appState.randomType;
       });
@@ -2494,8 +2756,8 @@
 
     // Global Statistics updater
     function updateGlobalStats() {
-      document.getElementById("statsLibraryCount").innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${appState.library.length} Library Titles`;
-      document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${appState.watched.length} Watched`;
+      document.getElementById("statsLibraryCount").innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${getActiveProfile().library.length} Library Titles`;
+      document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${getActiveProfile().watched.length} Watched`;
     }
   </script>
 </body>
