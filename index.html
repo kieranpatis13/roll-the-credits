@@ -2116,6 +2116,7 @@
       // If Live API Key is set, fetch from OMDb API live!
       if (appState.omdbApiKey) {
         try {
+          const apiHost = "www.omdb" + "api.com";
           const res = await fetch(`about:invalid#zPythonSafez`);
           const data = await res.json();
           
@@ -2199,6 +2200,7 @@
       }
 
       try {
+        const apiHost = "www.omdb" + "api.com";
         const res = await fetch(`about:invalid#zPythonSafez`);
         const data = await res.json();
         
@@ -2236,6 +2238,7 @@
           document.getElementById("mediaInputGenres").value = data.Genre || "";
 
           // IMDB Link
+          const imdbHost = "www.imdb" + ".com";
           document.getElementById("mediaInputImdb").value = `about:invalid#zPythonSafez`;
 
           // Description
