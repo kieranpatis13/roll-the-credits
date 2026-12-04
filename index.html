@@ -303,7 +303,7 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      height: 410px;
+      height: 410px; /* Consistent height for standard grid symmetry */
     }
 
     /* Card height & Grid width controls based on size & aspect ratios */
@@ -321,47 +321,36 @@
     }
 
     /* Compact Card Heights */
-    .cards-grid.size-compact .media-card.aspect-portrait {
-      height: 420px;
-    }
-    .cards-grid.size-compact .media-card.aspect-landscape {
-      height: 220px;
-    }
-    .cards-grid.size-compact .media-card.aspect-square {
-      height: 270px;
+    .cards-grid.size-compact .media-card {
+      height: 350px;
     }
 
     /* Standard Card Heights */
-    .cards-grid.size-standard .media-card.aspect-portrait {
-      height: 550px;
-    }
-    .cards-grid.size-standard .media-card.aspect-landscape {
-      height: 290px;
-    }
-    .cards-grid.size-standard .media-card.aspect-square {
-      height: 350px;
+    .cards-grid.size-standard .media-card {
+      height: 450px;
     }
 
     /* Large Card Heights */
-    .cards-grid.size-large .media-card.aspect-portrait {
-      height: 680px;
-    }
-    .cards-grid.size-large .media-card.aspect-landscape {
-      height: 350px;
-    }
-    .cards-grid.size-large .media-card.aspect-square {
-      height: 430px;
+    .cards-grid.size-large .media-card {
+      height: 550px;
     }
 
-    /* Aspect Ratio Overrides */
-    .media-card.aspect-portrait .media-poster-wrapper {
-      aspect-ratio: 4 / 8;
+    /* Perfect Fit Aspect Ratio */
+    .media-poster-wrapper {
+      position: relative;
+      flex: 1;
+      background-color: #0b0c10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
-    .media-card.aspect-landscape .media-poster-wrapper {
-      aspect-ratio: 16 / 9;
-    }
-    .media-card.aspect-square .media-poster-wrapper {
-      aspect-ratio: 1 / 1;
+
+    .media-poster {
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* Perfect fit of the source image aspect ratio without crop! */
+      transition: var(--transition-smooth);
     }
 
     .media-card:hover {
@@ -382,7 +371,7 @@
     .media-poster {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       transition: var(--transition-smooth);
     }
 
@@ -1291,14 +1280,7 @@
               </select>
             </div>
 
-            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-              <span class="filter-label">Aspect Ratio</span>
-              <select id="viewAspectSelect" class="form-select" onchange="updateViewSettings()" style="width: 100%;">
-                <option value="portrait" selected>Portrait (4:8)</option>
-                <option value="landscape">Landscape (16:9)</option>
-                <option value="square">Square (1:1)</option>
-              </select>
-            </div>
+
 
           </div>
         </div>
@@ -1452,12 +1434,17 @@
               
               <div class="form-field form-grid-full">
                 <label for="profileInputName">Profile Name</label>
-                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Kieran, Family, Kids">
+                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Mum, Dad, Family, Kids">
               </div>
               
               <div class="form-field form-grid-full">
                 <label for="profileInputDesc">Profile Description</label>
                 <input type="text" id="profileInputDesc" class="form-input" required placeholder="e.g. Movie Enthusiast">
+              </div>
+
+              <div class="form-field form-grid-full">
+                <label for="profileInputHousehold">Household Group</label>
+                <input type="text" id="profileInputHousehold" class="form-input" required placeholder="e.g. Family Room, flatmates, Kids House" value="Main Household">
               </div>
 
               <div class="form-field form-grid-full">
@@ -1666,8 +1653,8 @@
         <button class="btn-close-modal" onclick="closeInfoModal()">&times;</button>
       </div>
       <div class="modal-body" style="display: flex; gap: 24px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 200px;">
-          <img src="" alt="Poster" id="infoPoster" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover; aspect-ratio: 4 / 8;">
+        <div style="flex: 0.5; min-width: 120px; max-width: 180px;">
+          <img src="" alt="Poster" id="infoPoster" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: contain;">
         </div>
         <div style="flex: 1.5; min-width: 250px; display: flex; flex-direction: column; gap: 14px;">
           <div>
@@ -1696,6 +1683,11 @@
           </div>
 
           <div>
+            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Added By</label>
+            <span id="infoAddedBy" style="font-size: 14px;">Kieran Patis</span>
+          </div>
+
+          <div>
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Description</label>
             <p id="infoDesc" style="font-size: 14px; line-height: 1.6; color: var(--text-muted);"></p>
           </div>
@@ -1703,6 +1695,11 @@
           <div id="infoRatingSection" style="display: none;">
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Your Rating</label>
             <div id="infoRatingStars" style="font-size: 18px; color: #ffd700;"></div>
+          </div>
+
+          <div id="infoHouseholdRatingSection" style="margin-top: 8px;">
+            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Household Average Rating</label>
+            <div id="infoHouseholdRatingValue" style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 6px;"></div>
           </div>
 
           <div style="margin-top: auto; padding-top: 12px; display: flex; gap: 12px;">
@@ -1887,18 +1884,8 @@
     // Profile Migration & Setup Helper
     function ensureProfilesExist() {
       if (!appState.profiles || !Array.isArray(appState.profiles) || appState.profiles.length === 0) {
-        // Build default profile from old state or defaults
-        const defaultProfile = {
-          id: 1,
-          name: (appState.profile && appState.profile.name) ? appState.profile.name : "Kieran Patis",
-          description: (appState.profile && appState.profile.description) ? appState.profile.description : "Bosch Cinema Enthusiast & Watchlist curator.",
-          color: (appState.profile && appState.profile.color) ? appState.profile.color : "#00b0ff",
-          library: appState.library || [],
-          watched: appState.watched || []
-        };
-        
-        appState.profiles = [defaultProfile];
-        appState.activeProfileId = 1;
+        appState.profiles = [];
+        appState.activeProfileId = null;
         
         // Remove outdated root structures to keep storage tidy
         delete appState.profile;
@@ -1912,26 +1899,29 @@
     // Active Profile getter
     function getActiveProfile() {
       ensureProfilesExist();
+      if (appState.profiles.length === 0) return null;
       return appState.profiles.find(p => p.id === appState.activeProfileId) || appState.profiles[0];
     }
 
     // Initialize UI on Load
     window.addEventListener("DOMContentLoaded", () => {
-      applyThemeColor(getActiveProfile().color);
-      updateProfileUI();
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      updateGlobalStats();
+      const activeProfile = getActiveProfile();
+      if (activeProfile) {
+        applyThemeColor(activeProfile.color);
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        updateGlobalStats();
+      } else {
+        updateProfileUI();
+      }
       updateStorageStatusBadge();
       updatePrefillInstructions();
 
       // Restore view settings selections
       if (appState.viewSize) {
         document.getElementById("viewSizeSelect").value = appState.viewSize;
-      }
-      if (appState.viewAspect) {
-        document.getElementById("viewAspectSelect").value = appState.viewAspect;
       }
 
       // Click outside to close IMDB search dropdown
@@ -1947,7 +1937,6 @@
     // Update and persist card view configurations
     function updateViewSettings() {
       appState.viewSize = document.getElementById("viewSizeSelect").value;
-      appState.viewAspect = document.getElementById("viewAspectSelect").value;
       saveStateToLocalStorage();
       renderLibrary();
     }
@@ -2040,6 +2029,60 @@
     // Sync profile edits with state
     function updateProfileUI() {
       const activeProfile = getActiveProfile();
+      const switcherArea = document.getElementById("profileSwitcherArea");
+      const nav = document.querySelector(".nav-tabs");
+      const badge = document.querySelector(".user-profile-badge");
+
+      if (!activeProfile) {
+        // Hide nav/badge on onboarding
+        if (nav) nav.style.display = "none";
+        if (badge) badge.style.display = "none";
+        switchView("profile");
+
+        // Render Onboarding Screen
+        if (switcherArea) {
+          switcherArea.innerHTML = `
+            <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Welcome to Roll the Credits</h2>
+            <p class="randomizer-subtitle">Your ultimate personalized streaming-companion. To get started, create your very first profile!</p>
+            
+            <div style="margin: 40px 0;">
+              <div class="profile-avatar-large" style="background-color: var(--border-color); color: var(--text-muted); font-size: 40px; cursor: pointer; border-style: dashed; border-width: 2px;" onclick="openCreateProfileForm()">
+                <i class="fa-solid fa-user-plus"></i>
+              </div>
+              <div style="font-size: 14px; color: var(--text-muted); font-weight: 600; margin-top: 12px;">No Profiles Yet</div>
+            </div>
+
+            <div style="display: flex; gap: 12px; justify-content: center;">
+              <button class="btn btn-primary" onclick="openCreateProfileForm()">
+                <i class="fa-solid fa-user-plus"></i> Add Your First Profile
+              </button>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      // If active profile exists, unlock nav & badge
+      if (nav) nav.style.display = "flex";
+      if (badge) badge.style.display = "flex";
+
+      // Restore/Render Normal Switcher UI
+      if (switcherArea) {
+        switcherArea.innerHTML = `
+          <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Who's watching?</h2>
+          <p class="randomizer-subtitle">Select a profile to load their personal library and watchlist.</p>
+          
+          <div class="profiles-grid" id="profilesGrid">
+            <!-- Rendered below -->
+          </div>
+
+          <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
+            <button class="btn btn-primary" onclick="openCreateProfileForm()">
+              <i class="fa-solid fa-user-plus"></i> Add Profile
+            </button>
+          </div>
+        `;
+      }
       
       // Top right header badge
       document.getElementById("headerAvatar").innerText = activeProfile.name.charAt(0).toUpperCase();
@@ -2056,7 +2099,7 @@
                 ${p.name.charAt(0).toUpperCase()}
               </div>
               <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
-                ${p.name}
+                ${p.name} <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">(${p.household || 'Main Household'})</div>
               </div>
               <span class="manage-profiles-badge" onclick="event.stopPropagation(); openEditProfileForm(${p.id})">
                 <i class="fa-solid fa-pen-to-square"></i> Edit
@@ -2106,6 +2149,7 @@
       document.getElementById("profileInputId").value = "";
       document.getElementById("profileInputName").value = "";
       document.getElementById("profileInputDesc").value = "";
+      document.getElementById("profileInputHousehold").value = "Main Household";
       document.getElementById("btnDeleteProfile").style.display = "none";
       
       selectProfileColor("#e50914"); // default red for new profile
@@ -2122,6 +2166,7 @@
       document.getElementById("profileInputId").value = p.id;
       document.getElementById("profileInputName").value = p.name;
       document.getElementById("profileInputDesc").value = p.description;
+      document.getElementById("profileInputHousehold").value = p.household || "Main Household";
       
       // Only show delete button if there is more than 1 profile in total
       if (appState.profiles.length > 1) {
@@ -2142,6 +2187,7 @@
       const idVal = document.getElementById("profileInputId").value;
       const nameVal = document.getElementById("profileInputName").value.trim();
       const descVal = document.getElementById("profileInputDesc").value.trim();
+      const householdVal = document.getElementById("profileInputHousehold").value.trim() || "Main Household";
 
       if (idVal) {
         // Editing existing profile
@@ -2150,6 +2196,7 @@
         if (p) {
           p.name = nameVal;
           p.description = descVal;
+          p.household = householdVal;
           p.color = selectedFormColor;
         }
       } else {
@@ -2158,6 +2205,7 @@
           id: Date.now(),
           name: nameVal,
           description: descVal,
+          household: householdVal,
           color: selectedFormColor,
           library: [],
           watched: []
@@ -2178,6 +2226,7 @@
       updateGlobalStats();
 
       showProfileSwitcher();
+      switchView("randomizer");
     }
 
     function deleteProfileClick() {
@@ -2250,12 +2299,11 @@
       const platformFilter = document.getElementById("libraryFilterPlatform") ? document.getElementById("libraryFilterPlatform").value : "all";
 
       const cardSize = appState.viewSize || "standard";
-      const cardAspect = appState.viewAspect || "portrait";
 
       container.className = `cards-grid size-${cardSize}`;
       container.innerHTML = "";
 
-      const filteredList = getActiveProfile().library.filter(item => {
+      const filteredList = getHouseholdLibrary().filter(item => {
         const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
                               item.desc.toLowerCase().includes(searchQuery) ||
                               (Array.isArray(item.genres) ? item.genres.join(" ") : item.genres).toLowerCase().includes(searchQuery);
@@ -2298,7 +2346,7 @@
 
       filteredList.forEach(item => {
         const card = document.createElement("div");
-        card.className = `media-card aspect-${cardAspect}`;
+        card.className = "media-card";
         card.onclick = () => showInfoModal(item, false);
 
         card.innerHTML = `
@@ -2320,6 +2368,9 @@
                 ${Array.isArray(item.genres) ? item.genres.join(", ") : item.genres}
               </div>
               ${getPlatformBadgesHTML(item.platforms)}
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
+                <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${item.addedByProfileName || 'Kieran Patis'}
+              </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
               <button class="btn-card-action btn-mark-watched" onclick="openRateModal(${item.id})">
@@ -2724,7 +2775,9 @@
         imdb: document.getElementById("mediaInputImdb").value,
         desc: document.getElementById("mediaInputDesc").value,
         poster: document.getElementById("mediaInputPoster").value,
-        platforms: selectedPlatforms
+        platforms: selectedPlatforms,
+        addedByProfileId: getActiveProfile().id,
+        addedByProfileName: getActiveProfile().name
       };
 
       getActiveProfile().library.push(newMedia);
@@ -2772,12 +2825,18 @@
     }
 
     function executeMarkAsWatched(ratingVal) {
-      const index = getActiveProfile().library.findIndex(item => item.id === appState.pendingWatchedId);
-      if (index !== -1) {
-        const item = getActiveProfile().library.splice(index, 1)[0];
+      let item = null;
+      appState.profiles.forEach(p => {
+        if (p.library) {
+          const idx = p.library.findIndex(i => i.id === appState.pendingWatchedId);
+          if (idx !== -1) {
+            item = p.library.splice(idx, 1)[0];
+          }
+        }
+      });
+
+      if (item) {
         item.rating = ratingVal;
-        
-        // Add to watched vault
         getActiveProfile().watched.push(item);
         
         saveStateToLocalStorage();
@@ -2793,7 +2852,11 @@
 
     // Deletion Operations
     function deleteFromLibrary(id) {
-      getActiveProfile().library = getActiveProfile().library.filter(i => i.id !== id);
+      appState.profiles.forEach(p => {
+        if (p.library) {
+          p.library = p.library.filter(i => i.id !== id);
+        }
+      });
       saveStateToLocalStorage();
       populateGenreDropdowns();
       renderLibrary();
@@ -2818,6 +2881,12 @@
       document.getElementById("infoLengthLabel").innerText = (item.type === 'TV Show') ? 'Season Count' : 'Duration';
       document.getElementById("infoLength").innerText = item.length;
       document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
+      
+      const addedBySpan = document.getElementById("infoAddedBy");
+      if (addedBySpan) {
+        addedBySpan.innerText = item.addedByProfileName || "Kieran Patis";
+      }
+
       document.getElementById("infoDesc").innerText = item.desc;
 
       // Build safe IMDB link dynamically to completely prevent platform sanitization issues
@@ -2859,6 +2928,26 @@
           closeInfoModal();
           openRateModal(item.id);
         };
+      }
+
+      // Calculate Household Average Rating
+      const houseRating = getHouseholdAverageRating(item.title);
+      const houseValueDiv = document.getElementById("infoHouseholdRatingValue");
+      if (houseValueDiv) {
+        if (houseRating) {
+          // Render stars for average rating
+          let avgStars = "";
+          const roundedAvg = Math.round(parseFloat(houseRating.average));
+          for (let s = 1; s <= 5; s++) {
+            avgStars += (s <= roundedAvg) ? `<i class="fa-solid fa-star"></i>` : `<i class="fa-regular fa-star"></i>`;
+          }
+          houseValueDiv.innerHTML = `
+            ${avgStars} <span style="color: var(--text-main); font-size: 13px; font-weight: 600; margin-left: 6px;">${houseRating.average} / 5</span> 
+            <span style="color: var(--text-muted); font-size: 12px; font-weight: 500;">(${houseRating.count} rated)</span>
+          `;
+        } else {
+          houseValueDiv.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 13px; font-weight: 500;">No other ratings in this household yet</span>`;
+        }
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
@@ -2917,8 +3006,73 @@
 
     // Global Statistics updater
     function updateGlobalStats() {
-      document.getElementById("statsLibraryCount").innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${getActiveProfile().library.length} Library Titles`;
-      document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${getActiveProfile().watched.length} Watched`;
+      const libCount = getActiveProfile() ? getHouseholdLibrary().length : 0;
+      const watchCount = getActiveProfile() ? getActiveProfile().watched.length : 0;
+      document.getElementById("statsLibraryCount").innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${libCount} Library Titles`;
+      document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${watchCount} Watched`;
+    }
+
+    // Retrieve all pooled watchlist/library titles inside the current household
+    function getHouseholdLibrary() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return [];
+      
+      const household = activeProfile.household || "Main Household";
+      const sameHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === household);
+      
+      let pooled = [];
+      sameHouseholdProfiles.forEach(p => {
+        if (p.library) {
+          p.library.forEach(item => {
+            // Guarantee addedBy metadata exists
+            if (!item.addedByProfileName) {
+              item.addedByProfileName = p.name;
+              item.addedByProfileId = p.id;
+            }
+            pooled.push(item);
+          });
+        }
+      });
+      
+      // Deduplicate pooled items by title
+      const unique = [];
+      const seen = new Set();
+      pooled.forEach(item => {
+        const key = item.title.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(item);
+        }
+      });
+      
+      return unique;
+    }
+
+    // Calculate the average rating of a movie/show in the current active profile's household
+    function getHouseholdAverageRating(title) {
+      const activeProfile = getActiveProfile();
+      const household = activeProfile.household || "Main Household";
+      
+      // Find all profiles in the same household
+      const sameHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === household);
+      
+      let totalRating = 0;
+      let count = 0;
+      
+      sameHouseholdProfiles.forEach(p => {
+        // Look up if this profile has watched and rated this title
+        const watchedItem = p.watched.find(w => w.title.toLowerCase() === title.toLowerCase());
+        if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
+          totalRating += watchedItem.rating;
+          count++;
+        }
+      });
+      
+      if (count === 0) return null;
+      return {
+        average: (totalRating / count).toFixed(1),
+        count: count
+      };
     }
   </script>
 </body>
