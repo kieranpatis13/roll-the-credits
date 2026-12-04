@@ -1,4 +1,12 @@
-font-awesome/6.4.0/css/all.min.css">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roll the Credits - What to Watch Companion</title>
+  
+  <!-- FontAwesome for Netflix/Disney+ style icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <style>
     :root {
@@ -1731,6 +1739,12 @@ font-awesome/6.4.0/css/all.min.css">
       const badge = document.getElementById("dbStatusBadge");
       if (!badge) return;
       
+      const hostname = window.location.hostname || "";
+      const protocol = window.location.protocol || "";
+      
+      const isGitHub = hostname.includes("github.io");
+      const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || protocol === "file:";
+      
       let isSandboxed = false;
       try {
         isSandboxed = (window.self !== window.top);
@@ -1738,12 +1752,18 @@ font-awesome/6.4.0/css/all.min.css">
         isSandboxed = true;
       }
       
-      if (isSandboxed) {
+      if (isGitHub) {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 9px; color: #23e274;"></i> GitHub Pages Active`;
+      } else if (isLocal) {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
+      } else if (isSandboxed) {
         badge.className = "badge-sample-data";
         badge.innerHTML = `<i class="fa-solid fa-database" style="font-size: 9px;"></i> Sandbox Simulator Active`;
       } else {
         badge.className = "badge-sample-data live";
-        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
+        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274;"></i> Local Database Active`;
       }
     }
 
