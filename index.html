@@ -1,12 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Roll the Credits - What to Watch Companion</title>
-  
-  <!-- FontAwesome for Netflix/Disney+ style icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+font-awesome/6.4.0/css/all.min.css">
   
   <style>
     :root {
@@ -1012,6 +1004,33 @@
       cursor: pointer;
     }
 
+    /* IMDB autocomplete simulation dropdown */
+    .imdb-search-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-color);
+      transition: var(--transition-fast);
+    }
+    .imdb-search-item:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    .imdb-search-item:last-child {
+      border-bottom: none;
+    }
+    .imdb-search-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .imdb-search-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 768px) {
       .app-header {
@@ -1269,18 +1288,42 @@
       <div class="modal-body">
         
         <!-- Interactive Mock IMDB query tool inside modal -->
-        <div class="prefill-block">
-          <div class="prefill-title">
-            <i class="fa-solid fa-bolt"></i> IMDB Prefill Tool
+        <div class="prefill-block" style="position: relative;">
+          <div class="prefill-title" style="display: flex; justify-content: space-between; align-items: center;">
+            <span><i class="fa-solid fa-bolt"></i> IMDB Prefill Tool</span>
+            <button type="button" class="btn btn-secondary" style="font-size: 10px; padding: 4px 8px; font-weight: 700; border-radius: 4px;" onclick="toggleLiveApiSettings()">
+              <i class="fa-solid fa-gear"></i> Setup Live Search
+            </button>
           </div>
-          <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
-            Select one of our simulated IMDB listings to pre-fill metadata, or manually type values below.
+          
+          <!-- Live API Config Panel -->
+          <div id="liveApiConfigPanel" style="display: none; margin-top: 10px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: rgba(0,0,0,0.25); margin-bottom: 12px; font-size: 11px;">
+            <div style="font-weight: 700; margin-bottom: 4px; color: var(--accent);">Live OMDb API Configuration</div>
+            <p style="color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
+              Due to browser security policy (CORS), client-side apps cannot scrape the raw IMDB site directly. Use a free **OMDb API Key** instead to pull live IMDB data safely!
+            </p>
+            <div style="display: flex; gap: 8px; flex-direction: column;">
+              <div>
+                <label style="font-weight: 700; font-size: 10px; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">OMDb API Key</label>
+                <input type="text" id="omdbApiKeyInput" class="form-input" style="width: 100%; font-family: monospace; font-size: 11px;" placeholder="e.g. 7f1e5d2b" oninput="saveOmdbApiKey(this.value)">
+              </div>
+              <span style="color: var(--text-muted);">
+                Don't have one? Get a free key instantly at <a rel="noopener" style="color: var(--accent); text-decoration: underline;" data-link-removed aria-disabled="true" role="link" title="Link removed: its address didn't come from this conversation.">omdbapi.com/apikey.aspx</a>
+              </span>
+            </div>
+          </div>
+
+          <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;" id="prefillInstructions">
+            Type a title to search our simulated database (e.g. Wednesday, Interstellar, Breaking Bad):
           </p>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="prefillFromIMDB('Stranger Things')">Stranger Things</button>
-            <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="prefillFromIMDB('Inception')">Inception</button>
-            <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="prefillFromIMDB('The Crown')">The Crown</button>
-            <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="prefillFromIMDB('Paddington 2')">Paddington 2</button>
+          <div style="position: relative;">
+            <input type="text" id="imdbSearchInput" class="form-input" style="width: 100%; padding-right: 36px;" placeholder="Search movie or TV show..." oninput="searchImdbDatabase(this.value)">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+          </div>
+
+          <!-- Dropdown search results -->
+          <div id="imdbSearchDropdown" style="display: none; position: absolute; left: 0; right: 0; background-color: var(--bg-surface-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 200px; overflow-y: auto; z-index: 100; box-shadow: var(--shadow); margin-top: 4px;">
+            <!-- Rendered dynamically -->
           </div>
         </div>
 
@@ -1504,6 +1547,54 @@
         desc: "Paddington, now happily settled with the Brown family and a popular member of the local community, picks up a series of odd jobs to buy the perfect present for his Aunt Lucy's 100th birthday, only for the gift to be stolen.",
         poster: "https://images.unsplash.com/photo-1478720143033-6a972678aa30?q=80&w=400&auto=format&fit=crop",
         platforms: ["Disney+", "Prime Video"]
+      },
+      "Interstellar": {
+        title: "Interstellar",
+        type: "Movie",
+        year: "2014",
+        length: "169 mins",
+        age: "12A",
+        genres: "Adventure, Drama, Sci-Fi",
+        imdb: "about:invalid#zPythonSafez",
+        desc: "When Earth becomes uninhabitable, a team of explorers undertakes the most important mission in human history: traveling beyond this galaxy to discover whether mankind has a future among the stars.",
+        poster: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=400&auto=format&fit=crop",
+        platforms: ["Prime Video", "Paramount+"]
+      },
+      "Wednesday": {
+        title: "Wednesday",
+        type: "TV Show",
+        year: "2022",
+        length: "1 Season",
+        age: "15",
+        genres: "Comedy, Fantasy, Mystery",
+        imdb: "about:invalid#zPythonSafez",
+        desc: "Follows Wednesday Addams' years as a student at Nevermore Academy, as she attempts to master her emerging psychic ability, thwart a monstrous killing spree, and solve the supernatural mystery.",
+        poster: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?q=80&w=400&auto=format&fit=crop",
+        platforms: ["Netflix"]
+      },
+      "The Dark Knight": {
+        title: "The Dark Knight",
+        type: "Movie",
+        year: "2008",
+        length: "152 mins",
+        age: "12A",
+        genres: "Action, Crime, Drama",
+        imdb: "about:invalid#zPythonSafez",
+        desc: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
+        poster: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?q=80&w=400&auto=format&fit=crop",
+        platforms: ["HBO Max", "Netflix"]
+      },
+      "Breaking Bad": {
+        title: "Breaking Bad",
+        type: "TV Show",
+        year: "2008",
+        length: "5 Seasons",
+        age: "18",
+        genres: "Crime, Drama, Thriller",
+        imdb: "about:invalid#zPythonSafez",
+        desc: "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student in order to secure his family's future.",
+        poster: "https://images.unsplash.com/photo-1560169897-fc0cdbdfa4d5?q=80&w=400&auto=format&fit=crop",
+        platforms: ["Netflix"]
       }
     };
 
@@ -1542,6 +1633,7 @@
         description: "Bosch Cinema Enthusiast & Watchlist curator.",
         color: "#00b0ff" // Default accent blue
       },
+      omdbApiKey: "",
       library: [
         {
           id: 1,
@@ -1622,6 +1714,16 @@
       renderWatched();
       updateGlobalStats();
       updateStorageStatusBadge();
+      updatePrefillInstructions();
+
+      // Click outside to close IMDB search dropdown
+      document.addEventListener("click", (e) => {
+        const dropdown = document.getElementById("imdbSearchDropdown");
+        const searchInput = document.getElementById("imdbSearchInput");
+        if (dropdown && searchInput && !dropdown.contains(e.target) && e.target !== searchInput) {
+          dropdown.style.display = "none";
+        }
+      });
     });
 
     // Detect environment and update footer storage badge
@@ -1947,6 +2049,203 @@
             });
           });
         }
+      }
+    }
+
+    // Toggle live API configuration view
+    function toggleLiveApiSettings() {
+      const panel = document.getElementById("liveApiConfigPanel");
+      if (panel) {
+        panel.style.display = (panel.style.display === "none") ? "block" : "none";
+      }
+    }
+
+    function saveOmdbApiKey(key) {
+      appState.omdbApiKey = key.trim();
+      saveStateToLocalStorage();
+      updatePrefillInstructions();
+    }
+
+    function updatePrefillInstructions() {
+      const instructions = document.getElementById("prefillInstructions");
+      if (instructions) {
+        if (appState.omdbApiKey) {
+          instructions.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Enter search query to find metadata across millions of IMDb listings:`;
+        } else {
+          instructions.innerHTML = `Type a title to search our simulated database (e.g. Wednesday, Interstellar, Breaking Bad):`;
+        }
+      }
+      const apiKeyInput = document.getElementById("omdbApiKeyInput");
+      if (apiKeyInput) {
+        apiKeyInput.value = appState.omdbApiKey || "";
+      }
+    }
+
+    // Interactive Simulated or Live Search over IMDB/OMDb
+    async function searchImdbDatabase(query) {
+      const dropdown = document.getElementById("imdbSearchDropdown");
+      if (!dropdown) return;
+
+      const cleanedQuery = query.trim().toLowerCase();
+      if (!cleanedQuery) {
+        dropdown.style.display = "none";
+        dropdown.innerHTML = "";
+        return;
+      }
+
+      // If Live API Key is set, fetch from OMDb API live!
+      if (appState.omdbApiKey) {
+        try {
+          const res = await fetch(`about:invalid#zPythonSafez`);
+          const data = await res.json();
+          
+          if (data.Response === "True" && data.Search) {
+            dropdown.innerHTML = data.Search.map(item => {
+              const typeLabel = item.Type.charAt(0).toUpperCase() + item.Type.slice(1);
+              return `
+                <div class="imdb-search-item" onclick="selectLiveOmdbPrefill('${item.imdbID}')">
+                  <i class="fa-solid fa-cloud-arrow-down" style="color: var(--accent); font-size: 13px;"></i>
+                  <div>
+                    <span class="imdb-search-title">${item.Title}</span>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${typeLabel} &bull; Live OMDb</div>
+                  </div>
+                  <span class="imdb-search-meta">${item.Year}</span>
+                </div>
+              `;
+            }).join("");
+            dropdown.style.display = "block";
+          } else {
+            dropdown.innerHTML = `
+              <div style="padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center;">
+                <i class="fa-solid fa-face-frown"></i> ${data.Error || "No results found."}
+              </div>
+            `;
+            dropdown.style.display = "block";
+          }
+        } catch (e) {
+          console.error("Live OMDb search failed", e);
+          dropdown.innerHTML = `
+            <div style="padding: 12px; font-size: 13px; color: #ff4d4d; text-align: center;">
+              <i class="fa-solid fa-circle-exclamation"></i> Network error. Check your Key.
+            </div>
+          `;
+          dropdown.style.display = "block";
+        }
+        return;
+      }
+
+      // Offline Simulated Mode
+      const matches = Object.keys(IMDB_MOCK_DATABASE).filter(key => 
+        key.toLowerCase().includes(cleanedQuery) || 
+        IMDB_MOCK_DATABASE[key].genres.toLowerCase().includes(cleanedQuery)
+      );
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `
+          <div style="padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center;">
+            <i class="fa-solid fa-face-frown"></i> No matching simulated titles.
+          </div>
+        `;
+        dropdown.style.display = "block";
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(key => {
+        const item = IMDB_MOCK_DATABASE[key];
+        return `
+          <div class="imdb-search-item" onclick="selectImdbPrefill('${key.replace(/'/g, "\\'")}')">
+            <i class="fa-solid fa-film" style="color: var(--brand); font-size: 13px;"></i>
+            <div>
+              <span class="imdb-search-title">${item.title}</span>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${item.type} &bull; ${item.genres}</div>
+            </div>
+            <span class="imdb-search-meta">${item.year}</span>
+          </div>
+        `;
+      }).join("");
+      dropdown.style.display = "block";
+    }
+
+    // Select and fetch single detailed movie from OMDb
+    async function selectLiveOmdbPrefill(imdbID) {
+      const dropdown = document.getElementById("imdbSearchDropdown");
+      if (dropdown) {
+        dropdown.style.display = "none";
+        dropdown.innerHTML = "";
+      }
+      const searchInput = document.getElementById("imdbSearchInput");
+      if (searchInput) {
+        searchInput.value = "";
+      }
+
+      try {
+        const res = await fetch(`about:invalid#zPythonSafez`);
+        const data = await res.json();
+        
+        if (data.Response === "True") {
+          document.getElementById("mediaInputTitle").value = data.Title || "";
+          
+          // Map type
+          let mappedType = "Movie";
+          if (data.Type === "series" || data.Type === "episode") {
+            mappedType = "TV Show";
+          }
+          document.getElementById("mediaInputType").value = mappedType;
+          toggleTypeFormLabels();
+
+          // Year
+          document.getElementById("mediaInputYear").value = parseInt(data.Year) || "";
+          
+          // Length / Season count
+          if (mappedType === "TV Show") {
+            document.getElementById("mediaInputLength").value = data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season";
+          } else {
+            document.getElementById("mediaInputLength").value = data.Runtime || "120 mins";
+          }
+
+          // UK Age Rating map (U, PG, 12A, 15, 18)
+          let age = "U";
+          const rated = (data.Rated || "").toUpperCase();
+          if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+          else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+          else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+          else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+          document.getElementById("mediaInputAge").value = age;
+
+          // Genres
+          document.getElementById("mediaInputGenres").value = data.Genre || "";
+
+          // IMDB Link
+          document.getElementById("mediaInputImdb").value = `about:invalid#zPythonSafez`;
+
+          // Description
+          document.getElementById("mediaInputDesc").value = data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.";
+
+          // Poster
+          if (data.Poster && data.Poster !== "N/A") {
+            document.getElementById("mediaInputPoster").value = data.Poster;
+          } else {
+            document.getElementById("mediaInputPoster").value = "";
+          }
+
+          // Uncheck all platform checkboxes
+          document.querySelectorAll('input[name="platformOption"]').forEach(cb => cb.checked = false);
+        }
+      } catch (e) {
+        console.error("Live fetch of details failed", e);
+      }
+    }
+
+    function selectImdbPrefill(key) {
+      prefillFromIMDB(key);
+      const dropdown = document.getElementById("imdbSearchDropdown");
+      if (dropdown) {
+        dropdown.style.display = "none";
+        dropdown.innerHTML = "";
+      }
+      const searchInput = document.getElementById("imdbSearchInput");
+      if (searchInput) {
+        searchInput.value = "";
       }
     }
 
