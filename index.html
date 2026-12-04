@@ -938,6 +938,83 @@
       transform: scale(1.1);
     }
 
+    /* Insights/Stats Page Styles */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-align: center;
+      transition: var(--transition-smooth);
+    }
+    .stat-box:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 4px 15px rgba(0, 176, 255, 0.15);
+    }
+    .stat-number {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+      text-shadow: 0 0 10px rgba(0, 176, 255, 0.2);
+    }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+    .insights-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 24px;
+      transition: var(--transition-smooth);
+    }
+    .insights-card:hover {
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    .insights-section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bar-chart-row {
+      margin-bottom: 12px;
+    }
+    .bar-chart-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .bar-chart-track {
+      background-color: rgba(255, 255, 255, 0.05);
+      height: 8px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .bar-chart-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--brand), var(--accent));
+      border-radius: var(--radius-sm);
+      transition: width var(--transition-smooth);
+    }
+
     /* Empty states */
     .empty-state {
       padding: 60px 24px;
@@ -1226,6 +1303,9 @@
         <button class="nav-tab" onclick="switchView('watched')">
           <i class="fa-solid fa-circle-check"></i> Watched
         </button>
+        <button class="nav-tab" onclick="switchView('insights')">
+          <i class="fa-solid fa-chart-pie"></i> Insights
+        </button>
         <button class="nav-tab" onclick="switchView('profile')">
           <i class="fa-solid fa-user"></i> Profile
         </button>
@@ -1456,6 +1536,58 @@
       </section>
 
 
+      <!-- 3.5 INSIGHTS VIEW -->
+      <section id="view-insights" class="app-view">
+        <div class="section-title-bar">
+          <h2 class="section-headline" id="insightsHeaderTitle">
+            <i class="fa-solid fa-chart-pie"></i> Household Insights
+          </h2>
+          <!-- Interactive Toggle Segmented Buttons -->
+          <div style="display: flex; background-color: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 4px;">
+            <button id="btnInsightsScopeMe" class="btn btn-secondary" style="font-size: 11px; padding: 6px 14px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="switchInsightsScope('me')">Just Me</button>
+            <button id="btnInsightsScopeHouse" class="btn btn-secondary" style="font-size: 11px; padding: 6px 14px; border-radius: 16px; border: none; font-weight: 700; background-color: var(--accent); color: #fff;" onclick="switchInsightsScope('household')">Household</button>
+          </div>
+        </div>
+
+        <!-- KPI Cards Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-number" id="insightsTotalWatched">0</div>
+            <div class="stat-label">Titles Watched</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="insightsAvgRating">0.0 ★</div>
+            <div class="stat-label">Average Rating</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="insightsTopGenre">-</div>
+            <div class="stat-label">Top Genre</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="insightsTotalMins">0m</div>
+            <div class="stat-label">Time Spent</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+          <!-- Genre Progress Bars -->
+          <div class="insights-card">
+            <h3 class="insights-section-title"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> Genre Distribution</h3>
+            <div id="insightsGenreDistribution">
+              <!-- populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Rating Progress Bars -->
+          <div class="insights-card">
+            <h3 class="insights-section-title"><i class="fa-solid fa-star" style="color: #ffd700;"></i> Rating Breakdown</h3>
+            <div id="insightsRatingBreakdown">
+              <!-- populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 4. PROFILE VIEW -->
       <section id="view-profile" class="app-view">
         <div class="profile-container" style="max-width: 800px;">
@@ -1599,6 +1731,37 @@
               </div>
             </div>
 
+            <!-- Group E: Household Sync & Invites -->
+            <div class="form-field form-grid-full" style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 12px;">
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
+                <i class="fa-solid fa-users"></i> Household Sync &amp; Invites
+              </h4>
+              <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+                Invite others or sync your household data across different devices without server databases! Generate a secure invitation code/URL, or enter an invitation code below.
+              </p>
+              
+              <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 16px;">
+                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">Generate an Invitation Link</div>
+                <button type="button" class="btn btn-secondary" onclick="triggerCreateInviteLink()" style="align-self: flex-start;">
+                  <i class="fa-solid fa-share-nodes"></i> Generate Household Invite Link
+                </button>
+                <div id="inviteLinkContainer" style="display: none; margin-top: 8px; width: 100%;">
+                  <input type="text" id="settingsInviteUrl" class="form-input" style="width: 100%; font-size: 11px; font-family: monospace;" readonly>
+                  <button type="button" class="btn btn-primary" onclick="copyInviteLinkToClipboard()" style="margin-top: 8px; font-size: 11px; padding: 6px 12px;">
+                    <i class="fa-solid fa-copy"></i> Copy Link
+                  </button>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">Join / Import Household via Code</div>
+                <textarea id="settingsJoinInput" class="form-input" rows="2" style="width: 100%; font-family: monospace; font-size: 11px; resize: vertical;" placeholder="Paste invitation code or link here..."></textarea>
+                <button type="button" class="btn btn-primary" onclick="triggerJoinHousehold()" style="align-self: flex-start; font-size: 11px; padding: 8px 16px;">
+                  <i class="fa-solid fa-right-to-bracket"></i> Join Household
+                </button>
+              </div>
+            </div>
+
             <!-- Group D: Backup & Factory Reset -->
             <div class="form-field form-grid-full">
               <h4 style="font-size: 15px; font-weight: 700; color: #ff4d4d; margin-bottom: 12px;">
@@ -1703,6 +1866,14 @@
             </select>
           </div>
 
+          <div class="form-field">
+            <label for="mediaInputScope">Watchlist Visibility</label>
+            <select id="mediaInputScope" class="form-select" required>
+              <option value="household" selected>Share with Household</option>
+              <option value="private">Private (My Profile Only)</option>
+            </select>
+          </div>
+
           <div class="form-field form-grid-full">
             <label for="mediaInputGenres">Genres (comma separated)</label>
             <input type="text" id="mediaInputGenres" class="form-input" placeholder="e.g. Sci-Fi, Action, Thriller" required>
@@ -1760,12 +1931,21 @@
         </p>
 
         <!-- Dynamic Star Rating Select -->
-        <div class="rating-container" id="starContainer">
+        <div class="rating-container" id="starContainer" style="display: flex; justify-content: center;">
           <i class="fa-solid fa-star star-icon" data-value="1" onclick="setStarRating(1)"></i>
           <i class="fa-solid fa-star star-icon" data-value="2" onclick="setStarRating(2)"></i>
           <i class="fa-solid fa-star star-icon" data-value="3" onclick="setStarRating(3)"></i>
           <i class="fa-solid fa-star star-icon" data-value="4" onclick="setStarRating(4)"></i>
           <i class="fa-solid fa-star star-icon" data-value="5" onclick="setStarRating(5)"></i>
+        </div>
+
+        <!-- Watched Visibility Selection -->
+        <div class="form-field" style="margin-top: 20px; text-align: left; max-width: 320px; margin-left: auto; margin-right: auto; margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: 0.5px;">Watched Log Visibility</label>
+          <select id="rateInputScope" class="form-select" style="width: 100%;">
+            <option value="household" selected>Share with Household</option>
+            <option value="private">Private (My Profile Only)</option>
+          </select>
         </div>
 
         <div class="modal-footer" style="padding-right: 0; padding-bottom: 0;">
@@ -2163,6 +2343,32 @@
 
     // Initialize UI on Load
     window.addEventListener("DOMContentLoaded", () => {
+      // Check if there is an invite code in the URL query parameters on load
+      const urlParams = new URLSearchParams(window.location.search);
+      const inviteCode = urlParams.get("invite") || urlParams.get("join");
+      if (inviteCode) {
+        // Clean URL query parameters immediately to keep address bar tidy
+        window.history.replaceState({}, document.title, window.location.pathname);
+        
+        setTimeout(() => {
+          const hhName = importHouseholdFromCode(inviteCode);
+          if (hhName) {
+            alert(`Welcome to the household "${hhName}"! All profiles, watchlists, and rating logs have been successfully imported and synchronized on this device!`);
+            
+            // Re-render UI
+            applyThemeColor(getActiveProfile().color);
+            updateProfileUI();
+            populateGenreDropdowns();
+            renderLibrary();
+            renderWatched();
+            updateGlobalStats();
+            switchView("randomizer");
+          } else {
+            alert("Failed to join household. The invitation link may be corrupted or invalid.");
+          }
+        }, 500);
+      }
+
       const activeProfile = getActiveProfile();
       if (activeProfile) {
         applyThemeColor(activeProfile.color);
@@ -2373,6 +2579,132 @@
       }
     }
 
+    // Unpack and import household data safely (supports UTF-8 characters)
+    function importHouseholdFromCode(code) {
+      try {
+        // Strip link parts if they pasted the entire URL
+        let cleanCode = code.trim();
+        if (cleanCode.includes("invite=")) {
+          cleanCode = cleanCode.split("invite=")[1].split("&")[0];
+        } else if (cleanCode.includes("join=")) {
+          cleanCode = cleanCode.split("join=")[1].split("&")[0];
+        }
+
+        const decodedStr = decodeURIComponent(escape(atob(cleanCode)));
+        const payload = JSON.parse(decodedStr);
+        
+        if (payload && payload.household && Array.isArray(payload.profiles)) {
+          if (!appState.profiles) appState.profiles = [];
+          
+          payload.profiles.forEach(importedProfile => {
+            const idx = appState.profiles.findIndex(p => p.id === importedProfile.id);
+            if (idx !== -1) {
+              appState.profiles[idx] = importedProfile;
+            } else {
+              appState.profiles.push(importedProfile);
+            }
+          });
+          
+          if (payload.profiles.length > 0) {
+            appState.activeProfileId = payload.profiles[0].id;
+          }
+          
+          if (!appState.omdbApiKey && payload.omdbApiKey) {
+            appState.omdbApiKey = payload.omdbApiKey;
+          }
+          
+          saveStateToLocalStorage();
+          return payload.household;
+        }
+        return null;
+      } catch (e) {
+        console.error("Import failed", e);
+        return null;
+      }
+    }
+
+    // Generate the compressed Base64 invite code
+    function generateHouseholdInviteCode() {
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) return null;
+        
+        const householdName = activeProfile.household || "Main Household";
+        const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
+        
+        const invitePayload = {
+          household: householdName,
+          profiles: householdProfiles,
+          omdbApiKey: appState.omdbApiKey || ""
+        };
+        
+        const jsonStr = JSON.stringify(invitePayload);
+        const base64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        return base64;
+      } catch (e) {
+        console.error("Failed to generate invite code", e);
+        return null;
+      }
+    }
+
+    function triggerCreateInviteLink() {
+      const code = generateHouseholdInviteCode();
+      const container = document.getElementById("inviteLinkContainer");
+      const input = document.getElementById("settingsInviteUrl");
+      if (!code || !container || !input) {
+        alert("Please create at least one profile first!");
+        return;
+      }
+
+      // Build sharing link dynamically
+      const origin = window.location.origin + window.location.pathname;
+      const shareUrl = origin + "?invite=" + code;
+      
+      input.value = shareUrl;
+      container.style.display = "block";
+    }
+
+    function copyInviteLinkToClipboard() {
+      const input = document.getElementById("settingsInviteUrl");
+      if (!input) return;
+      
+      navigator.clipboard.writeText(input.value).then(() => {
+        alert("Household Invitation Link copied to clipboard successfully! Share this link with others or open it on another device to sync!");
+      }).catch(err => {
+        console.warn("Clipboard copy failed", err);
+        // Fallback selection
+        input.select();
+        alert("Copying failed automatically. Please manually copy the selected URL inside the text box!");
+      });
+    }
+
+    function triggerJoinHousehold() {
+      const text = document.getElementById("settingsJoinInput").value.trim();
+      if (!text) {
+        alert("Please paste an invitation code or URL inside the text area first!");
+        return;
+      }
+
+      const hhName = importHouseholdFromCode(text);
+      if (hhName) {
+        alert(`Success! Joined household "${hhName}". All watchlists, ratings, and members are synchronized successfully!`);
+        
+        // Clear input
+        document.getElementById("settingsJoinInput").value = "";
+
+        // Reload UI
+        applyThemeColor(getActiveProfile().color);
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        updateGlobalStats();
+        switchView("randomizer");
+      } else {
+        alert("Failed to join household. The pasted code or URL appears invalid or corrupted.");
+      }
+    }
+
     // Detect environment and update footer storage badge
     function updateStorageStatusBadge() {
       const badge = document.getElementById("dbStatusBadge");
@@ -2421,6 +2753,12 @@
       // Set navigation element active
       const tabButton = Array.from(document.querySelectorAll(".nav-tab")).find(tab => tab.innerText.toLowerCase().includes(viewName));
       if (tabButton) tabButton.classList.add("active");
+
+      // Load analytics data live on transition
+      if (viewName === 'insights') {
+        const scope = appState.insightsScope || "household";
+        switchInsightsScope(scope);
+      }
     }
 
     // Dynamic Theme Colour application
@@ -2814,7 +3152,7 @@
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
               <button class="btn-card-action btn-mark-watched" onclick="openRateModal(${item.id})">
-                <i class="fa-solid fa-check"></i> Finished
+                <i class="fa-solid fa-check"></i> Mark Watched
               </button>
               <button class="btn-card-action" onclick="deleteFromLibrary(${item.id})">
                 <i class="fa-solid fa-trash-can"></i>
@@ -2835,7 +3173,7 @@
 
       container.innerHTML = "";
 
-      const filteredList = getActiveProfile().watched.filter(item => {
+      const filteredList = getHouseholdWatched().filter(item => {
         const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
                               item.desc.toLowerCase().includes(searchQuery) ||
                               (Array.isArray(item.genres) ? item.genres.join(" ") : item.genres).toLowerCase().includes(searchQuery);
@@ -2971,6 +3309,7 @@
       document.getElementById("mediaInputImdb").value = item.imdb;
       document.getElementById("mediaInputDesc").value = item.desc;
       document.getElementById("mediaInputPoster").value = item.poster || "";
+      document.getElementById("mediaInputScope").value = item.scope || "household";
 
       // Checkboxes
       const checkboxes = document.querySelectorAll('input[name="platformOption"]');
@@ -3277,6 +3616,7 @@
           item.desc = document.getElementById("mediaInputDesc").value;
           item.poster = document.getElementById("mediaInputPoster").value;
           item.platforms = selectedPlatforms;
+          item.scope = document.getElementById("mediaInputScope").value;
         }
         appState.editingMediaId = null;
       } else {
@@ -3294,7 +3634,8 @@
           poster: document.getElementById("mediaInputPoster").value,
           platforms: selectedPlatforms,
           addedByProfileId: getActiveProfile().id,
-          addedByProfileName: getActiveProfile().name
+          addedByProfileName: getActiveProfile().name,
+          scope: document.getElementById("mediaInputScope").value
         };
         getActiveProfile().library.push(newMedia);
       }
@@ -3310,7 +3651,7 @@
     // Ratings & Finishing flow
     function openRateModal(id) {
       appState.pendingWatchedId = id;
-      const mediaItem = getActiveProfile().library.find(i => i.id === id);
+      const mediaItem = getHouseholdLibrary().find(i => i.id === id);
       if (mediaItem) {
         document.getElementById("rateTitleHeadline").innerText = mediaItem.title;
         setStarRating(5); // Default to 5 stars
@@ -3342,7 +3683,22 @@
       executeMarkAsWatched(appState.selectedRating);
     }
 
-    function executeMarkAsWatched(ratingVal) {
+    function fastMarkWatched(id, rating) {
+      appState.pendingWatchedId = id;
+      
+      // Inherit original library item scope
+      let itemScope = "household";
+      appState.profiles.forEach(p => {
+        if (p.library) {
+          const found = p.library.find(i => i.id === id);
+          if (found && found.scope) itemScope = found.scope;
+        }
+      });
+      
+      executeMarkAsWatched(rating, itemScope);
+    }
+
+    function executeMarkAsWatched(ratingVal, customScope) {
       let item = null;
       appState.profiles.forEach(p => {
         if (p.library) {
@@ -3355,6 +3711,7 @@
 
       if (item) {
         item.rating = ratingVal;
+        item.scope = customScope || document.getElementById("rateInputScope").value;
         getActiveProfile().watched.push(item);
         
         saveStateToLocalStorage();
@@ -3592,7 +3949,14 @@
               item.addedByProfileName = p.name;
               item.addedByProfileId = p.id;
             }
-            pooled.push(item);
+            
+            // Visibility Check:
+            // 1. Shared with household (scope === 'household' or undefined)
+            // 2. Or private but belongs to the active profile (item.addedByProfileId === activeProfile.id)
+            const scope = item.scope || "household";
+            if (scope === "household" || item.addedByProfileId === activeProfile.id) {
+              pooled.push(item);
+            }
           });
         }
       });
@@ -3611,6 +3975,205 @@
       return unique;
     }
 
+    // Retrieve all pooled watched titles inside the current household based on visibility scopes
+    function getHouseholdWatched() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return [];
+      
+      const household = activeProfile.household || "Main Household";
+      const sameHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === household);
+      
+      let pooled = [];
+      sameHouseholdProfiles.forEach(p => {
+        if (p.watched) {
+          p.watched.forEach(item => {
+            const scope = item.scope || "household";
+            // Visibility Check:
+            // 1. Shared with household (scope === 'household')
+            // 2. Or belongs to the active profile (p.id === activeProfile.id)
+            if (scope === "household" || p.id === activeProfile.id) {
+              pooled.push(item);
+            }
+          });
+        }
+      });
+      
+      // Deduplicate pooled items by title
+      const unique = [];
+      const seen = new Set();
+      pooled.forEach(item => {
+        const key = item.title.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(item);
+        }
+      });
+      
+      return unique;
+    }
+
+    // Switch Insights Selection Scope
+    function switchInsightsScope(scope) {
+      if (!appState.insightsScope) appState.insightsScope = "household";
+      appState.insightsScope = scope;
+      saveStateToLocalStorage();
+
+      // Update switcher buttons UI
+      const btnMe = document.getElementById("btnInsightsScopeMe");
+      const btnHouse = document.getElementById("btnInsightsScopeHouse");
+      const titleEl = document.getElementById("insightsHeaderTitle");
+
+      if (btnMe && btnHouse) {
+        if (scope === "me") {
+          btnMe.style.backgroundColor = "var(--accent)";
+          btnMe.style.color = "#fff";
+          btnHouse.style.backgroundColor = "transparent";
+          btnHouse.style.color = "var(--text-muted)";
+          if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-chart-pie"></i> My Personal Insights`;
+        } else {
+          btnHouse.style.backgroundColor = "var(--accent)";
+          btnHouse.style.color = "#fff";
+          btnMe.style.backgroundColor = "transparent";
+          btnMe.style.color = "var(--text-muted)";
+          if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
+        }
+      }
+
+      renderInsights();
+    }
+
+    // Render dynamic household insights statistics
+    function renderInsights() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+      
+      const scope = appState.insightsScope || "household";
+      const watched = (scope === "me") ? (activeProfile.watched || []) : getHouseholdWatched();
+      const totalWatched = watched.length;
+      
+      // Calculate Average Rating
+      let ratedCount = 0;
+      let totalRating = 0;
+      watched.forEach(item => {
+        if (item.rating) {
+          totalRating += item.rating;
+          ratedCount++;
+        }
+      });
+      const avgRating = ratedCount > 0 ? (totalRating / ratedCount).toFixed(1) : "0.0";
+      
+      // Calculate Total Minutes watched
+      let totalMins = 0;
+      watched.forEach(item => {
+        if (item.length) {
+          const num = parseInt(item.length);
+          if (!isNaN(num)) {
+            if (item.length.toLowerCase().includes("season")) {
+              // Estimate 1 Season = 8 episodes * 45 mins = 360 mins
+              totalMins += num * 360;
+            } else {
+              totalMins += num;
+            }
+          }
+        }
+      });
+      
+      // Formatted Time Spent
+      let timeSpentStr = "0m";
+      if (totalMins > 0) {
+        if (totalMins >= 1440) {
+          const days = Math.floor(totalMins / 1440);
+          const hours = Math.round((totalMins % 1440) / 60);
+          timeSpentStr = `${days}d ${hours}h`;
+        } else if (totalMins >= 60) {
+          const hours = Math.floor(totalMins / 60);
+          const mins = totalMins % 60;
+          timeSpentStr = `${hours}h ${mins}m`;
+        } else {
+          timeSpentStr = `${totalMins}m`;
+        }
+      }
+
+      // Calculate Genre Counts & find Top Genre
+      const genreCounts = {};
+      watched.forEach(item => {
+        const genresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+        genresList.forEach(g => {
+          if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+      });
+      
+      let topGenre = "-";
+      let maxGenreCount = 0;
+      Object.keys(genreCounts).forEach(g => {
+        if (genreCounts[g] > maxGenreCount) {
+          maxGenreCount = genreCounts[g];
+          topGenre = g;
+        }
+      });
+      
+      // Fill KPI cards
+      document.getElementById("insightsTotalWatched").innerText = totalWatched;
+      document.getElementById("insightsAvgRating").innerText = `${avgRating} ★`;
+      document.getElementById("insightsTopGenre").innerText = topGenre;
+      document.getElementById("insightsTotalMins").innerText = timeSpentStr;
+      
+      // Render Genre Distribution progress bars
+      const genreDiv = document.getElementById("insightsGenreDistribution");
+      if (genreDiv) {
+        if (Object.keys(genreCounts).length === 0) {
+          genreDiv.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">No genres cataloged yet</div>`;
+        } else {
+          // Sort genres by frequency
+          const sortedGenres = Object.keys(genreCounts).sort((a,b) => genreCounts[b] - genreCounts[a]);
+          genreDiv.innerHTML = sortedGenres.map(g => {
+            const count = genreCounts[g];
+            const pct = totalWatched > 0 ? Math.round((count / totalWatched) * 100) : 0;
+            return `
+              <div class="bar-chart-row">
+                <div class="bar-chart-label-row">
+                  <span>${g}</span>
+                  <span style="color: var(--text-muted);">${count} titles (${pct}%)</span>
+                </div>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+      
+      // Render Rating Breakdown progress bars
+      const ratingDiv = document.getElementById("insightsRatingBreakdown");
+      if (ratingDiv) {
+        if (ratedCount === 0) {
+          ratingDiv.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">No rated titles yet</div>`;
+        } else {
+          const ratingCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+          watched.forEach(item => {
+            if (item.rating) ratingCounts[item.rating]++;
+          });
+          
+          ratingDiv.innerHTML = [5, 4, 3, 2, 1].map(stars => {
+            const count = ratingCounts[stars];
+            const pct = ratedCount > 0 ? Math.round((count / ratedCount) * 100) : 0;
+            return `
+              <div class="bar-chart-row">
+                <div class="bar-chart-label-row">
+                  <span>${stars} Star${stars > 1 ? 's' : ''}</span>
+                  <span style="color: var(--text-muted);">${count} times (${pct}%)</span>
+                </div>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill" style="width: ${pct}%; background: #ffd700;"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    }
+
     // Calculate the average rating of a movie/show in the current active profile's household
     function getHouseholdAverageRating(title) {
       const activeProfile = getActiveProfile();
@@ -3626,8 +4189,12 @@
         // Look up if this profile has watched and rated this title
         const watchedItem = p.watched.find(w => w.title.toLowerCase() === title.toLowerCase());
         if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
-          totalRating += watchedItem.rating;
-          count++;
+          // Privacy Check: Only include if shared with the household, OR if it is the active profile's own private rating!
+          const scope = watchedItem.scope || "household";
+          if (scope === "household" || p.id === activeProfile.id) {
+            totalRating += watchedItem.rating;
+            count++;
+          }
         }
       });
       
