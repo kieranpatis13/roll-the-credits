@@ -1178,6 +1178,24 @@
         width: 100%;
         overflow-x: auto;
         padding-bottom: 4px;
+        scrollbar-width: none; /* Hide scrollbars on Firefox */
+        -webkit-overflow-scrolling: touch;
+      }
+      .nav-tabs::-webkit-scrollbar {
+        display: none; /* Hide scrollbars on Chrome/Safari */
+      }
+      .app-main {
+        padding: 12px;
+      }
+      .filters-bar-main, .filters-bar {
+        padding: 10px;
+        gap: 8px;
+      }
+      .modal-overlay {
+        padding: 10px;
+      }
+      .modal-body {
+        padding: 16px;
       }
       .form-grid {
         grid-template-columns: 1fr;
@@ -1404,6 +1422,14 @@
               </div>
             </div>
 
+            <!-- Genre Selection Tool under selectors -->
+            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px;">
+              <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> Genre limit:</span>
+              <select id="randomizerGenreSelect" class="form-select" style="background-color: var(--bg-base); min-width: 160px; border-color: var(--border-color);">
+                <option value="all">All Genres</option>
+              </select>
+            </div>
+
             <!-- Carousel Display Window -->
             <div class="roulette-container" id="rouletteDisplay">
               <span class="roulette-placeholder" id="roulettePlaceholder">Your fate awaits...</span>
@@ -1466,9 +1492,6 @@
               
               <div class="form-field form-grid-full" style="align-items: center; justify-content: center; text-align: center; margin-bottom: 8px;">
                 <div class="profile-avatar-large" id="formAvatarPreview" style="background-size: cover; width: 80px; height: 80px; margin: 0 auto 8px auto; border: 2px solid var(--border-color); border-radius: 4px;"></div>
-                <button type="button" class="btn btn-secondary" onclick="regenerateFormAvatar()" style="padding: 6px 12px; font-size: 11px;">
-                  <i class="fa-solid fa-arrows-rotate"></i> Change Profile Picture
-                </button>
               </div>
               
               <div class="form-field form-grid-full">
@@ -1570,7 +1593,7 @@
               <div class="form-field">
                 <label for="settingsRollSpeed">Randomizer Roll Speed</label>
                 <select id="settingsRollSpeed" class="form-select" onchange="saveSystemSettings()">
-                  <option value="cinematic" selected>Cinematic Reel (1.2s delay)</option>
+                  <option value="cinematic" selected>Cinematic Reel (2.0s delay)</option>
                   <option value="instant">Instant Decision (No delay)</option>
                 </select>
               </div>
@@ -2257,7 +2280,7 @@
       
       list.innerHTML = otherProfiles.map(p => `
         <div class="dropdown-item" onclick="selectActiveProfile(${p.id}); toggleProfileDropdown(event);">
-          <span class="profile-avatar-circle" style="width: 20px; height: 20px; font-size: 10px; background-image: url('${generateProfileAvatarSVG(p.id, p.name, p.color, p.avatarSeed)}'); background-size: cover; border-radius: 50%;"></span>
+          <span class="profile-avatar-circle" style="width: 20px; height: 20px; font-size: 10px; background-image: none; background-color: ${p.color}; border-radius: 50%;">${p.name.charAt(0).toUpperCase()}</span>
           <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px;">${p.name}</span>
         </div>
       `).join("");
@@ -2466,9 +2489,9 @@
       // Top right header badge
       const headerAvatarEl = document.getElementById("headerAvatar");
       if (headerAvatarEl) {
-        headerAvatarEl.innerText = ""; // Clearplain text initial
-        headerAvatarEl.style.backgroundImage = `url("${generateProfileAvatarSVG(activeProfile.id, activeProfile.name, activeProfile.color, activeProfile.avatarSeed)}")`;
-        headerAvatarEl.style.backgroundSize = "cover";
+        headerAvatarEl.innerText = activeProfile.name.charAt(0).toUpperCase();
+        headerAvatarEl.style.backgroundImage = "none";
+        headerAvatarEl.style.backgroundColor = activeProfile.color;
       }
       document.getElementById("headerName").innerText = activeProfile.name;
 
@@ -2479,7 +2502,8 @@
           const isActive = (p.id === activeProfile.id);
           return `
             <div class="profile-card" onclick="selectActiveProfile(${p.id})">
-              <div class="profile-avatar-large" style="background-image: url('${generateProfileAvatarSVG(p.id, p.name, p.color, p.avatarSeed)}'); background-size: cover; border-color: ${isActive ? '#fff' : 'transparent'};">
+              <div class="profile-avatar-large" style="background-color: ${p.color}; border-color: ${isActive ? '#fff' : 'transparent'}; background-image: none;">
+                ${p.name.charAt(0).toUpperCase()}
               </div>
               <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
                 ${p.name} <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">(${p.household || 'Main Household'})</div>
@@ -2512,13 +2536,9 @@
       const preview = document.getElementById("formAvatarPreview");
       if (!preview) return;
       const nameVal = document.getElementById("profileInputName").value.trim() || "?";
-      const idVal = document.getElementById("profileInputId").value || "new";
-      preview.style.backgroundImage = `url('${generateProfileAvatarSVG(idVal, nameVal, selectedFormColor, currentFormAvatarSeed)}')`;
-    }
-
-    function regenerateFormAvatar() {
-      currentFormAvatarSeed = Math.random();
-      updateFormAvatarPreview();
+      preview.innerText = nameVal.charAt(0).toUpperCase();
+      preview.style.backgroundImage = "none";
+      preview.style.backgroundColor = selectedFormColor;
     }
 
     function selectActiveProfile(id) {
@@ -2698,14 +2718,16 @@
 
       const libDropdown = document.getElementById("libraryFilterGenre");
       const watchDropdown = document.getElementById("watchedFilterGenre");
+      const randomDropdown = document.getElementById("randomizerGenreSelect");
 
       let optionsHTML = `<option value="all">All Genres</option>`;
       uniqueGenres.forEach(genre => {
         optionsHTML += `<option value="${genre}">${genre}</option>`;
       });
 
-      libDropdown.innerHTML = optionsHTML;
-      watchDropdown.innerHTML = optionsHTML;
+      if (libDropdown) libDropdown.innerHTML = optionsHTML;
+      if (watchDropdown) watchDropdown.innerHTML = optionsHTML;
+      if (randomDropdown) randomDropdown.innerHTML = optionsHTML;
     }
 
     // Rendering Digital Library
@@ -2920,6 +2942,11 @@
       document.querySelector("#addMediaModal .prefill-block").style.display = "block";
 
       toggleTypeFormLabels();
+      
+      // Scroll modal body back to top on each instance
+      const modalBody = document.querySelector("#addMediaModal .modal-body");
+      if (modalBody) modalBody.scrollTop = 0;
+
       document.getElementById("addMediaModal").classList.add("open");
     }
 
@@ -2950,6 +2977,10 @@
       checkboxes.forEach(cb => {
         cb.checked = (item.platforms && item.platforms.includes(cb.value));
       });
+
+      // Scroll modal body back to top on each instance
+      const modalBody = document.querySelector("#addMediaModal .modal-body");
+      if (modalBody) modalBody.scrollTop = 0;
 
       document.getElementById("addMediaModal").classList.add("open");
     }
@@ -3462,23 +3493,59 @@
       document.getElementById(`option-random-${type}`).classList.add("active");
     }
 
+    // Comical, tongue-in-cheek movie puns for randomizer selection
+    const FUNNY_PUNS = [
+      "Popping the virtual popcorn...",
+      "Consulting the streaming oracle...",
+      "Digging through Spielberg's trash...",
+      "Rewinding the VHS tape with a pencil...",
+      "Bribing the algorithm with snacks...",
+      "Sifting through Nicolas Cage's taxes...",
+      "Un-sticking the virtual cinema floors...",
+      "Finding a film that you'll reject anyway...",
+      "Adjusting the tracking on your VHS player...",
+      "Shouting 'Don't go in there!' at the screen...",
+      "Searching for the remote under the cushions...",
+      "Choosing something to fall asleep to in 10 mins...",
+      "Mining Hollywood for scraps of originality...",
+      "Sifting through Nicolas Cage's direct-to-video stash...",
+      "Starch-processing your cinematic tastes...",
+      "Simulating sticky theater floors..."
+    ];
+
     function triggerRandomization() {
       // Hide results or placeholders, set up roulette animation
       document.getElementById("roulettePlaceholder").style.display = "none";
       document.getElementById("rouletteResult").style.display = "none";
-      document.getElementById("rouletteSpinning").style.display = "block";
+      
+      const spinningText = document.getElementById("rouletteSpinning");
+      spinningText.style.display = "block";
+      
+      // Select exactly ONE random tongue-in-cheek sentence for this roll!
+      const randomPunIndex = Math.floor(Math.random() * FUNNY_PUNS.length);
+      spinningText.innerText = FUNNY_PUNS[randomPunIndex];
 
-      const filteredList = getActiveProfile().library.filter(item => {
-        if (appState.randomType === "all") return true;
-        return item.type === appState.randomType;
+      // Filter household collaborative library by both type and genre limit
+      const filteredList = getHouseholdLibrary().filter(item => {
+        // Filter by Type
+        const matchesType = (appState.randomType === "all" || item.type === appState.randomType);
+        
+        // Filter by Genre limit dropdown
+        const selectedGenre = document.getElementById("randomizerGenreSelect").value;
+        const itemGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+        const matchesGenre = (selectedGenre === "all" || itemGenres.includes(selectedGenre));
+        
+        return matchesType && matchesGenre;
       });
 
+      const delay = appState.settingsRollSpeed === "instant" ? 0 : 2000;
+
       setTimeout(() => {
-        document.getElementById("rouletteSpinning").style.display = "none";
+        spinningText.style.display = "none";
 
         if (filteredList.length === 0) {
           document.getElementById("roulettePlaceholder").style.display = "block";
-          document.getElementById("roulettePlaceholder").innerText = "No titles in library match criteria!";
+          document.getElementById("roulettePlaceholder").innerText = "Nothing matches your criteria! Grab a book or maybe talk to your family.";
           return;
         }
 
@@ -3497,7 +3564,7 @@
         resultCard.style.display = "flex";
         resultCard.onclick = () => showInfoModal(choice, false);
 
-      }, 1200); // Cinematic 1.2s delay for simulated slot action
+      }, delay);
     }
 
     // Global Statistics updater
