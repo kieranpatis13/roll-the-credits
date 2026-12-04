@@ -943,10 +943,19 @@
       background-color: rgba(255, 165, 0, 0.15);
       color: #ffa500;
       border: 1px solid rgba(255, 165, 0, 0.3);
-      padding: 2px 8px;
+      padding: 4px 10px;
       border-radius: 12px;
       font-size: 11px;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-sample-data.live {
+      background-color: rgba(0, 230, 118, 0.15);
+      color: #00e676;
+      border-color: rgba(0, 230, 118, 0.3);
     }
 
     /* Streaming Platform Badges */
@@ -1241,7 +1250,7 @@
     <!-- Global Stats Footer Bar -->
     <footer class="stats-footer">
       <div class="stats-item">
-        <span class="badge-sample-data">Mock IMDB Sandbox Data active</span>
+        <span class="badge-sample-data" id="dbStatusBadge">Detecting storage...</span>
       </div>
       <div style="display: flex; gap: 16px;">
         <span class="stats-item" id="statsLibraryCount"><i class="fa-solid fa-clapperboard"></i> 0 Library Titles</span>
@@ -1612,7 +1621,29 @@
       renderLibrary();
       renderWatched();
       updateGlobalStats();
+      updateStorageStatusBadge();
     });
+
+    // Detect environment and update footer storage badge
+    function updateStorageStatusBadge() {
+      const badge = document.getElementById("dbStatusBadge");
+      if (!badge) return;
+      
+      let isSandboxed = false;
+      try {
+        isSandboxed = (window.self !== window.top);
+      } catch (e) {
+        isSandboxed = true;
+      }
+      
+      if (isSandboxed) {
+        badge.className = "badge-sample-data";
+        badge.innerHTML = `<i class="fa-solid fa-database" style="font-size: 9px;"></i> Sandbox Simulator Active`;
+      } else {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
+      }
+    }
 
     // Handle view switcher
     function switchView(viewName) {
