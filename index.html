@@ -1227,58 +1227,79 @@
           </button>
         </div>
 
-        <!-- Library Filter & Search Toolbar -->
-        <div class="filters-bar">
-          <div class="search-input-wrapper">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="librarySearch" class="form-input" placeholder="Search titles, description, genres..." oninput="renderLibrary()">
+        <!-- Redesigned Main Search & Quick Controls Bar -->
+        <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+          <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+            <input type="text" id="librarySearch" class="form-input" placeholder="Search titles, description, genres..." oninput="renderLibrary()" style="width: 100%; padding-left: 36px;">
           </div>
-
+          
           <div class="filter-group">
-            <span class="filter-label">Type</span>
-            <select id="libraryFilterType" class="form-select" onchange="renderLibrary()">
-              <option value="all">All Types</option>
-              <option value="Movie">Movies</option>
-              <option value="TV Show">TV Shows</option>
+            <span class="filter-label">Sort By</span>
+            <select id="librarySortBy" class="form-select" onchange="renderLibrary()">
+              <option value="title-asc">Title (A-Z)</option>
+              <option value="title-desc">Title (Z-A)</option>
+              <option value="year-desc">Year (Newest)</option>
+              <option value="year-asc">Year (Oldest)</option>
             </select>
           </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Genre</span>
-            <select id="libraryFilterGenre" class="form-select" onchange="renderLibrary()">
-              <!-- Generated Dynamically -->
-            </select>
-          </div>
+          <button class="btn btn-secondary" onclick="toggleLibraryFiltersDrawer()" id="btnToggleLibFilters">
+            <i class="fa-solid fa-sliders"></i> Filter &amp; Display
+          </button>
+        </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Platform</span>
-            <select id="libraryFilterPlatform" class="form-select" onchange="renderLibrary()">
-              <option value="all">All Platforms</option>
-              <option value="Netflix">Netflix</option>
-              <option value="Disney+">Disney+</option>
-              <option value="Prime Video">Prime Video</option>
-              <option value="Apple TV+">Apple TV+</option>
-              <option value="HBO Max">HBO Max</option>
-              <option value="Paramount+">Paramount+</option>
-            </select>
-          </div>
+        <!-- Collapsible Advanced Settings Drawer -->
+        <div id="libraryFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 24px; animation: slideDown var(--transition-fast); width: 100%;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; width: 100%;">
+            
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Media Type</span>
+              <select id="libraryFilterType" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+                <option value="all">All Types</option>
+                <option value="Movie">Movies</option>
+                <option value="TV Show">TV Shows</option>
+              </select>
+            </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Size</span>
-            <select id="viewSizeSelect" class="form-select" onchange="updateViewSettings()">
-              <option value="compact">Compact</option>
-              <option value="standard" selected>Standard</option>
-              <option value="large">Large</option>
-            </select>
-          </div>
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Genre</span>
+              <select id="libraryFilterGenre" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+                <!-- Generated Dynamically -->
+              </select>
+            </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Aspect</span>
-            <select id="viewAspectSelect" class="form-select" onchange="updateViewSettings()">
-              <option value="portrait" selected>Portrait (4:8)</option>
-              <option value="landscape">Landscape (16:9)</option>
-              <option value="square">Square (1:1)</option>
-            </select>
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Platform</span>
+              <select id="libraryFilterPlatform" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+                <option value="all">All Platforms</option>
+                <option value="Netflix">Netflix</option>
+                <option value="Disney+">Disney+</option>
+                <option value="Prime Video">Prime Video</option>
+                <option value="Apple TV+">Apple TV+</option>
+                <option value="HBO Max">HBO Max</option>
+                <option value="Paramount+">Paramount+</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Card Size</span>
+              <select id="viewSizeSelect" class="form-select" onchange="updateViewSettings()" style="width: 100%;">
+                <option value="compact">Compact</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Large</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Aspect Ratio</span>
+              <select id="viewAspectSelect" class="form-select" onchange="updateViewSettings()" style="width: 100%;">
+                <option value="portrait" selected>Portrait (4:8)</option>
+                <option value="landscape">Landscape (16:9)</option>
+                <option value="square">Square (1:1)</option>
+              </select>
+            </div>
+
           </div>
         </div>
 
@@ -1296,26 +1317,49 @@
         </div>
 
         <!-- Watched Filter & Search Toolbar -->
-        <div class="filters-bar">
-          <div class="search-input-wrapper">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles..." oninput="renderWatched()">
+        <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+          <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+            <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles..." oninput="renderWatched()" style="width: 100%; padding-left: 36px;">
           </div>
 
           <div class="filter-group">
-            <span class="filter-label">Type</span>
-            <select id="watchedFilterType" class="form-select" onchange="renderWatched()">
-              <option value="all">All Types</option>
-              <option value="Movie">Movies</option>
-              <option value="TV Show">TV Shows</option>
+            <span class="filter-label">Sort By</span>
+            <select id="watchedSortBy" class="form-select" onchange="renderWatched()">
+              <option value="rating-desc">Rating (Highest)</option>
+              <option value="rating-asc">Rating (Lowest)</option>
+              <option value="title-asc">Title (A-Z)</option>
+              <option value="title-desc">Title (Z-A)</option>
+              <option value="year-desc">Year (Newest)</option>
+              <option value="year-asc">Year (Oldest)</option>
             </select>
           </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Genre</span>
-            <select id="watchedFilterGenre" class="form-select" onchange="renderWatched()">
-              <!-- Generated Dynamically -->
-            </select>
+          <button class="btn btn-secondary" onclick="toggleWatchedFiltersDrawer()" id="btnToggleWatchedFilters">
+            <i class="fa-solid fa-sliders"></i> Filters
+          </button>
+        </div>
+
+        <!-- Collapsible Advanced Settings Drawer for Watched -->
+        <div id="watchedFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 24px; animation: slideDown var(--transition-fast); width: 100%;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; width: 100%;">
+            
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Media Type</span>
+              <select id="watchedFilterType" class="form-select" onchange="renderWatched()" style="width: 100%;">
+                <option value="all">All Types</option>
+                <option value="Movie">Movies</option>
+                <option value="TV Show">TV Shows</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Genre</span>
+              <select id="watchedFilterGenre" class="form-select" onchange="renderWatched()" style="width: 100%;">
+                <!-- Generated Dynamically -->
+              </select>
+            </div>
+
           </div>
         </div>
 
@@ -1908,6 +1952,36 @@
       renderLibrary();
     }
 
+    // Toggle advanced filters drawer for Library
+    function toggleLibraryFiltersDrawer() {
+      const drawer = document.getElementById("libraryFiltersDrawer");
+      const btn = document.getElementById("btnToggleLibFilters");
+      if (drawer.style.display === "none" || drawer.style.display === "") {
+        drawer.style.display = "block";
+        btn.classList.add("active");
+        btn.innerHTML = `<i class="fa-solid fa-chevron-up"></i> Hide Filters`;
+      } else {
+        drawer.style.display = "none";
+        btn.classList.remove("active");
+        btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Filter &amp; Display`;
+      }
+    }
+
+    // Toggle advanced filters drawer for Watched
+    function toggleWatchedFiltersDrawer() {
+      const drawer = document.getElementById("watchedFiltersDrawer");
+      const btn = document.getElementById("btnToggleWatchedFilters");
+      if (drawer.style.display === "none" || drawer.style.display === "") {
+        drawer.style.display = "block";
+        btn.classList.add("active");
+        btn.innerHTML = `<i class="fa-solid fa-chevron-up"></i> Hide Filters`;
+      } else {
+        drawer.style.display = "none";
+        btn.classList.remove("active");
+        btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Filters`;
+      }
+    }
+
     // Detect environment and update footer storage badge
     function updateStorageStatusBadge() {
       const badge = document.getElementById("dbStatusBadge");
@@ -2196,6 +2270,21 @@
         return matchesSearch && matchesType && matchesGenre && matchesPlatform;
       });
 
+      // Sort logic
+      const sortBy = document.getElementById("librarySortBy") ? document.getElementById("librarySortBy").value : "title-asc";
+      filteredList.sort((a, b) => {
+        if (sortBy === "title-asc") {
+          return a.title.localeCompare(b.title);
+        } else if (sortBy === "title-desc") {
+          return b.title.localeCompare(a.title);
+        } else if (sortBy === "year-desc") {
+          return parseInt(b.year) - parseInt(a.year);
+        } else if (sortBy === "year-asc") {
+          return parseInt(a.year) - parseInt(b.year);
+        }
+        return 0;
+      });
+
       if (filteredList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
@@ -2266,6 +2355,25 @@
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
 
         return matchesSearch && matchesType && matchesGenre;
+      });
+
+      // Sort logic
+      const sortBy = document.getElementById("watchedSortBy") ? document.getElementById("watchedSortBy").value : "rating-desc";
+      filteredList.sort((a, b) => {
+        if (sortBy === "rating-desc") {
+          return (b.rating || 0) - (a.rating || 0);
+        } else if (sortBy === "rating-asc") {
+          return (a.rating || 0) - (b.rating || 0);
+        } else if (sortBy === "title-asc") {
+          return a.title.localeCompare(b.title);
+        } else if (sortBy === "title-desc") {
+          return b.title.localeCompare(a.title);
+        } else if (sortBy === "year-desc") {
+          return parseInt(b.year) - parseInt(a.year);
+        } else if (sortBy === "year-asc") {
+          return parseInt(a.year) - parseInt(b.year);
+        }
+        return 0;
       });
 
       if (filteredList.length === 0) {
