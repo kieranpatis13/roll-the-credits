@@ -1434,7 +1434,7 @@
               
               <div class="form-field form-grid-full">
                 <label for="profileInputName">Profile Name</label>
-                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Mum, Dad, Family, Kids">
+                <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Mum, Dad, Family, etc.">
               </div>
               
               <div class="form-field form-grid-full">
@@ -1702,11 +1702,14 @@
             <div id="infoHouseholdRatingValue" style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 6px;"></div>
           </div>
 
-          <div style="margin-top: auto; padding-top: 12px; display: flex; gap: 12px;">
+          <div style="margin-top: auto; padding-top: 12px; display: flex; gap: 12px; flex-wrap: wrap;">
             <a href="" target="_blank" rel="noopener" id="infoImdbLink" class="btn btn-secondary" style="flex: 1;">
               <i class="fa-brands fa-imdb" style="color: #f5c518; font-size: 18px;"></i> View on IMDB
             </a>
-            <button id="infoActionBtn" class="btn btn-primary" style="flex: 1;">Mark Watched</button>
+            <button id="infoEditBtn" class="btn btn-secondary" style="flex: 1;">
+              <i class="fa-solid fa-pen-to-square"></i> Edit Info
+            </button>
+            <button id="infoActionBtn" class="btn btn-primary" style="flex: 1.5;">Mark Watched</button>
           </div>
         </div>
       </div>
@@ -1842,6 +1845,83 @@
           }).join("")}
         </div>
       `;
+    }
+
+    // Dynamic procedural SVG Avatar Generator (produces random themed abstract geometric imagery per profile)
+    function generateProfileAvatarSVG(profileId, name, color) {
+      // Seed based on ID and Name to keep avatar stable/persistent per profile
+      let seed = parseInt(profileId) || 0;
+      for (let i = 0; i < name.length; i++) {
+        seed += name.charCodeAt(i);
+      }
+      
+      // Pseudo-random LCG helper
+      function random() {
+        let x = Math.sin(seed++) * 10000;
+        return x - Math.floor(x);
+      }
+
+      // Generate random colored overlapping vector shapes
+      const shapes = [];
+      const numShapes = 4 + Math.floor(random() * 4); // 4 to 7 layers of shapes
+      
+      const colors = [
+        color,
+        "#00b0ff", // Bright Blue
+        "#e50914", // Streaming Red
+        "#00e676", // Green
+        "#ff9100", // Orange
+        "#d500f9", // Purple
+        "#ffd700", // Gold
+        "#ff1744"  // Pink
+      ];
+
+      for (let i = 0; i < numShapes; i++) {
+        const shapeType = Math.floor(random() * 3); // 0: circle, 1: rounded rect, 2: polygon/triangle
+        const shapeColor = colors[Math.floor(random() * colors.length)];
+        const opacity = 0.25 + random() * 0.45; // translucent overlapping layers
+        
+        if (shapeType === 0) {
+          const cx = 15 + random() * 70;
+          const cy = 15 + random() * 70;
+          const r = 8 + random() * 22;
+          shapes.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${shapeColor}" opacity="${opacity}" />`);
+        } else if (shapeType === 1) {
+          const x = 10 + random() * 60;
+          const y = 10 + random() * 60;
+          const w = 15 + random() * 25;
+          const h = 15 + random() * 25;
+          const rx = random() * 8;
+          shapes.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${shapeColor}" opacity="${opacity}" />`);
+        } else {
+          const pointsCount = 3;
+          const points = [];
+          for (let p = 0; p < pointsCount; p++) {
+            const px = 15 + random() * 70;
+            const py = 15 + random() * 70;
+            points.push(`${px},${py}`);
+          }
+          shapes.push(`<polygon points="${points.join(' ')}" fill="${shapeColor}" opacity="${opacity}" />`);
+        }
+      }
+
+      const initial = name ? name.charAt(0).toUpperCase() : "?";
+      
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+          <defs>
+            <linearGradient id="avatarGrad-${profileId}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0e1116" />
+              <stop offset="100%" stop-color="${color}" stop-opacity="0.35" />
+            </linearGradient>
+          </defs>
+          <rect width="100" height="100" fill="url(#avatarGrad-${profileId})" />
+          ${shapes.join("\n")}
+          <text x="50" y="59" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" style="text-shadow: 0 0 10px rgba(255,255,255,0.65);">${initial}</text>
+        </svg>
+      `;
+
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
     }
 
     // Main App States
@@ -2085,7 +2165,12 @@
       }
       
       // Top right header badge
-      document.getElementById("headerAvatar").innerText = activeProfile.name.charAt(0).toUpperCase();
+      const headerAvatarEl = document.getElementById("headerAvatar");
+      if (headerAvatarEl) {
+        headerAvatarEl.innerText = ""; // Clearplain text initial
+        headerAvatarEl.style.backgroundImage = `url("${generateProfileAvatarSVG(activeProfile.id, activeProfile.name, activeProfile.color)}")`;
+        headerAvatarEl.style.backgroundSize = "cover";
+      }
       document.getElementById("headerName").innerText = activeProfile.name;
 
       // Render "Who's watching?" Switcher Grid
@@ -2095,8 +2180,7 @@
           const isActive = (p.id === activeProfile.id);
           return `
             <div class="profile-card" onclick="selectActiveProfile(${p.id})">
-              <div class="profile-avatar-large" style="background-color: ${p.color}; border-color: ${isActive ? '#fff' : 'transparent'};">
-                ${p.name.charAt(0).toUpperCase()}
+              <div class="profile-avatar-large" style="background-image: url('${generateProfileAvatarSVG(p.id, p.name, p.color)}'); background-size: cover; border-color: ${isActive ? '#fff' : 'transparent'};">
               </div>
               <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
                 ${p.name} <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">(${p.household || 'Main Household'})</div>
@@ -2168,8 +2252,11 @@
       document.getElementById("profileInputDesc").value = p.description;
       document.getElementById("profileInputHousehold").value = p.household || "Main Household";
       
-      // Only show delete button if there is more than 1 profile in total
-      if (appState.profiles.length > 1) {
+      // Only show delete button if there is more than 1 profile in this household
+      const householdName = p.household || "Main Household";
+      const sameHouseholdCount = appState.profiles.filter(item => (item.household || "Main Household") === householdName).length;
+      
+      if (sameHouseholdCount > 1) {
         document.getElementById("btnDeleteProfile").style.display = "inline-flex";
       } else {
         document.getElementById("btnDeleteProfile").style.display = "none";
@@ -2237,6 +2324,17 @@
       if (appState.profiles.length <= 1) {
         alert("You must keep at least one profile!");
         return;
+      }
+
+      const p = appState.profiles.find(item => item.id === pId);
+      if (p) {
+        const householdName = p.household || "Main Household";
+        const sameHouseholdCount = appState.profiles.filter(item => (item.household || "Main Household") === householdName).length;
+        
+        if (sameHouseholdCount <= 1) {
+          alert("You must keep at least one profile in this household!");
+          return;
+        }
       }
 
       // Filter out deleted profile
@@ -2491,8 +2589,48 @@
 
     // Modal Add Media Control
     function openAddMediaModal() {
+      appState.editingMediaId = null;
       document.getElementById("addMediaForm").reset();
+      
+      // Restore header and button
+      document.querySelector("#addMediaModal .modal-title").innerHTML = `<i class="fa-solid fa-film"></i> Add Title to Library`;
+      document.querySelector("#addMediaForm button[type='submit']").innerText = "Save to Library";
+      
+      // Show pre-fill tool
+      document.querySelector("#addMediaModal .prefill-block").style.display = "block";
+
       toggleTypeFormLabels();
+      document.getElementById("addMediaModal").classList.add("open");
+    }
+
+    function openEditMediaModal(item) {
+      appState.editingMediaId = item.id;
+      
+      // Update form header and button text
+      document.querySelector("#addMediaModal .modal-title").innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Title Details`;
+      document.querySelector("#addMediaForm button[type='submit']").innerText = "Update Details";
+      
+      // Hide the pre-fill tool in edit mode
+      document.querySelector("#addMediaModal .prefill-block").style.display = "none";
+
+      // Prefill fields
+      document.getElementById("mediaInputTitle").value = item.title;
+      document.getElementById("mediaInputType").value = item.type;
+      toggleTypeFormLabels();
+      document.getElementById("mediaInputYear").value = item.year;
+      document.getElementById("mediaInputLength").value = item.length;
+      document.getElementById("mediaInputAge").value = item.age;
+      document.getElementById("mediaInputGenres").value = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
+      document.getElementById("mediaInputImdb").value = item.imdb;
+      document.getElementById("mediaInputDesc").value = item.desc;
+      document.getElementById("mediaInputPoster").value = item.poster || "";
+
+      // Checkboxes
+      const checkboxes = document.querySelectorAll('input[name="platformOption"]');
+      checkboxes.forEach(cb => {
+        cb.checked = (item.platforms && item.platforms.includes(cb.value));
+      });
+
       document.getElementById("addMediaModal").classList.add("open");
     }
 
@@ -2764,23 +2902,49 @@
         selectedPlatforms.push(cb.value);
       });
 
-      const newMedia = {
-        id: Date.now(),
-        title: document.getElementById("mediaInputTitle").value,
-        type: document.getElementById("mediaInputType").value,
-        year: document.getElementById("mediaInputYear").value,
-        length: document.getElementById("mediaInputLength").value,
-        age: document.getElementById("mediaInputAge").value,
-        genres: parsedGenres,
-        imdb: document.getElementById("mediaInputImdb").value,
-        desc: document.getElementById("mediaInputDesc").value,
-        poster: document.getElementById("mediaInputPoster").value,
-        platforms: selectedPlatforms,
-        addedByProfileId: getActiveProfile().id,
-        addedByProfileName: getActiveProfile().name
-      };
+      if (appState.editingMediaId) {
+        // Editing existing item
+        let item = null;
+        appState.profiles.forEach(p => {
+          if (p.library) {
+            const found = p.library.find(i => i.id === appState.editingMediaId);
+            if (found) item = found;
+          }
+        });
 
-      getActiveProfile().library.push(newMedia);
+        if (item) {
+          item.title = document.getElementById("mediaInputTitle").value;
+          item.type = document.getElementById("mediaInputType").value;
+          item.year = document.getElementById("mediaInputYear").value;
+          item.length = document.getElementById("mediaInputLength").value;
+          item.age = document.getElementById("mediaInputAge").value;
+          item.genres = parsedGenres;
+          item.imdb = document.getElementById("mediaInputImdb").value;
+          item.desc = document.getElementById("mediaInputDesc").value;
+          item.poster = document.getElementById("mediaInputPoster").value;
+          item.platforms = selectedPlatforms;
+        }
+        appState.editingMediaId = null;
+      } else {
+        // Creating new item
+        const newMedia = {
+          id: Date.now(),
+          title: document.getElementById("mediaInputTitle").value,
+          type: document.getElementById("mediaInputType").value,
+          year: document.getElementById("mediaInputYear").value,
+          length: document.getElementById("mediaInputLength").value,
+          age: document.getElementById("mediaInputAge").value,
+          genres: parsedGenres,
+          imdb: document.getElementById("mediaInputImdb").value,
+          desc: document.getElementById("mediaInputDesc").value,
+          poster: document.getElementById("mediaInputPoster").value,
+          platforms: selectedPlatforms,
+          addedByProfileId: getActiveProfile().id,
+          addedByProfileName: getActiveProfile().name
+        };
+        getActiveProfile().library.push(newMedia);
+      }
+
       saveStateToLocalStorage();
       closeAddMediaModal();
       
@@ -2912,6 +3076,7 @@
       const rateSect = document.getElementById("infoRatingSection");
       const starsContainer = document.getElementById("infoRatingStars");
       const actBtn = document.getElementById("infoActionBtn");
+      const editBtn = document.getElementById("infoEditBtn");
 
       if (isWatched) {
         rateSect.style.display = "block";
@@ -2921,6 +3086,7 @@
           starsContainer.innerHTML += (star <= rVal) ? `<i class="fa-solid fa-star"></i>` : `<i class="fa-regular fa-star"></i>`;
         }
         actBtn.style.display = "none";
+        if (editBtn) editBtn.style.display = "none";
       } else {
         rateSect.style.display = "none";
         actBtn.style.display = "block";
@@ -2928,6 +3094,13 @@
           closeInfoModal();
           openRateModal(item.id);
         };
+        if (editBtn) {
+          editBtn.style.display = "block";
+          editBtn.onclick = () => {
+            closeInfoModal();
+            openEditMediaModal(item);
+          };
+        }
       }
 
       // Calculate Household Average Rating
