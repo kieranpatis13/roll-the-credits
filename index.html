@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -322,7 +322,7 @@
 
     /* Compact Card Heights */
     .cards-grid.size-compact .media-card.aspect-portrait {
-      height: 310px;
+      height: 340px;
     }
     .cards-grid.size-compact .media-card.aspect-landscape {
       height: 220px;
@@ -333,7 +333,7 @@
 
     /* Standard Card Heights */
     .cards-grid.size-standard .media-card.aspect-portrait {
-      height: 410px;
+      height: 440px;
     }
     .cards-grid.size-standard .media-card.aspect-landscape {
       height: 290px;
@@ -344,7 +344,7 @@
 
     /* Large Card Heights */
     .cards-grid.size-large .media-card.aspect-portrait {
-      height: 510px;
+      height: 540px;
     }
     .cards-grid.size-large .media-card.aspect-landscape {
       height: 350px;
@@ -355,7 +355,7 @@
 
     /* Aspect Ratio Overrides */
     .media-card.aspect-portrait .media-poster-wrapper {
-      aspect-ratio: 4 / 5;
+      aspect-ratio: 4 / 6;
     }
     .media-card.aspect-landscape .media-poster-wrapper {
       aspect-ratio: 16 / 9;
@@ -1275,7 +1275,7 @@
           <div class="filter-group">
             <span class="filter-label">Aspect</span>
             <select id="viewAspectSelect" class="form-select" onchange="updateViewSettings()">
-              <option value="portrait" selected>Portrait (4:5)</option>
+              <option value="portrait" selected>Portrait (4:6)</option>
               <option value="landscape">Landscape (16:9)</option>
               <option value="square">Square (1:1)</option>
             </select>
@@ -1623,7 +1623,7 @@
       </div>
       <div class="modal-body" style="display: flex; gap: 24px; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 200px;">
-          <img src="" alt="Poster" id="infoPoster" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover; aspect-ratio: 4 / 5;">
+          <img src="" alt="Poster" id="infoPoster" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover; aspect-ratio: 4 / 6;">
         </div>
         <div style="flex: 1.5; min-width: 250px; display: flex; flex-direction: column; gap: 14px;">
           <div>
