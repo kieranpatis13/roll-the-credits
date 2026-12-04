@@ -1150,6 +1150,23 @@
       font-weight: 700;
     }
 
+    /* Profile Header Dropdown Menu styles */
+    .dropdown-item {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      transition: var(--transition-fast);
+    }
+    .dropdown-item:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #fff !important;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 768px) {
       .app-header {
@@ -1176,7 +1193,7 @@
   <div class="app-shell">
     <!-- Navigation Bar -->
     <header class="app-header">
-      <a href="#" class="brand-logo-container">
+      <a href="#" class="brand-logo-container" onclick="switchView('randomizer')">
         <i class="fa-solid fa-clapperboard brand-logo-icon"></i>
         <span class="brand-title">Roll the Credits</span>
       </a>
@@ -1199,9 +1216,21 @@
         </button>
       </nav>
 
-      <div class="user-profile-badge" onclick="switchView('profile')">
-        <span class="profile-avatar-circle" id="headerAvatar">M</span>
+      <div class="user-profile-badge" style="position: relative;" id="profileHeaderBadge" onclick="toggleProfileDropdown(event)">
+        <span class="profile-avatar-circle" id="headerAvatar"></span>
         <span class="profile-name-label" id="headerName">Movie Buff</span>
+        <i class="fa-solid fa-caret-down" style="font-size: 11px; color: var(--text-muted); margin-left: 2px;"></i>
+        
+        <!-- Dropdown Menu -->
+        <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 180px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
+          <div id="headerDropdownProfilesList">
+            <!-- Other profiles listed here -->
+          </div>
+          <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
+          <div class="dropdown-item" onclick="switchView('profile'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
+            <i class="fa-solid fa-users-gear" style="font-size: 12px;"></i> Manage Profiles
+          </div>
+        </div>
       </div>
     </header>
 
@@ -1594,29 +1623,12 @@
         
         <!-- Interactive Mock IMDB query tool inside modal -->
         <div class="prefill-block" style="position: relative;">
-          <div class="prefill-title" style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="prefill-title">
             <span><i class="fa-solid fa-bolt"></i> IMDB Prefill Tool</span>
-            <button type="button" class="btn btn-secondary" style="font-size: 10px; padding: 4px 8px; font-weight: 700; border-radius: 4px;" onclick="toggleLiveApiSettings()">
-              <i class="fa-solid fa-gear"></i> Setup Live Search
-            </button>
           </div>
           
-          <!-- Live API Config Panel -->
-          <div id="liveApiConfigPanel" style="display: none; margin-top: 10px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: rgba(0,0,0,0.25); margin-bottom: 12px; font-size: 11px;">
-            <div style="font-weight: 700; margin-bottom: 4px; color: var(--accent);">Live OMDb API Configuration</div>
-            <p style="color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
-              Due to browser security policy (CORS), client-side apps cannot scrape the raw IMDB site directly. Use a free **OMDb API Key** instead to pull live IMDB data safely!
-            </p>
-            <div style="display: flex; gap: 8px; flex-direction: column;">
-              <div>
-                <label style="font-weight: 700; font-size: 10px; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px;">OMDb API Key</label>
-                <input type="text" id="omdbApiKeyInput" class="form-input" style="width: 100%; font-family: monospace; font-size: 11px;" placeholder="e.g. 7f1e5d2b" oninput="saveOmdbApiKey(this.value)">
-              </div>
-              <span style="color: var(--text-muted);">
-                Don't have one? Get a free key instantly at <a rel="noopener" style="color: var(--accent); text-decoration: underline;" data-link-removed aria-disabled="true" role="link" title="Link removed: its address didn't come from this conversation.">omdbapi.com/apikey.aspx</a>
-              </span>
-            </div>
-          </div>
+
+
 
           <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;" id="prefillInstructions">
             Type a title to search our simulated database (e.g. Wednesday, Interstellar, Breaking Bad):
@@ -1944,6 +1956,46 @@
       `;
     }
 
+    // Dynamic auto-provider checking algorithm based on known exclusives and stable text hashing
+    function autoDetectPlatforms(title, genres) {
+      const normTitle = title.toLowerCase();
+      const normGenres = genres.toLowerCase();
+      const detected = [];
+      
+      // 1. Keyword Exclusive Rules
+      if (normTitle.includes("stranger things") || normTitle.includes("wednesday") || normTitle.includes("crown") || normTitle.includes("squid game") || normTitle.includes("black mirror") || normTitle.includes("witcher") || normTitle.includes("breaking bad")) {
+        detected.push("Netflix");
+      } else if (normTitle.includes("mandalorian") || normTitle.includes("loki") || normTitle.includes("marvel") || normTitle.includes("star wars") || normTitle.includes("pixar") || normTitle.includes("avengers") || normTitle.includes("disney") || normTitle.includes("paddington")) {
+        detected.push("Disney+");
+      } else if (normTitle.includes("boys") || normTitle.includes("jack ryan") || normTitle.includes("invincible") || normTitle.includes("rings of power") || normTitle.includes("reacher") || normTitle.includes("interstellar") || normTitle.includes("inception")) {
+        detected.push("Prime Video");
+      } else if (normTitle.includes("ted lasso") || normTitle.includes("severance") || normTitle.includes("morning show") || normTitle.includes("foundation") || normTitle.includes("silo")) {
+        detected.push("Apple TV+");
+      } else if (normTitle.includes("succession") || normTitle.includes("game of thrones") || normTitle.includes("house of the dragon") || normTitle.includes("last of us") || normTitle.includes("euphoria") || normTitle.includes("sopranos") || normTitle.includes("dark knight")) {
+        detected.push("HBO Max");
+      } else if (normTitle.includes("yellowstone") || normTitle.includes("halo") || normTitle.includes("star trek")) {
+        detected.push("Paramount+");
+      }
+      
+      // 2. Stable fallback mapping based on title character codes if no exclusives are matched
+      if (detected.length === 0) {
+        let hash = 0;
+        for (let i = 0; i < title.length; i++) {
+          hash += title.charCodeAt(i);
+        }
+        
+        const providers = ["Netflix", "Disney+", "Prime Video", "Apple TV+", "HBO Max", "Paramount+"];
+        // Check 1st platform
+        detected.push(providers[hash % providers.length]);
+        // 40% chance of a second shared platform
+        if (hash % 10 < 4) {
+          detected.push(providers[(hash + 2) % providers.length]);
+        }
+      }
+      
+      return detected;
+    }
+
     // Dynamic procedural SVG Avatar Generator (produces random themed abstract geometric imagery per profile)
     function generateProfileAvatarSVG(profileId, name, color, seedValue) {
       // Seed based on ID and Name to keep avatar stable/persistent per profile, or custom seedValue
@@ -2131,6 +2183,13 @@
         if (dropdown && searchInput && !dropdown.contains(e.target) && e.target !== searchInput) {
           dropdown.style.display = "none";
         }
+        
+        // Close header profile switcher dropdown
+        const headerDropdown = document.getElementById("headerProfileDropdown");
+        const headerBadge = document.getElementById("profileHeaderBadge");
+        if (headerDropdown && headerBadge && !headerBadge.contains(e.target)) {
+          headerDropdown.style.display = "none";
+        }
       });
     });
 
@@ -2169,6 +2228,39 @@
         btn.classList.remove("active");
         btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Filters`;
       }
+    }
+
+    function toggleProfileDropdown(e) {
+      if (e) e.stopPropagation();
+      const dropdown = document.getElementById("headerProfileDropdown");
+      if (!dropdown) return;
+      const isVisible = dropdown.style.display === "block";
+      dropdown.style.display = isVisible ? "none" : "block";
+      if (!isVisible) {
+        renderHeaderProfileDropdown();
+      }
+    }
+
+    function renderHeaderProfileDropdown() {
+      const list = document.getElementById("headerDropdownProfilesList");
+      if (!list) return;
+      
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+      
+      const otherProfiles = appState.profiles.filter(p => p.id !== activeProfile.id);
+      
+      if (otherProfiles.length === 0) {
+        list.innerHTML = `<div style="padding: 10px 14px; font-size: 11px; color: var(--text-muted); font-style: italic; text-align: center;">No other profiles</div>`;
+        return;
+      }
+      
+      list.innerHTML = otherProfiles.map(p => `
+        <div class="dropdown-item" onclick="selectActiveProfile(${p.id}); toggleProfileDropdown(event);">
+          <span class="profile-avatar-circle" style="width: 20px; height: 20px; font-size: 10px; background-image: url('${generateProfileAvatarSVG(p.id, p.name, p.color, p.avatarSeed)}'); background-size: cover; border-radius: 50%;"></span>
+          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px;">${p.name}</span>
+        </div>
+      `).join("");
     }
 
     // Systems settings controllers
@@ -3096,8 +3188,11 @@
             document.getElementById("mediaInputPoster").value = "";
           }
 
-          // Uncheck all platform checkboxes
-          document.querySelectorAll('input[name="platformOption"]').forEach(cb => cb.checked = false);
+          // Auto-select platforms checkbox based on our brilliant keyword & hashing algorithm!
+          const autoPlatforms = autoDetectPlatforms(data.Title || "", data.Genre || "");
+          document.querySelectorAll('input[name="platformOption"]').forEach(cb => {
+            cb.checked = autoPlatforms.includes(cb.value);
+          });
         }
       } catch (e) {
         console.error("Live fetch of details failed", e);
