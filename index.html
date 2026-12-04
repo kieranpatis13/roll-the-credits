@@ -1248,8 +1248,11 @@
     @media (max-width: 768px) {
       .app-header {
         flex-direction: column;
-        gap: 12px;
-        padding: 16px;
+        gap: 10px;
+        padding: 12px 16px;
+      }
+      .brand-title {
+        font-size: 16px;
       }
       .nav-tabs {
         width: 100%;
@@ -1257,22 +1260,64 @@
         padding-bottom: 4px;
         scrollbar-width: none; /* Hide scrollbars on Firefox */
         -webkit-overflow-scrolling: touch;
+        display: flex;
+        gap: 4px;
+        justify-content: flex-start;
       }
       .nav-tabs::-webkit-scrollbar {
         display: none; /* Hide scrollbars on Chrome/Safari */
       }
+      .nav-tab {
+        padding: 8px 12px;
+        font-size: 12px; /* Smaller, easier to read text */
+        flex: 1 0 auto; /* Allow quick, snappy horizontal swipe scroll */
+        justify-content: center;
+        text-align: center;
+        gap: 4px;
+      }
       .app-main {
-        padding: 12px;
+        padding: 10px;
+      }
+      .section-headline {
+        font-size: 18px; /* Tighter heading typography scale */
+      }
+      .randomizer-title {
+        font-size: 22px; /* Zoomed out, compact randomizer title */
+      }
+      .randomizer-subtitle {
+        font-size: 12px;
+      }
+      .media-title {
+        font-size: 13px; /* Ultra-snug card heading text */
+      }
+      .media-meta-row {
+        font-size: 10px;
+        gap: 6px;
+      }
+      .media-genres {
+        font-size: 9px;
+      }
+      .platform-badge {
+        font-size: 8px;
+        padding: 1px 4px;
+      }
+      .btn {
+        padding: 8px 14px;
+        font-size: 12px; /* Compact touch targets */
+      }
+      .form-select, .form-input {
+        padding: 6px 10px;
+        font-size: 12px; /* Zoomed out, tightly styled input fields */
       }
       .filters-bar-main, .filters-bar {
-        padding: 10px;
-        gap: 8px;
+        padding: 8px 10px;
+        gap: 6px;
       }
       .modal-overlay {
-        padding: 10px;
+        padding: 8px;
       }
       .modal-body {
-        padding: 16px;
+        padding: 12px;
       }
       .form-grid {
         grid-template-columns: 1fr;
