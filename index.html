@@ -303,7 +303,7 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      height: 380px;
+      height: 410px;
     }
 
     .media-card:hover {
@@ -314,7 +314,7 @@
 
     .media-poster-wrapper {
       position: relative;
-      height: 250px;
+      aspect-ratio: 4 / 5; /* 1080 x 1350 px aspect ratio */
       background-color: #0b0c10;
       display: flex;
       align-items: center;
@@ -1548,7 +1548,7 @@
       </div>
       <div class="modal-body" style="display: flex; gap: 24px; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 200px;">
-          <img src="" alt="Poster" id="infoPoster" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover; max-height: 350px;">
+          <img src="" alt="Poster" id="infoPoster" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover; aspect-ratio: 4 / 5;">
         </div>
         <div style="flex: 1.5; min-width: 250px; display: flex; flex-direction: column; gap: 14px;">
           <div>
