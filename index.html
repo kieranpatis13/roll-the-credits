@@ -1319,6 +1319,10 @@
       .modal-body {
         padding: 12px;
       }
+      .stats-footer {
+        padding: 8px 12px;
+        font-size: 11px; /* Scaled down slightly on phone screen to prevent clipping */
+      }
       .form-grid {
         grid-template-columns: 1fr;
       }
@@ -1726,7 +1730,7 @@
               <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
                 <i class="fa-solid fa-globe"></i> Localization &amp; Region
               </h4>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="form-grid">
                 <div class="form-field">
                   <label for="settingsLanguage">Preferred Language</label>
                   <select id="settingsLanguage" class="form-select" onchange="saveSystemSettings()">
@@ -4252,3 +4256,4 @@
   </script>
 </body>
 </html>
+
