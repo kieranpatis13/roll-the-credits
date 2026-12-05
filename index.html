@@ -1451,6 +1451,15 @@
             </div>
 
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Watchlist Scope</span>
+              <select id="libraryFilterScope" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+                <option value="all">All Watchlists</option>
+                <option value="household">Household (Shared)</option>
+                <option value="private">Private (Just Me)</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Card Size</span>
               <select id="viewSizeSelect" class="form-select" onchange="updateViewSettings()" style="width: 100%;">
                 <option value="compact">Compact</option>
@@ -3124,6 +3133,7 @@
       const typeFilter = document.getElementById("libraryFilterType").value;
       const genreFilter = document.getElementById("libraryFilterGenre").value;
       const platformFilter = document.getElementById("libraryFilterPlatform") ? document.getElementById("libraryFilterPlatform").value : "all";
+      const scopeFilter = document.getElementById("libraryFilterScope") ? document.getElementById("libraryFilterScope").value : "all";
 
       const cardSize = appState.viewSize || "standard";
 
@@ -3142,7 +3152,10 @@
 
         const matchesPlatform = (platformFilter === "all" || (item.platforms && item.platforms.includes(platformFilter)));
 
-        return matchesSearch && matchesType && matchesGenre && matchesPlatform;
+        const itemScope = item.scope || "household";
+        const matchesScope = (scopeFilter === "all" || itemScope === scopeFilter);
+
+        return matchesSearch && matchesType && matchesGenre && matchesPlatform && matchesScope;
       });
 
       // Sort logic
@@ -3197,6 +3210,12 @@
               ${getPlatformBadgesHTML(item.platforms)}
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
                 <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${item.addedByProfileName || 'Kieran Patis'}
+              </div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px;">
+                ${(item.scope || 'household') === 'private' ? 
+                  `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist` : 
+                  `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
+                }
               </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
@@ -4256,4 +4275,3 @@
   </script>
 </body>
 </html>
-
