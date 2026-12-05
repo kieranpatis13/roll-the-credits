@@ -1346,6 +1346,9 @@
         <button class="nav-tab active" onclick="switchView('randomizer')">
           <i class="fa-solid fa-shuffle"></i> Randomizer
         </button>
+        <button class="nav-tab" onclick="switchView('suggested')">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
+        </button>
         <button class="nav-tab" onclick="switchView('library')">
           <i class="fa-solid fa-list"></i> Library
         </button>
@@ -1611,6 +1614,20 @@
         </div>
       </section>
 
+      <!-- 3.2 SUGGESTED VIEW -->
+      <section id="view-suggested" class="app-view">
+        <div class="section-title-bar">
+          <h2 class="section-headline">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
+          </h2>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+          Smart streaming suggestions personalized dynamically based on your favorite genres and highly-rated watch logs.
+        </p>
+
+        <!-- Suggested Grid Container -->
+        <div id="suggestedContainer" class="cards-grid"></div>
+      </section>
 
       <!-- 3.5 INSIGHTS VIEW -->
       <section id="view-insights" class="app-view">
@@ -2854,6 +2871,9 @@
       if (viewName === 'insights') {
         const scope = appState.insightsScope || "household";
         switchInsightsScope(scope);
+      }
+      if (viewName === 'suggested') {
+        renderSuggested();
       }
     }
 
@@ -4128,6 +4148,160 @@
         resultCard.onclick = () => showInfoModal(choice, false);
 
       }, delay);
+    }
+
+    // 3.2 SUGGESTED VIEW LOGIC (Personalized recommendation engine)
+    function renderSuggested() {
+      const container = document.getElementById("suggestedContainer");
+      if (!container) return;
+
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const library = getHouseholdLibrary();
+      const watched = getHouseholdWatched();
+
+      // 1. Calculate favorite genres based on watched ratings
+      const genreScores = {};
+      watched.forEach(item => {
+        const genresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+        // Weight by rating: e.g. 5 stars = +5, unrated/0 stars = +3
+        const weight = item.rating || 3;
+        genresList.forEach(g => {
+          if (g) genreScores[g] = (genreScores[g] || 0) + weight;
+        });
+      });
+
+      // 2. Identify already saved titles to filter them out
+      const savedTitles = new Set([
+        ...library.map(i => i.title.toLowerCase()),
+        ...watched.map(i => i.title.toLowerCase())
+      ]);
+
+      // 3. Score candidates in IMDB_MOCK_DATABASE
+      const candidates = [];
+      Object.keys(IMDB_MOCK_DATABASE).forEach(key => {
+        const dbItem = IMDB_MOCK_DATABASE[key];
+        if (!savedTitles.has(dbItem.title.toLowerCase())) {
+          // Calculate recommendation score
+          let score = 0;
+          let matchReason = "Popular Choice";
+          let matchesCount = 0;
+
+          const dbGenres = dbItem.genres.split(",").map(g => g.trim());
+          dbGenres.forEach(g => {
+            if (genreScores[g]) {
+              score += genreScores[g];
+              matchesCount++;
+              if (matchesCount === 1) {
+                matchReason = `Because you love ${g}`;
+              }
+            }
+          });
+
+          // Add some base rating matching
+          if (score === 0 && dbGenres.length > 0) {
+            score = 1; // base points
+          }
+
+          candidates.push({
+            ...dbItem,
+            score: score,
+            matchReason: matchReason,
+            matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
+          });
+        }
+      });
+
+      // Sort candidates by score descending
+      candidates.sort((a, b) => b.score - a.score);
+
+      if (candidates.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <i class="fa-solid fa-face-laugh-beam empty-state-icon" style="color: var(--accent);"></i>
+            <h4 class="empty-state-title">You are fully caught up!</h4>
+            <p class="empty-state-text">You have saved or watched everything in our current database. Add more custom titles to keep discovering!</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Display top 4 recommendations
+      const topRecommendations = candidates.slice(0, 4);
+      const cardSize = appState.viewSize || "standard";
+      container.className = `cards-grid size-${cardSize}`;
+
+      container.innerHTML = topRecommendations.map(item => `
+        <div class="media-card" style="cursor: default;">
+          <div class="media-poster-wrapper">
+            <span class="media-badge-type">${item.type}</span>
+            <span class="media-badge-age">${item.age}</span>
+            <div class="media-rating-overlay" style="color: var(--accent); font-weight: bold;">
+              <i class="fa-solid fa-fire"></i> ${item.matchPercent}% Match
+            </div>
+            <img class="media-poster" src="${getPoster(item.poster, item.title)}" alt="${item.title}">
+          </div>
+          <div class="media-card-info">
+            <div>
+              <div class="media-title-row">
+                <h4 class="media-title">${item.title}</h4>
+              </div>
+              <div class="media-meta-row" style="margin-bottom: 4px;">
+                <span><i class="fa-solid fa-calendar-days"></i> ${item.year}</span>
+                <span><i class="fa-solid fa-clock"></i> ${item.length}</span>
+              </div>
+              <div class="media-genres" style="margin-bottom: 6px;">
+                ${item.genres}
+              </div>
+              <div style="font-size: 11px; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 4px; margin-bottom: 8px;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> ${item.matchReason}
+              </div>
+            </div>
+            <div class="card-actions-overlay" onclick="event.stopPropagation()">
+              <button class="btn-card-action btn-mark-watched" onclick="addSuggestedToWatchlist('${item.title.replace(/'/g, "\\'")}')" style="background-color: var(--brand); color: #fff; border-color: var(--brand); font-weight: bold; width: 100%;">
+                <i class="fa-solid fa-plus"></i> Add to Watchlist
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Instant Add to watchlist function
+    function addSuggestedToWatchlist(title) {
+      const dbItem = IMDB_MOCK_DATABASE[title];
+      if (dbItem) {
+        const newMedia = {
+          id: Date.now(),
+          title: dbItem.title,
+          type: dbItem.type,
+          year: dbItem.year,
+          length: dbItem.length,
+          age: dbItem.age,
+          genres: dbItem.genres.split(",").map(g => g.trim()),
+          imdb: dbItem.imdb,
+          desc: dbItem.desc,
+          poster: dbItem.poster,
+          platforms: dbItem.platforms || ["Netflix"],
+          addedByProfileId: getActiveProfile().id,
+          addedByProfileName: getActiveProfile().name,
+          scope: "household" // Shared with household by default!
+        };
+        getActiveProfile().library.push(newMedia);
+        saveStateToLocalStorage();
+        
+        alert(`"${dbItem.title}" has been successfully added to your household watchlist!`);
+        
+        // Refresh views
+        populateGenreDropdowns();
+        renderLibrary();
+        renderSuggested();
+        updateGlobalStats();
+      }
     }
 
     // Global Statistics updater
