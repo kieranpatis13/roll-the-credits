@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Roll the Credits - What to Watch Companion</title>
   
-  <!-- FontAwesome for Netflix/Disney+ style icons -->
+  <!-- FontAwesome for Premium Streaming Site Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <style>
@@ -4271,6 +4271,9 @@
       // Display top 4 recommendations
       const topRecommendations = candidates.slice(0, 4);
       
+      // Identify titles of active personalized recommendations to prevent duplication on the New Releases shelf
+      const personalizedTitles = new Set(topRecommendations.map(i => i.title.toLowerCase()));
+
       // Calculate New Releases (Restricted strictly to titles released in the previous 12 months of the request)
       const currentDate = new Date();
       const currentYear = currentDate.getFullYear() || 2024;
@@ -4281,8 +4284,11 @@
         const dbItem = IMDB_MOCK_DATABASE[key];
         const itemYear = parseInt(dbItem.year) || 0;
         
+        // De-duplication check: Must not already be saved, and must NOT be active in Personalized recommendations shelf!
+        const isAlreadySuggested = personalizedTitles.has(dbItem.title.toLowerCase());
+
         // Only show titles released in the previous 12 months of the request (current year or current year - 1)
-        if (!savedTitles.has(dbItem.title.toLowerCase()) && (itemYear === currentYear || itemYear === minReleaseYear)) {
+        if (!savedTitles.has(dbItem.title.toLowerCase()) && !isAlreadySuggested && (itemYear === currentYear || itemYear === minReleaseYear)) {
           newCandidates.push({ ...dbItem });
         }
       });
