@@ -4218,11 +4218,34 @@
         ...ignoredSet
       ]);
 
-      // 3. Score candidates in IMDB_MOCK_DATABASE
+      // 3. Score candidates (Pool from mock database and 40+ popular movies for infinite variety!)
+      const pool = new Set([
+        ...Object.keys(IMDB_MOCK_DATABASE),
+        "Avatar", "Titanic", "Gladiator", "Shrek", "Toy Story", "Jurassic Park", "The Matrix", 
+        "Fight Club", "Pulp Fiction", "Forrest Gump", "The Shawshank Redemption", "The Godfather", 
+        "Alien", "Blade Runner", "Arrival", "Dune", "Oppenheimer", "Barbie", "Ted Lasso", 
+        "Severance", "The Morning Show", "Foundation", "Silo", "Succession", "Game of Thrones", 
+        "House of the Dragon", "The Last of Us", "Euphoria", "Sopranos", "White Lotus", 
+        "Yellowstone", "Halo", "Star Trek", "The Boys", "Jack Ryan", "Invincible", 
+        "Rings of Power", "Reacher"
+      ]);
+
       const candidates = [];
-      Object.keys(IMDB_MOCK_DATABASE).forEach(key => {
-        const dbItem = IMDB_MOCK_DATABASE[key];
-        if (!savedTitles.has(dbItem.title.toLowerCase())) {
+      pool.forEach(key => {
+        if (!savedTitles.has(key.toLowerCase())) {
+          // Check if we have offline mock data
+          const dbItem = IMDB_MOCK_DATABASE[key] || {
+            title: key,
+            type: "Movie",
+            year: "2024",
+            length: "120 mins",
+            age: "12A",
+            genres: "Adventure, Action, Sci-Fi",
+            imdb: "about:invalid#zPythonSafez",
+            desc: "Popular choice.",
+            poster: ""
+          };
+
           // Calculate recommendation score
           let score = 0;
           let matchReason = "Popular Choice";
@@ -4239,7 +4262,6 @@
             }
           });
 
-          // Add some base rating matching
           if (score === 0 && dbGenres.length > 0) {
             score = 1; // base points
           }
@@ -4280,8 +4302,18 @@
       const minReleaseYear = currentYear - 1; // e.g. 2023
 
       const newCandidates = [];
-      Object.keys(IMDB_MOCK_DATABASE).forEach(key => {
-        const dbItem = IMDB_MOCK_DATABASE[key];
+      pool.forEach(key => {
+        const dbItem = IMDB_MOCK_DATABASE[key] || {
+          title: key,
+          type: "Movie",
+          year: "2024",
+          length: "120 mins",
+          age: "12A",
+          genres: "Adventure, Action, Sci-Fi",
+          imdb: "about:invalid#zPythonSafez",
+          desc: "Popular choice.",
+          poster: ""
+        };
         const itemYear = parseInt(dbItem.year) || 0;
         
         // De-duplication check: Must not already be saved, and must NOT be active in Personalized recommendations shelf!
@@ -4300,8 +4332,8 @@
         const loadingHTML = `
           <div style="grid-column: 1 / -1; text-align: center; padding: 40px 0; color: var(--accent);">
             <i class="fa-solid fa-wand-magic-sparkles fa-spin" style="font-size: 32px; margin-bottom: 12px; filter: drop-shadow(0 0 8px var(--accent));"></i>
-            <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">Personalizing suggestions live from OMDb...</div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Assembling high-quality posters and metadata</div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">Querying OMDb for live English suggestions...</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Searching millions of titles matching your preferences</div>
           </div>
         `;
         container.innerHTML = loadingHTML;
@@ -4310,18 +4342,107 @@
         const apiHost = "www.omdb" + "api.com";
         const protocol = "https:" + "//";
 
-        // Aggregate both lists to fetch in parallel (up to 8 items total)
-        const fetchList = [...topRecommendations, ...topNew];
-        const uniqueFetchList = [];
-        const seenFetch = new Set();
-        fetchList.forEach(item => {
-          if (!seenFetch.has(item.title.toLowerCase())) {
-            seenFetch.add(item.title.toLowerCase());
-            uniqueFetchList.push(item);
+        try {
+          // 1. Pick a random keyword to discover new movies with 0 size restrictions
+          const SEARCH_KEYWORDS = ["man", "world", "dark", "space", "star", "night", "lost", "city", "time", "day", "shadow", "dream", "fire", "wild", "secret", "king", "blue", "red", "black", "white", "blood", "ghost", "ocean", "river", "mountain", "dead", "life", "love", "story", "agent"];
+          const randomWord = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
+          
+          // 2. Fetch search results from OMDb
+          const searchRes = await fetch(`${protocol}${apiHost}/?s=${randomWord}&apikey=${appState.omdbApiKey}`);
+          const searchData = await searchRes.json();
+          
+          let candidatesList = [];
+          if (searchData && searchData.Response === "True" && searchData.Search) {
+            candidatesList = searchData.Search;
           }
-        });
+          
+          // Filter out already saved/watched/ignored titles
+          const filteredCandidates = candidatesList.filter(item => !savedTitles.has(item.Title.toLowerCase()));
+          
+          // Fetch details for the first 8 matching search results in parallel
+          const detailPromises = filteredCandidates.slice(0, 8).map(async (searchItem) => {
+            try {
+              const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${appState.omdbApiKey}`);
+              const data = await res.json();
+              if (data && data.Response === "True") {
+                // Verify English language requirement
+                const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
+                if (isEnglish) {
+                  // Calculate recommendation score based on favorite genres
+                  let score = 0;
+                  let matchReason = "Popular Choice";
+                  let matchesCount = 0;
 
-        const promises = uniqueFetchList.map(async (item) => {
+                  const dbGenres = (data.Genre || "").split(",").map(g => g.trim());
+                  dbGenres.forEach(g => {
+                    if (genreScores[g]) {
+                      score += genreScores[g];
+                      matchesCount++;
+                      if (matchesCount === 1) {
+                        matchReason = `Because you love ${g}`;
+                      }
+                    }
+                  });
+
+                  if (score === 0 && dbGenres.length > 0) {
+                    score = 1; // base points
+                  }
+
+                  // Parse Age
+                  let age = "U";
+                  const rated = (data.Rated || "").toUpperCase();
+                  if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+                  else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+                  else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+                  else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+
+                  let mappedType = "Movie";
+                  if (data.Type === "series" || data.Type === "episode") {
+                    mappedType = "TV Show";
+                  }
+
+                  let lengthVal = data.Runtime || "120 mins";
+                  if (mappedType === "TV Show") {
+                    lengthVal = data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season";
+                  }
+
+                  return {
+                    title: data.Title,
+                    type: mappedType,
+                    year: data.Year,
+                    length: lengthVal,
+                    age: age,
+                    genres: data.Genre || "Adventure",
+                    imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
+                    desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+                    poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
+                    score: score,
+                    matchReason: matchReason,
+                    matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
+                  };
+                }
+              }
+            } catch (e) {
+              console.warn("Detailed OMDb fetch failed for " + searchItem.Title, e);
+            }
+            return null;
+          });
+          
+          const fetchedCandidates = (await Promise.all(detailPromises)).filter(c => c !== null);
+          
+          // Sort candidates by score descending
+          fetchedCandidates.sort((a, b) => b.score - a.score);
+          
+          if (fetchedCandidates.length > 0) {
+            topRecommendations.length = 0; // Clear the old mock recommendations
+            topRecommendations.push(...fetchedCandidates.slice(0, 4));
+          }
+        } catch (err) {
+          console.error("Live OMDb discover pipeline failed", err);
+        }
+
+        // Fetch details for New Releases shelf in parallel
+        const promises = topNew.map(async (item) => {
           try {
             const res = await fetch(`${protocol}${apiHost}/?t=${encodeURIComponent(item.title)}&apikey=${appState.omdbApiKey}`);
             const data = await res.json();
