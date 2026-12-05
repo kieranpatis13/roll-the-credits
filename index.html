@@ -1625,8 +1625,21 @@
           Smart streaming suggestions personalized dynamically based on your favorite genres and highly-rated watch logs.
         </p>
 
-        <!-- Suggested Grid Container -->
-        <div id="suggestedContainer" class="cards-grid"></div>
+        <!-- Shelf 1: Personalized Recommendations -->
+        <div style="margin-bottom: 32px;">
+          <h3 class="insights-section-title" style="margin-bottom: 12px; font-size: 16px;">
+            <i class="fa-solid fa-sparkles" style="color: var(--accent);"></i> Personalized For You
+          </h3>
+          <div id="suggestedContainer" class="cards-grid"></div>
+        </div>
+
+        <!-- Shelf 2: New Releases -->
+        <div>
+          <h3 class="insights-section-title" style="margin-bottom: 12px; font-size: 16px;">
+            <i class="fa-solid fa-fire" style="color: var(--brand);"></i> New Releases
+          </h3>
+          <div id="newReleasesContainer" class="cards-grid"></div>
+        </div>
       </section>
 
       <!-- 3.5 INSIGHTS VIEW -->
@@ -3860,6 +3873,7 @@
         populateGenreDropdowns();
         renderLibrary();
         renderWatched();
+        renderSuggested();
         updateGlobalStats();
       }
     }
@@ -4150,14 +4164,29 @@
       }, delay);
     }
 
+    function dismissSuggestion(title) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+      
+      if (!activeProfile.ignoredSuggestions) {
+        activeProfile.ignoredSuggestions = [];
+      }
+      
+      activeProfile.ignoredSuggestions.push(title);
+      saveStateToLocalStorage();
+      renderSuggested();
+    }
+
     // 3.2 SUGGESTED VIEW LOGIC (Personalized recommendation engine)
     async function renderSuggested() {
       const container = document.getElementById("suggestedContainer");
-      if (!container) return;
+      const newReleasesContainer = document.getElementById("newReleasesContainer");
+      if (!container || !newReleasesContainer) return;
 
       const activeProfile = getActiveProfile();
       if (!activeProfile) {
         container.innerHTML = "";
+        newReleasesContainer.innerHTML = "";
         return;
       }
 
@@ -4175,10 +4204,13 @@
         });
       });
 
-      // 2. Identify already saved titles to filter them out
+      // 2. Identify already saved or ignored titles to filter them out
+      const ignoredList = activeProfile.ignoredSuggestions || [];
+      const ignoredSet = new Set(ignoredList.map(t => t.toLowerCase()));
       const savedTitles = new Set([
         ...library.map(i => i.title.toLowerCase()),
-        ...watched.map(i => i.title.toLowerCase())
+        ...watched.map(i => i.title.toLowerCase()),
+        ...ignoredSet
       ]);
 
       // 3. Score candidates in IMDB_MOCK_DATABASE
@@ -4227,26 +4259,51 @@
             <p class="empty-state-text">You have saved or watched everything in our current database. Add more custom titles to keep discovering!</p>
           </div>
         `;
+        newReleasesContainer.innerHTML = "";
         return;
       }
 
       // Display top 4 recommendations
       const topRecommendations = candidates.slice(0, 4);
       
-      // If Live API Key is set, show loading spinner and fetch all 4 detailed recommendations in parallel from OMDb!
+      // Calculate New Releases (Sort candidates by Year descending)
+      const newCandidates = [];
+      Object.keys(IMDB_MOCK_DATABASE).forEach(key => {
+        const dbItem = IMDB_MOCK_DATABASE[key];
+        if (!savedTitles.has(dbItem.title.toLowerCase())) {
+          newCandidates.push({ ...dbItem });
+        }
+      });
+      newCandidates.sort((a, b) => parseInt(b.year) - parseInt(a.year));
+      const topNew = newCandidates.slice(0, 4);
+
+      // If Live API Key is set, show loading spinner and fetch all 8 detailed recommendations in parallel from OMDb!
       if (appState.omdbApiKey) {
-        container.innerHTML = `
+        const loadingHTML = `
           <div style="grid-column: 1 / -1; text-align: center; padding: 40px 0; color: var(--accent);">
             <i class="fa-solid fa-wand-magic-sparkles fa-spin" style="font-size: 32px; margin-bottom: 12px; filter: drop-shadow(0 0 8px var(--accent));"></i>
             <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">Personalizing suggestions live from OMDb...</div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Assembling high-quality posters and metadata</div>
           </div>
         `;
+        container.innerHTML = loadingHTML;
+        newReleasesContainer.innerHTML = loadingHTML;
 
         const apiHost = "www.omdb" + "api.com";
         const protocol = "https:" + "//";
 
-        const promises = topRecommendations.map(async (item) => {
+        // Aggregate both lists to fetch in parallel (up to 8 items total)
+        const fetchList = [...topRecommendations, ...topNew];
+        const uniqueFetchList = [];
+        const seenFetch = new Set();
+        fetchList.forEach(item => {
+          if (!seenFetch.has(item.title.toLowerCase())) {
+            seenFetch.add(item.title.toLowerCase());
+            uniqueFetchList.push(item);
+          }
+        });
+
+        const promises = uniqueFetchList.map(async (item) => {
           try {
             const res = await fetch(`${protocol}${apiHost}/?t=${encodeURIComponent(item.title)}&apikey=${appState.omdbApiKey}`);
             const data = await res.json();
@@ -4286,13 +4343,18 @@
       }
 
       const cardSize = appState.viewSize || "standard";
+      
+      // Render Shelf 1 (Personalized For You)
       container.className = `cards-grid size-${cardSize}`;
-
       container.innerHTML = topRecommendations.map(item => `
         <div class="media-card" style="cursor: default;">
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${item.type}</span>
-            <span class="media-badge-age">${item.age}</span>
+            <span class="media-badge-age" style="left: 80px; right: auto;">${item.age}</span>
+            <!-- Close dismiss button -->
+            <span onclick="event.stopPropagation(); dismissSuggestion('${item.title.replace(/'/g, "\\'")}')" style="position: absolute; top: 10px; right: 10px; background-color: rgba(0,0,0,0.85); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,0.25); z-index: 5;" title="Dismiss / Not Interested">
+              <i class="fa-solid fa-xmark"></i>
+            </span>
             <div class="media-rating-overlay" style="color: var(--accent); font-weight: bold;">
               <i class="fa-solid fa-fire"></i> ${item.matchPercent}% Match
             </div>
@@ -4314,14 +4376,95 @@
                 <i class="fa-solid fa-wand-magic-sparkles"></i> ${item.matchReason}
               </div>
             </div>
-            <div class="card-actions-overlay" onclick="event.stopPropagation()">
-              <button class="btn-card-action btn-mark-watched" onclick="addSuggestedToWatchlist('${item.title.replace(/'/g, "\\'")}')" style="background-color: var(--brand); color: #fff; border-color: var(--brand); font-weight: bold; width: 100%;">
-                <i class="fa-solid fa-plus"></i> Add to Watchlist
+            <div class="card-actions-overlay" onclick="event.stopPropagation()" style="display: flex; gap: 8px; width: 100%;">
+              <button class="btn-card-action" onclick="addSuggestedToWatchlist('${item.title.replace(/'/g, "\\'")}')" style="flex: 1; background-color: var(--brand); color: #fff; border-color: var(--brand); font-weight: bold; font-size: 11px; padding: 6px 4px;">
+                <i class="fa-solid fa-plus"></i> Add Watchlist
+              </button>
+              <button class="btn-card-action" onclick="fastRateSuggested('${item.title.replace(/'/g, "\\'")}')" style="flex: 1; background-color: rgba(0, 176, 255, 0.15); color: var(--accent); border-color: var(--accent); font-weight: bold; font-size: 11px; padding: 6px 4px;">
+                <i class="fa-solid fa-circle-check"></i> Already Watched
               </button>
             </div>
           </div>
         </div>
       `).join("");
+
+      // Render Shelf 2 (New Releases)
+      newReleasesContainer.className = `cards-grid size-${cardSize}`;
+      if (topNew.length === 0) {
+        newReleasesContainer.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">No new releases remaining</div>`;
+      } else {
+        newReleasesContainer.innerHTML = topNew.map(item => `
+          <div class="media-card" style="cursor: default;">
+            <div class="media-poster-wrapper">
+              <span class="media-badge-type">${item.type}</span>
+              <span class="media-badge-age" style="left: 80px; right: auto;">${item.age}</span>
+              <!-- Close dismiss button -->
+              <span onclick="event.stopPropagation(); dismissSuggestion('${item.title.replace(/'/g, "\\'")}')" style="position: absolute; top: 10px; right: 10px; background-color: rgba(0,0,0,0.85); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,0.25); z-index: 5;" title="Dismiss / Not Interested">
+                <i class="fa-solid fa-xmark"></i>
+              </span>
+              <div class="media-rating-overlay" style="background-color: var(--brand); color: #fff; font-weight: bold;">
+                <i class="fa-solid fa-bolt"></i> NEW
+              </div>
+              <img class="media-poster" src="${getPoster(item.poster, item.title)}" alt="${item.title}">
+            </div>
+            <div class="media-card-info">
+              <div>
+                <div class="media-title-row">
+                  <h4 class="media-title">${item.title}</h4>
+                </div>
+                <div class="media-meta-row" style="margin-bottom: 4px;">
+                  <span><i class="fa-solid fa-calendar-days"></i> ${item.year}</span>
+                  <span><i class="fa-solid fa-clock"></i> ${item.length}</span>
+                </div>
+                <div class="media-genres" style="margin-bottom: 6px;">
+                  ${item.genres}
+                </div>
+                <div style="font-size: 11px; font-weight: 700; color: var(--brand); display: flex; align-items: center; gap: 4px; margin-bottom: 8px;">
+                  <i class="fa-solid fa-fire"></i> New Release
+                </div>
+              </div>
+              <div class="card-actions-overlay" onclick="event.stopPropagation()" style="display: flex; gap: 8px; width: 100%;">
+                <button class="btn-card-action" onclick="addSuggestedToWatchlist('${item.title.replace(/'/g, "\\'")}')" style="flex: 1; background-color: var(--brand); color: #fff; border-color: var(--brand); font-weight: bold; font-size: 11px; padding: 6px 4px;">
+                  <i class="fa-solid fa-plus"></i> Add Watchlist
+                </button>
+                <button class="btn-card-action" onclick="fastRateSuggested('${item.title.replace(/'/g, "\\'")}')" style="flex: 1; background-color: rgba(0, 176, 255, 0.15); color: var(--accent); border-color: var(--accent); font-weight: bold; font-size: 11px; padding: 6px 4px;">
+                  <i class="fa-solid fa-circle-check"></i> Already Watched
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    // Fast rate and mark watched directly from suggestions
+    function fastRateSuggested(title) {
+      const dbItem = IMDB_MOCK_DATABASE[title];
+      if (!dbItem) return;
+      
+      const tempId = Date.now();
+      const tempItem = {
+        id: tempId,
+        title: dbItem.title,
+        type: dbItem.type,
+        year: dbItem.year,
+        length: dbItem.length,
+        age: dbItem.age,
+        genres: dbItem.genres.split(",").map(g => g.trim()),
+        imdb: dbItem.imdb,
+        desc: dbItem.desc,
+        poster: dbItem.poster,
+        platforms: dbItem.platforms || ["Netflix"],
+        addedByProfileId: getActiveProfile().id,
+        addedByProfileName: getActiveProfile().name,
+        scope: "household"
+      };
+      
+      // Temporarily push to library so openRateModal and executeMarkAsWatched can operate normally!
+      getActiveProfile().library.push(tempItem);
+      
+      // Trigger the rating modal!
+      openRateModal(tempId);
     }
 
     // Instant Add to watchlist function (enriched with Live OMDb pull if API Key is configured!)
