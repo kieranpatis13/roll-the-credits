@@ -1305,9 +1305,9 @@
         padding: 8px 14px;
         font-size: 12px; /* Compact touch targets */
       }
-      .form-select, .form-input {
+      .form-select, .form-input, textarea, select {
         padding: 6px 10px;
-        font-size: 12px; /* Zoomed out, tightly styled input fields */
+        font-size: 16px; /* Disables browser auto-zoom on mobile focus! */
       }
       .filters-bar-main, .filters-bar {
         padding: 8px 10px;
@@ -1536,6 +1536,15 @@
                 <option value="all">All Watched</option>
                 <option value="household">Household (Shared)</option>
                 <option value="private">Private (Just Me)</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Card Size</span>
+              <select id="watchedViewSizeSelect" class="form-select" onchange="updateWatchedViewSettings()" style="width: 100%;">
+                <option value="compact">Compact</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Large</option>
               </select>
             </div>
 
@@ -2086,6 +2095,9 @@
 
           <div id="infoHouseholdRatingSection" style="margin-top: 8px;">
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Household Average Rating</label>
+            <div id="infoHouseholdRatingsList" style="margin-top: 6px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; background-color: rgba(0,0,0,0.15); padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 120px; overflow-y: auto;">
+              <!-- filled dynamically -->
+            </div>
             <div id="infoHouseholdRatingValue" style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 6px;"></div>
           </div>
 
@@ -2462,6 +2474,9 @@
       if (appState.viewSize) {
         document.getElementById("viewSizeSelect").value = appState.viewSize;
       }
+      if (appState.watchedViewSize) {
+        document.getElementById("watchedViewSizeSelect").value = appState.watchedViewSize;
+      }
 
       // Restore system settings selectors
       if (appState.settingsLanguage) {
@@ -2502,6 +2517,12 @@
       appState.viewSize = document.getElementById("viewSizeSelect").value;
       saveStateToLocalStorage();
       renderLibrary();
+    }
+
+    function updateWatchedViewSettings() {
+      appState.watchedViewSize = document.getElementById("watchedViewSizeSelect").value;
+      saveStateToLocalStorage();
+      renderWatched();
     }
 
     // Toggle advanced filters drawer for Library
@@ -3257,6 +3278,9 @@
       const genreFilter = document.getElementById("watchedFilterGenre").value;
       const scopeFilter = document.getElementById("watchedFilterScope") ? document.getElementById("watchedFilterScope").value : "all";
 
+      const cardSize = appState.watchedViewSize || "standard";
+
+      container.className = `cards-grid size-${cardSize}`;
       container.innerHTML = "";
 
       const filteredList = getHouseholdWatched().filter(item => {
@@ -3953,22 +3977,66 @@
       }
 
       // Calculate Household Average Rating
-      const houseRating = getHouseholdAverageRating(item.title);
+      const activeProfile = getActiveProfile();
+      const household = activeProfile.household || "Main Household";
+      const sameHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === household);
+      
+      let ratingsHTML = "";
+      let totalRating = 0;
+      let count = 0;
+
+      sameHouseholdProfiles.forEach(p => {
+        const watchedItem = p.watched.find(w => w.title.toLowerCase() === item.title.toLowerCase());
+        if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
+          // Privacy Check: Only include if shared with the household, OR if it belongs to the active profile itself!
+          const scope = watchedItem.scope || "household";
+          if (scope === "household" || p.id === activeProfile.id) {
+            totalRating += watchedItem.rating;
+            count++;
+            
+            // Build stars string for this profile's rating
+            let starsStr = "";
+            for (let s = 1; s <= 5; s++) {
+              starsStr += (s <= watchedItem.rating) ? `<i class="fa-solid fa-star" style="color: #ffd700; font-size: 11px;"></i>` : `<i class="fa-regular fa-star" style="color: var(--text-muted); font-size: 11px;"></i>`;
+            }
+            
+            ratingsHTML += `
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
+                <span style="display: flex; align-items: center; gap: 6px; color: var(--text-main);">
+                  <span class="profile-avatar-circle" style="width: 14px; height: 14px; font-size: 8px; background-color: ${p.color}; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-image: none;">${p.name.charAt(0).toUpperCase()}</span>
+                  <strong>${p.name}</strong> ${p.id === activeProfile.id ? '<span style="font-size: 10px; color: var(--accent); opacity: 0.8;">(You)</span>' : ''}
+                </span>
+                <span style="display: flex; align-items: center; gap: 4px;">
+                  ${starsStr} <span style="font-weight: 700; margin-left: 2px;">${watchedItem.rating}/5</span>
+                </span>
+              </div>
+            `;
+          }
+        }
+      });
+
+      const listDiv = document.getElementById("infoHouseholdRatingsList");
       const houseValueDiv = document.getElementById("infoHouseholdRatingValue");
-      if (houseValueDiv) {
-        if (houseRating) {
+
+      if (listDiv && houseValueDiv) {
+        if (count > 0) {
+          listDiv.style.display = "flex";
+          listDiv.innerHTML = ratingsHTML;
+
           // Render stars for average rating
+          const avgScore = (totalRating / count).toFixed(1);
+          const roundedAvg = Math.round(parseFloat(avgScore));
           let avgStars = "";
-          const roundedAvg = Math.round(parseFloat(houseRating.average));
           for (let s = 1; s <= 5; s++) {
             avgStars += (s <= roundedAvg) ? `<i class="fa-solid fa-star"></i>` : `<i class="fa-regular fa-star"></i>`;
           }
           houseValueDiv.innerHTML = `
-            ${avgStars} <span style="color: var(--text-main); font-size: 13px; font-weight: 600; margin-left: 6px;">${houseRating.average} / 5</span> 
-            <span style="color: var(--text-muted); font-size: 12px; font-weight: 500;">(${houseRating.count} rated)</span>
+            ${avgStars} <span style="color: var(--text-main); font-size: 13px; font-weight: 600; margin-left: 6px;">Average: ${avgScore} / 5</span> 
+            <span style="color: var(--text-muted); font-size: 12px; font-weight: 500;">(${count} rated)</span>
           `;
         } else {
-          houseValueDiv.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 13px; font-weight: 500;">No other ratings in this household yet</span>`;
+          listDiv.style.display = "none";
+          houseValueDiv.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 13px; font-weight: 500;">No ratings in this household yet</span>`;
         }
       }
 
