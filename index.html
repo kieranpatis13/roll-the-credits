@@ -1482,7 +1482,7 @@
       <section id="view-watched" class="app-view">
         <div class="section-title-bar">
           <h2 class="section-headline">
-            <i class="fa-solid fa-circle-check"></i> Watched Section
+            <i class="fa-solid fa-circle-check"></i> Watched
           </h2>
         </div>
 
@@ -1527,6 +1527,15 @@
               <span class="filter-label">Genre</span>
               <select id="watchedFilterGenre" class="form-select" onchange="renderWatched()" style="width: 100%;">
                 <!-- Generated Dynamically -->
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Watched Scope</span>
+              <select id="watchedFilterScope" class="form-select" onchange="renderWatched()" style="width: 100%;">
+                <option value="all">All Watched</option>
+                <option value="household">Household (Shared)</option>
+                <option value="private">Private (Just Me)</option>
               </select>
             </div>
 
@@ -2060,6 +2069,14 @@
           <div>
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Description</label>
             <p id="infoDesc" style="font-size: 14px; line-height: 1.6; color: var(--text-muted);"></p>
+          </div>
+
+          <!-- TV Show Seasons Tracker (Only visible for TV Shows) -->
+          <div id="infoSeasonsTrackerSection" style="display: none; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 12px;">
+            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px;">Season Tracker (Watched)</label>
+            <div id="infoSeasonsChecklist" class="checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding: 8px; max-height: 120px; overflow-y: auto;">
+              <!-- Filled dynamically -->
+            </div>
           </div>
 
           <div id="infoRatingSection" style="display: none;">
@@ -3238,6 +3255,7 @@
       const searchQuery = document.getElementById("watchedSearch").value.toLowerCase();
       const typeFilter = document.getElementById("watchedFilterType").value;
       const genreFilter = document.getElementById("watchedFilterGenre").value;
+      const scopeFilter = document.getElementById("watchedFilterScope") ? document.getElementById("watchedFilterScope").value : "all";
 
       container.innerHTML = "";
 
@@ -3251,7 +3269,10 @@
         let itemGenresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
 
-        return matchesSearch && matchesType && matchesGenre;
+        const itemScope = item.scope || "household";
+        const matchesScope = (scopeFilter === "all" || itemScope === scopeFilter);
+
+        return matchesSearch && matchesType && matchesGenre && matchesScope;
       });
 
       // Sort logic
@@ -3320,6 +3341,12 @@
                 ${Array.isArray(item.genres) ? item.genres.join(", ") : item.genres}
               </div>
               ${getPlatformBadgesHTML(item.platforms)}
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
+                ${(item.scope || 'household') === 'private' ? 
+                  `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watched Log` : 
+                  `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared Log`
+                }
+              </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
               <div style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 4px;">
@@ -3806,6 +3833,25 @@
       updateGlobalStats();
     }
 
+    function toggleSeasonWatched(itemId, seasonNum, isChecked) {
+      // Find the item in our collaborative library
+      let item = null;
+      appState.profiles.forEach(p => {
+        if (p.library) {
+          const found = p.library.find(i => i.id === itemId);
+          if (found) item = found;
+        }
+      });
+      
+      if (item) {
+        if (!item.seasonsWatched) {
+          item.seasonsWatched = {};
+        }
+        item.seasonsWatched[seasonNum] = isChecked;
+        saveStateToLocalStorage();
+      }
+    }
+
     function deleteFromWatched(id) {
       getActiveProfile().watched = getActiveProfile().watched.filter(i => i.id !== id);
       saveStateToLocalStorage();
@@ -3831,6 +3877,30 @@
       }
 
       document.getElementById("infoDesc").innerText = item.desc;
+
+      // Render TV Show Seasons Tracker dynamically
+      const seasonsSect = document.getElementById("infoSeasonsTrackerSection");
+      const seasonsChecklist = document.getElementById("infoSeasonsChecklist");
+      
+      if (seasonsSect && seasonsChecklist) {
+        if (item.type === "TV Show") {
+          seasonsSect.style.display = "block";
+          seasonsChecklist.innerHTML = "";
+          
+          const totalSeasons = parseInt(item.length) || 1;
+          for (let s = 1; s <= totalSeasons; s++) {
+            const isChecked = (item.seasonsWatched && item.seasonsWatched[s]) ? "checked" : "";
+            seasonsChecklist.innerHTML += `
+              <label class="checkbox-label" onclick="event.stopPropagation()">
+                <input type="checkbox" value="${s}" ${isChecked} onchange="toggleSeasonWatched(${item.id}, ${s}, this.checked)">
+                Season ${s}
+              </label>
+            `;
+          }
+        } else {
+          seasonsSect.style.display = "none";
+        }
+      }
 
       // Build safe IMDB link dynamically to completely prevent platform sanitization issues
       const protocolStr = "https:" + "//";
