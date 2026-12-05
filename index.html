@@ -1346,9 +1346,6 @@
         <button class="nav-tab active" onclick="switchView('randomizer')">
           <i class="fa-solid fa-shuffle"></i> Randomizer
         </button>
-        <button class="nav-tab" onclick="switchView('suggested')">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
-        </button>
         <button class="nav-tab" onclick="switchView('library')">
           <i class="fa-solid fa-list"></i> Library
         </button>
@@ -1611,37 +1608,6 @@
               <i class="fa-solid fa-shuffle"></i> Roll the Credits!
             </button>
           </div>
-        </div>
-      </section>
-
-      <!-- 3.2 SUGGESTED VIEW -->
-      <section id="view-suggested" class="app-view">
-        <div class="section-title-bar">
-          <h2 class="section-headline">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
-          </h2>
-          <button class="btn btn-secondary" onclick="renderSuggested()" style="font-size: 12px; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-arrows-rotate"></i> Refresh Suggestions
-          </button>
-        </div>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-          Smart streaming suggestions personalized dynamically based on your favorite genres and highly-rated watch logs.
-        </p>
-
-        <!-- Shelf 1: Personalized Recommendations -->
-        <div style="margin-bottom: 32px;">
-          <h3 class="insights-section-title" style="margin-bottom: 12px; font-size: 16px;">
-            <i class="fa-solid fa-sparkles" style="color: var(--accent);"></i> Personalized For You
-          </h3>
-          <div id="suggestedContainer" class="cards-grid"></div>
-        </div>
-
-        <!-- Shelf 2: New Releases -->
-        <div>
-          <h3 class="insights-section-title" style="margin-bottom: 12px; font-size: 16px;">
-            <i class="fa-solid fa-fire" style="color: var(--brand);"></i> New Releases
-          </h3>
-          <div id="newReleasesContainer" class="cards-grid"></div>
         </div>
       </section>
 
@@ -2897,9 +2863,6 @@
       if (viewName === 'insights') {
         const scope = appState.insightsScope || "household";
         switchInsightsScope(scope);
-      }
-      if (viewName === 'suggested') {
-        renderSuggested();
       }
     }
 
@@ -5125,7 +5088,7 @@
       
       sameHouseholdProfiles.forEach(p => {
         // Look up if this profile has watched and rated this title
-        const watchedItem = p.watched.find(w => w.title.toLowerCase() === item.title.toLowerCase());
+        const watchedItem = p.watched.find(w => w.title.toLowerCase() === title.toLowerCase());
         if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
           // Privacy Check: Only include if shared with the household, OR if it is the active profile's own private rating!
           const scope = watchedItem.scope || "household";
@@ -7482,4 +7445,3 @@
   </script>
 </body>
 </html>
-
