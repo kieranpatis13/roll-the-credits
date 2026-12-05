@@ -4151,7 +4151,7 @@
     }
 
     // 3.2 SUGGESTED VIEW LOGIC (Personalized recommendation engine)
-    function renderSuggested() {
+    async function renderSuggested() {
       const container = document.getElementById("suggestedContainer");
       if (!container) return;
 
@@ -4232,6 +4232,59 @@
 
       // Display top 4 recommendations
       const topRecommendations = candidates.slice(0, 4);
+      
+      // If Live API Key is set, show loading spinner and fetch all 4 detailed recommendations in parallel from OMDb!
+      if (appState.omdbApiKey) {
+        container.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 40px 0; color: var(--accent);">
+            <i class="fa-solid fa-wand-magic-sparkles fa-spin" style="font-size: 32px; margin-bottom: 12px; filter: drop-shadow(0 0 8px var(--accent));"></i>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">Personalizing suggestions live from OMDb...</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Assembling high-quality posters and metadata</div>
+          </div>
+        `;
+
+        const apiHost = "www.omdb" + "api.com";
+        const protocol = "https:" + "//";
+
+        const promises = topRecommendations.map(async (item) => {
+          try {
+            const res = await fetch(`${protocol}${apiHost}/?t=${encodeURIComponent(item.title)}&apikey=${appState.omdbApiKey}`);
+            const data = await res.json();
+            if (data && data.Response === "True") {
+              item.title = data.Title || item.title;
+              item.year = data.Year || item.year;
+              item.genres = data.Genre || item.genres;
+              item.desc = data.Plot && data.Plot !== "N/A" ? data.Plot : item.desc;
+              item.poster = data.Poster && data.Poster !== "N/A" ? data.Poster : item.poster;
+              
+              if (data.Type === "series" || data.Type === "episode") {
+                item.type = "TV Show";
+              } else {
+                item.type = "Movie";
+              }
+              
+              if (item.type === "TV Show") {
+                item.length = data.totalSeasons ? `${data.totalSeasons} Seasons` : item.length;
+              } else {
+                item.length = data.Runtime && data.Runtime !== "N/A" ? data.Runtime : item.length;
+              }
+
+              let age = "U";
+              const rated = (data.Rated || "").toUpperCase();
+              if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+              else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+              else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+              else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+              item.age = age;
+            }
+          } catch (e) {
+            console.warn("Background OMDb suggested fetch failed for " + item.title, e);
+          }
+        });
+
+        await Promise.all(promises);
+      }
+
       const cardSize = appState.viewSize || "standard";
       container.className = `cards-grid size-${cardSize}`;
 
