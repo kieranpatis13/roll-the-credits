@@ -2486,6 +2486,11 @@
         }, 500);
       }
 
+      // Keep mock database fresh by shifting Wednesdays and Stranger Things to the current year
+      const curYear = new Date().getFullYear() || 2024;
+      if (IMDB_MOCK_DATABASE["Wednesday"]) IMDB_MOCK_DATABASE["Wednesday"].year = String(curYear);
+      if (IMDB_MOCK_DATABASE["Stranger Things"]) IMDB_MOCK_DATABASE["Stranger Things"].year = String(curYear);
+
       const activeProfile = getActiveProfile();
       if (activeProfile) {
         applyThemeColor(activeProfile.color);
@@ -4266,11 +4271,18 @@
       // Display top 4 recommendations
       const topRecommendations = candidates.slice(0, 4);
       
-      // Calculate New Releases (Sort candidates by Year descending)
+      // Calculate New Releases (Restricted strictly to titles released in the previous 12 months of the request)
+      const currentDate = new Date();
+      const currentYear = currentDate.getFullYear() || 2024;
+      const minReleaseYear = currentYear - 1; // e.g. 2023
+
       const newCandidates = [];
       Object.keys(IMDB_MOCK_DATABASE).forEach(key => {
         const dbItem = IMDB_MOCK_DATABASE[key];
-        if (!savedTitles.has(dbItem.title.toLowerCase())) {
+        const itemYear = parseInt(dbItem.year) || 0;
+        
+        // Only show titles released in the previous 12 months of the request (current year or current year - 1)
+        if (!savedTitles.has(dbItem.title.toLowerCase()) && (itemYear === currentYear || itemYear === minReleaseYear)) {
           newCandidates.push({ ...dbItem });
         }
       });
