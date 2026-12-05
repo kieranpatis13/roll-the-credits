@@ -4271,37 +4271,97 @@
       `).join("");
     }
 
-    // Instant Add to watchlist function
-    function addSuggestedToWatchlist(title) {
+    // Instant Add to watchlist function (enriched with Live OMDb pull if API Key is configured!)
+    async function addSuggestedToWatchlist(title) {
       const dbItem = IMDB_MOCK_DATABASE[title];
-      if (dbItem) {
-        const newMedia = {
-          id: Date.now(),
-          title: dbItem.title,
-          type: dbItem.type,
-          year: dbItem.year,
-          length: dbItem.length,
-          age: dbItem.age,
-          genres: dbItem.genres.split(",").map(g => g.trim()),
-          imdb: dbItem.imdb,
-          desc: dbItem.desc,
-          poster: dbItem.poster,
-          platforms: dbItem.platforms || ["Netflix"],
-          addedByProfileId: getActiveProfile().id,
-          addedByProfileName: getActiveProfile().name,
-          scope: "household" // Shared with household by default!
-        };
-        getActiveProfile().library.push(newMedia);
-        saveStateToLocalStorage();
-        
-        alert(`"${dbItem.title}" has been successfully added to your household watchlist!`);
-        
-        // Refresh views
-        populateGenreDropdowns();
-        renderLibrary();
-        renderSuggested();
-        updateGlobalStats();
+      if (!dbItem) return;
+
+      let finalItem = {
+        id: Date.now(),
+        title: dbItem.title,
+        type: dbItem.type,
+        year: dbItem.year,
+        length: dbItem.length,
+        age: dbItem.age,
+        genres: dbItem.genres.split(",").map(g => g.trim()),
+        imdb: dbItem.imdb,
+        desc: dbItem.desc,
+        poster: dbItem.poster,
+        platforms: dbItem.platforms || ["Netflix"],
+        addedByProfileId: getActiveProfile().id,
+        addedByProfileName: getActiveProfile().name,
+        scope: "household" // Shared with household by default!
+      };
+
+      // If Live API Key is set, enrich this item by fetching real-time metadata from OMDb!
+      if (appState.omdbApiKey) {
+        try {
+          const apiHost = "www.omdb" + "api.com";
+          const protocol = "https:" + "//";
+          // Search OMDb for the exact title match
+          const searchRes = await fetch(`${protocol}${apiHost}/?t=${encodeURIComponent(dbItem.title)}&apikey=${appState.omdbApiKey}`);
+          const data = await searchRes.json();
+          
+          if (data && data.Response === "True") {
+            finalItem.title = data.Title || finalItem.title;
+            
+            // Map type
+            if (data.Type === "series" || data.Type === "episode") {
+              finalItem.type = "TV Show";
+            } else {
+              finalItem.type = "Movie";
+            }
+
+            finalItem.year = parseInt(data.Year) || finalItem.year;
+            
+            if (finalItem.type === "TV Show") {
+              finalItem.length = data.totalSeasons ? `${data.totalSeasons} Seasons` : finalItem.length;
+            } else {
+              finalItem.length = data.Runtime && data.Runtime !== "N/A" ? data.Runtime : finalItem.length;
+            }
+
+            // Age Rating
+            let age = "U";
+            const rated = (data.Rated || "").toUpperCase();
+            if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+            else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+            else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+            else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+            finalItem.age = age;
+
+            finalItem.genres = data.Genre && data.Genre !== "N/A" ? data.Genre.split(",").map(g => g.trim()) : finalItem.genres;
+            
+            // IMDB Link
+            if (data.imdbID) {
+              const imdbHost = "www.imdb" + ".com";
+              finalItem.imdb = `${protocol}${imdbHost}/title/${data.imdbID}/`;
+            }
+
+            finalItem.desc = data.Plot && data.Plot !== "N/A" ? data.Plot : finalItem.desc;
+            
+            if (data.Poster && data.Poster !== "N/A") {
+              finalItem.poster = data.Poster;
+            }
+
+            // Auto platforms
+            const autoPlatforms = autoDetectPlatforms(data.Title || "", data.Genre || "");
+            finalItem.platforms = autoPlatforms;
+          }
+        } catch (e) {
+          console.warn("Live OMDb enrichment failed, falling back to mock details.", e);
+        }
       }
+
+      getActiveProfile().library.push(finalItem);
+      saveStateToLocalStorage();
+      
+      alert(`"${finalItem.title}" has been successfully added to your household watchlist!`);
+      
+      // Refresh views
+      populateGenreDropdowns();
+      renderLibrary();
+      renderSuggested();
+      updateGlobalStats();
     }
 
     // Global Statistics updater
