@@ -5632,7 +5632,7 @@
         year: dbItem.year,
         length: dbItem.length,
         age: dbItem.age,
-        genres: dbItem.genres.split(",").map(g => g.trim()),
+        genres: Array.isArray(dbItem.genres) ? [...dbItem.genres] : dbItem.genres.split(",").map(g => g.trim()),
         imdb: dbItem.imdb,
         desc: dbItem.desc,
         poster: dbItem.poster,
@@ -5649,7 +5649,7 @@
           const protocol = "https:" + "//";
           // Search OMDb for the exact title match
           const searchRes = await fetch(`${protocol}${apiHost}/?t=${encodeURIComponent(dbItem.title)}&apikey=${appState.omdbApiKey}`);
-          const data = await res.json();
+          const data = await searchRes.json();
           
           if (data && data.Response === "True") {
             finalItem.title = data.Title || finalItem.title;
@@ -5711,6 +5711,35 @@
       renderLibrary();
       renderSuggested();
       updateGlobalStats();
+    }
+
+    function fastRateSuggested(title) {
+      const dbItem = findSuggestedItem(title);
+      if (!dbItem) return;
+      
+      const tempId = Date.now();
+      const tempItem = {
+        id: tempId,
+        title: dbItem.title,
+        type: dbItem.type,
+        year: dbItem.year,
+        length: dbItem.length,
+        age: dbItem.age,
+        genres: Array.isArray(dbItem.genres) ? [...dbItem.genres] : dbItem.genres.split(",").map(g => g.trim()),
+        imdb: dbItem.imdb,
+        desc: dbItem.desc,
+        poster: dbItem.poster,
+        platforms: dbItem.platforms || ["Netflix"],
+        addedByProfileId: getActiveProfile().id,
+        addedByProfileName: getActiveProfile().name,
+        scope: "household"
+      };
+      
+      // Temporarily push to library so openRateModal and executeMarkAsWatched can operate normally!
+      getActiveProfile().library.push(tempItem);
+      
+      // Trigger the rating modal!
+      openRateModal(tempId);
     }
 
     // Dynamic Suggested item finder
@@ -6868,4 +6897,3 @@
   </script>
 </body>
 </html>
-
