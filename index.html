@@ -218,15 +218,6 @@
       100% { opacity: 1; transform: scale(1); }
     }
 
-    @keyframes replaceFade {
-      0% { opacity: 0; transform: scale(0.9) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .media-card.replacing {
-      animation: replaceFade 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
     @keyframes clap-clap {
       0% { transform: rotate(0deg); }
       20% { transform: rotate(-18deg); }
@@ -1634,7 +1625,7 @@
           <h2 class="section-headline">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
           </h2>
-          <button class="btn btn-secondary" onclick="activeSuggestionsList = []; activeNewReleasesList = []; renderSuggested()">
+          <button class="btn btn-secondary" onclick="renderSuggested()">
             <i class="fa-solid fa-arrows-rotate"></i> Refresh Recommendations
           </button>
         </div>
@@ -4834,7 +4825,12 @@
     }
 
     // 3.2 SUGGESTED VIEW LOGIC (Personalized recommendation engine)
-    async function renderSuggested() { // COMPACT_TEST
+    async function renderSuggested() {
+      const container = document.getElementById("suggestedContainer");
+      const newReleasesContainer = document.getElementById("newReleasesContainer");
+      if (!container || !newReleasesContainer) return;
+
+      const activeProfile = getActiveProfile();
       if (!activeProfile) {
         container.innerHTML = "";
         newReleasesContainer.innerHTML = "";
