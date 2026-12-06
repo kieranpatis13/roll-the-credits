@@ -1346,9 +1346,6 @@
         <button class="nav-tab active" onclick="switchView('randomizer')">
           <i class="fa-solid fa-shuffle"></i> Randomizer
         </button>
-        <button class="nav-tab" onclick="switchView('suggested')">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
-        </button>
         <button class="nav-tab" onclick="switchView('library')">
           <i class="fa-solid fa-list"></i> Library
         </button>
@@ -1614,37 +1611,6 @@
         </div>
       </section>
 
-      <!-- 3.2 SUGGESTED VIEW -->
-      <section id="view-suggested" class="app-view">
-        <div class="section-title-bar">
-          <h2 class="section-headline">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
-          </h2>
-          <button class="btn btn-secondary" onclick="renderSuggested()" style="font-size: 12px; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-arrows-rotate"></i> Refresh Suggestions
-          </button>
-        </div>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-          Smart streaming suggestions personalized dynamically based on your favorite genres and highly-rated watch logs.
-        </p>
-
-        <!-- Shelf 1: Personalized Recommendations -->
-        <div style="margin-bottom: 32px;">
-          <h3 class="insights-section-title" style="margin-bottom: 12px; font-size: 16px;">
-            <i class="fa-solid fa-sparkles" style="color: var(--accent);"></i> Personalized For You
-          </h3>
-          <div id="suggestedContainer" class="cards-grid"></div>
-        </div>
-
-        <!-- Shelf 2: New Releases -->
-        <div>
-          <h3 class="insights-section-title" style="margin-bottom: 12px; font-size: 16px;">
-            <i class="fa-solid fa-fire" style="color: var(--brand);"></i> New Releases
-          </h3>
-          <div id="newReleasesContainer" class="cards-grid"></div>
-        </div>
-      </section>
-
       <!-- 3.5 INSIGHTS VIEW -->
       <section id="view-insights" class="app-view">
         <div class="section-title-bar">
@@ -1710,6 +1676,33 @@
               <!-- Rendered Dynamically -->
             </div>
 
+            <!-- Favourite Movies and TV Shows Display Area (Customised layout below grid switcher) -->
+            <div id="profileFavouritesDisplay" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-color); text-align: left; display: none;">
+              <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 16px; color: var(--accent); text-align: center;">
+                <i class="fa-solid fa-heart"></i> Profile Favourites
+              </h3>
+              
+              <!-- Movies Section -->
+              <div style="margin-bottom: 24px;">
+                <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-film" style="color: var(--accent);"></i> My Top 3 Movies
+                </h4>
+                <div id="favMoviesCardsGrid" class="cards-grid size-compact" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+                  <!-- Rendered Dynamically via OMDb -->
+                </div>
+              </div>
+
+              <!-- TV Shows Section -->
+              <div>
+                <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-tv" style="color: var(--accent);"></i> My Top 3 TV Shows
+                </h4>
+                <div id="favShowsCardsGrid" class="cards-grid size-compact" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+                  <!-- Rendered Dynamically via OMDb -->
+                </div>
+              </div>
+            </div>
+
             <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
               <button class="btn btn-primary" onclick="openCreateProfileForm()">
                 <i class="fa-solid fa-user-plus"></i> Add Profile
@@ -1739,12 +1732,31 @@
                 <label for="profileInputName">Profile Name</label>
                 <input type="text" id="profileInputName" class="form-input" required placeholder="e.g. Mum, Dad, Family, etc." oninput="updateFormAvatarPreview()">
               </div>
-              
-              <div class="form-field form-grid-full">
-                <label for="profileInputDesc">Profile Description</label>
-                <input type="text" id="profileInputDesc" class="form-input" required placeholder="e.g. Movie Enthusiast">
+
+              <!-- 3 Favourite Movies (Searched/Fetched from OMDb) -->
+              <div class="form-field form-grid-full" style="border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 10px;">
+                <h4 style="font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px;">
+                  <i class="fa-solid fa-film"></i> My 3 Favourite Movies
+                </h4>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <input type="text" id="profileFavMovie1" class="form-input" placeholder="Favourite Movie 1 (e.g. Inception)">
+                  <input type="text" id="profileFavMovie2" class="form-input" placeholder="Favourite Movie 2 (e.g. Interstellar)">
+                  <input type="text" id="profileFavMovie3" class="form-input" placeholder="Favourite Movie 3 (e.g. Gladiator)">
+                </div>
               </div>
 
+              <!-- 3 Favourite TV Shows (Searched/Fetched from OMDb) -->
+              <div class="form-field form-grid-full" style="border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 10px;">
+                <h4 style="font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px;">
+                  <i class="fa-solid fa-tv"></i> My 3 Favourite TV Shows
+                </h4>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <input type="text" id="profileFavShow1" class="form-input" placeholder="Favourite TV Show 1 (e.g. Wednesday)">
+                  <input type="text" id="profileFavShow2" class="form-input" placeholder="Favourite TV Show 2 (e.g. Stranger Things)">
+                  <input type="text" id="profileFavShow3" class="form-input" placeholder="Favourite TV Show 3 (e.g. Breaking Bad)">
+                </div>
+              </div>
+              
               <div class="form-field form-grid-full">
                 <label for="profileInputHousehold">Household Group</label>
                 <input type="text" id="profileInputHousehold" class="form-input" required placeholder="e.g. Family Room, flatmates, Kids House" value="Main Household">
@@ -2718,6 +2730,141 @@
       }
     }
 
+    // Render 3 Favourite Movies and 3 Favourite TV Shows on the profile switcher section
+    async function renderProfileFavoritesSection(profile) {
+      const favDisplay = document.getElementById("profileFavouritesDisplay");
+      const moviesGrid = document.getElementById("favMoviesCardsGrid");
+      const showsGrid = document.getElementById("favShowsCardsGrid");
+
+      if (!favDisplay || !moviesGrid || !showsGrid) return;
+
+      const moviesList = [profile.favMovie1, profile.favMovie2, profile.favMovie3].filter(Boolean);
+      const showsList = [profile.favShow1, profile.favShow2, profile.favShow3].filter(Boolean);
+
+      if (moviesList.length === 0 && showsList.length === 0) {
+        favDisplay.style.display = "none";
+        return;
+      }
+
+      favDisplay.style.display = "block";
+      moviesGrid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 13px;">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Loading Movies...
+        </div>
+      `;
+      showsGrid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 13px;">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Loading TV Shows...
+        </div>
+      `;
+
+      // Fetch Movie Metadata & Posters in parallel
+      const moviePromises = moviesList.map(async (title) => {
+        return fetchSingleFavoriteMetadata(title, "movie");
+      });
+
+      // Fetch TV Show Metadata & Posters in parallel
+      const showPromises = showsList.map(async (title) => {
+        return fetchSingleFavoriteMetadata(title, "series");
+      });
+
+      const moviesMetadata = await Promise.all(moviePromises);
+      const showsMetadata = await Promise.all(showPromises);
+
+      renderFavoriteCards(moviesGrid, moviesMetadata);
+      renderFavoriteCards(showsGrid, showsMetadata);
+    }
+
+    async function fetchSingleFavoriteMetadata(title, type) {
+      const apiHost = "www.omdb" + "api.com";
+      const protocol = "https:" + "//";
+      const defaultKey = "7f1e5d2b";
+      const apiKey = appState.omdbApiKey || defaultKey;
+
+      try {
+        const url = `${protocol}${apiHost}/?t=${encodeURIComponent(title)}&type=${type}&apikey=${apiKey}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data && data.Response === "True") {
+          let age = "U";
+          const rated = (data.Rated || "").toUpperCase();
+          if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+          else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+          else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+          else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+
+          return {
+            title: data.Title,
+            type: type === "movie" ? "Movie" : "TV Show",
+            year: data.Year,
+            length: type === "movie" ? (data.Runtime || "120 mins") : (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season"),
+            age: age,
+            genres: data.Genre || "Drama",
+            desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+            poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
+            imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`
+          };
+        }
+      } catch (e) {
+        console.warn("Failed to fetch favorite metadata for: " + title, e);
+      }
+
+      // Offline mock fallback if fetch fails or is blank
+      return {
+        title: title,
+        type: type === "movie" ? "Movie" : "TV Show",
+        year: "Unknown",
+        length: type === "movie" ? "120 mins" : "1 Season",
+        age: "PG",
+        genres: "Drama",
+        desc: "Interactive favorite entry added by profile owner.",
+        poster: "",
+        imdb: "about:blank"
+      };
+    }
+
+    function renderFavoriteCards(container, list) {
+      container.innerHTML = "";
+      if (list.length === 0) {
+        container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">No favorites loaded</div>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "media-card";
+        card.style.cursor = "pointer";
+        card.onclick = () => showInfoModal(item, false, true); // Opens in unrated modal preview-only style!
+
+        card.innerHTML = `
+          <div class="media-poster-wrapper">
+            <span class="media-badge-type">${item.type}</span>
+            <span class="media-badge-age">${item.age}</span>
+            <img class="media-poster" src="${getPoster(item.poster, item.title)}" alt="${item.title}">
+          </div>
+          <div class="media-card-info">
+            <div>
+              <div class="media-title-row">
+                <h4 class="media-title">${item.title}</h4>
+              </div>
+              <div class="media-meta-row" style="margin-bottom: 4px;">
+                <span><i class="fa-solid fa-calendar-days"></i> ${item.year}</span>
+                <span><i class="fa-solid fa-clock"></i> ${item.length}</span>
+              </div>
+              <div class="media-genres" style="margin-bottom: 6px;">
+                ${item.genres}
+              </div>
+            </div>
+            <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
+              <i class="fa-solid fa-circle-info"></i> View Details
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
     // Unpack and import household data safely (supports UTF-8 characters)
     function importHouseholdFromCode(code) {
       try {
@@ -2898,9 +3045,6 @@
         const scope = appState.insightsScope || "household";
         switchInsightsScope(scope);
       }
-      if (viewName === 'suggested') {
-        renderSuggested();
-      }
     }
 
     // Dynamic Theme Colour application
@@ -2988,13 +3132,27 @@
               <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
                 ${p.name} <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">(${p.household || 'Main Household'})</div>
               </div>
-              <span class="manage-profiles-badge" onclick="event.stopPropagation(); openEditProfileForm(${p.id})">
+              
+              <!-- Display Favourite Media Highlights on profile card -->
+              <div class="profile-fav-highlights" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color); font-size: 10px; text-align: left; display: flex; flex-direction: column; gap: 4px;">
+                <div style="color: var(--accent); font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <i class="fa-solid fa-film"></i> ${p.favMovie1 || p.favMovie2 || p.favMovie3 ? [p.favMovie1, p.favMovie2, p.favMovie3].filter(Boolean).join(", ") : 'No fav movies yet'}
+                </div>
+                <div style="color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <i class="fa-solid fa-tv"></i> ${p.favShow1 || p.favShow2 || p.favShow3 ? [p.favShow1, p.favShow2, p.favShow3].filter(Boolean).join(", ") : 'No fav TV shows yet'}
+                </div>
+              </div>
+
+              <span class="manage-profiles-badge" onclick="event.stopPropagation(); openEditProfileForm(${p.id})" style="margin-top: 8px; display: inline-block;">
                 <i class="fa-solid fa-pen-to-square"></i> Edit
               </span>
             </div>
           `;
         }).join("");
       }
+
+      // Render profile favorites lists live from OMDb
+      renderProfileFavoritesSection(activeProfile);
     }
 
     let selectedFormColor = "#00b0ff";
@@ -3046,8 +3204,13 @@
       document.getElementById("profileFormTitle").innerHTML = `<i class="fa-solid fa-user-plus"></i> Add New Profile`;
       document.getElementById("profileInputId").value = "";
       document.getElementById("profileInputName").value = "";
-      document.getElementById("profileInputDesc").value = "";
       document.getElementById("profileInputHousehold").value = "Main Household";
+      document.getElementById("profileFavMovie1").value = "";
+      document.getElementById("profileFavMovie2").value = "";
+      document.getElementById("profileFavMovie3").value = "";
+      document.getElementById("profileFavShow1").value = "";
+      document.getElementById("profileFavShow2").value = "";
+      document.getElementById("profileFavShow3").value = "";
       document.getElementById("btnDeleteProfile").style.display = "none";
       
       currentFormAvatarSeed = Math.random();
@@ -3065,8 +3228,13 @@
       document.getElementById("profileFormTitle").innerHTML = `<i class="fa-solid fa-user-gear"></i> Edit Profile`;
       document.getElementById("profileInputId").value = p.id;
       document.getElementById("profileInputName").value = p.name;
-      document.getElementById("profileInputDesc").value = p.description;
       document.getElementById("profileInputHousehold").value = p.household || "Main Household";
+      document.getElementById("profileFavMovie1").value = p.favMovie1 || "";
+      document.getElementById("profileFavMovie2").value = p.favMovie2 || "";
+      document.getElementById("profileFavMovie3").value = p.favMovie3 || "";
+      document.getElementById("profileFavShow1").value = p.favShow1 || "";
+      document.getElementById("profileFavShow2").value = p.favShow2 || "";
+      document.getElementById("profileFavShow3").value = p.favShow3 || "";
       
       // Only show delete button if there is more than 1 profile in this household
       const householdName = p.household || "Main Household";
@@ -3091,8 +3259,14 @@
       
       const idVal = document.getElementById("profileInputId").value;
       const nameVal = document.getElementById("profileInputName").value.trim();
-      const descVal = document.getElementById("profileInputDesc").value.trim();
       const householdVal = document.getElementById("profileInputHousehold").value.trim() || "Main Household";
+
+      const favMovie1 = document.getElementById("profileFavMovie1").value.trim();
+      const favMovie2 = document.getElementById("profileFavMovie2").value.trim();
+      const favMovie3 = document.getElementById("profileFavMovie3").value.trim();
+      const favShow1 = document.getElementById("profileFavShow1").value.trim();
+      const favShow2 = document.getElementById("profileFavShow2").value.trim();
+      const favShow3 = document.getElementById("profileFavShow3").value.trim();
 
       if (idVal) {
         // Editing existing profile
@@ -3100,22 +3274,33 @@
         const p = appState.profiles.find(item => item.id === pId);
         if (p) {
           p.name = nameVal;
-          p.description = descVal;
           p.household = householdVal;
           p.color = selectedFormColor;
           p.avatarSeed = currentFormAvatarSeed;
+          p.favMovie1 = favMovie1;
+          p.favMovie2 = favMovie2;
+          p.favMovie3 = favMovie3;
+          p.favShow1 = favShow1;
+          p.favShow2 = favShow2;
+          p.favShow3 = favShow3;
         }
       } else {
         // Creating new profile
         const newProfile = {
           id: Date.now(),
           name: nameVal,
-          description: descVal,
+          description: "",
           household: householdVal,
           color: selectedFormColor,
           avatarSeed: currentFormAvatarSeed,
           library: [],
-          watched: []
+          watched: [],
+          favMovie1: favMovie1,
+          favMovie2: favMovie2,
+          favMovie3: favMovie3,
+          favShow1: favShow1,
+          favShow2: favShow2,
+          favShow3: favShow3
         };
         appState.profiles.push(newProfile);
         appState.activeProfileId = newProfile.id; // automatically switch to newly created profile!
@@ -5125,7 +5310,7 @@
       
       sameHouseholdProfiles.forEach(p => {
         // Look up if this profile has watched and rated this title
-        const watchedItem = p.watched.find(w => w.title.toLowerCase() === item.title.toLowerCase());
+        const watchedItem = p.watched.find(w => w.title.toLowerCase() === title.toLowerCase());
         if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
           // Privacy Check: Only include if shared with the household, OR if it is the active profile's own private rating!
           const scope = watchedItem.scope || "household";
