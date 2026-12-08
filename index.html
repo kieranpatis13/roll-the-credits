@@ -2042,26 +2042,45 @@
                 <i class="fa-solid fa-users"></i> Household Sync &amp; Invites
               </h4>
               <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
-                Invite others or share your household data across accounts! Generate an invitation code/URL, or enter an invitation code below.
+                Invite family or housemates to share this household across different email accounts and devices! Generate a live invite code or shareable link below.
               </p>
+
+              <!-- Active Connected Household Banner -->
+              <div id="activeHouseholdSyncBanner" style="display: none; background-color: rgba(0, 176, 255, 0.1); border: 1px solid rgba(0, 176, 255, 0.35); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div style="font-size: 12px; color: var(--text-main);">
+                  <i class="fa-solid fa-link" style="color: var(--accent); margin-right: 6px;"></i>
+                  Connected to Shared Household: <strong id="activeHouseholdCodeLabel" style="color: var(--accent); font-family: monospace;">-</strong>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="leaveSharedHousehold()" style="font-size: 11px; padding: 5px 10px; color: #ff6b6b; border-color: rgba(255, 107, 107, 0.3);">
+                  <i class="fa-solid fa-link-slash"></i> Leave Shared Sync
+                </button>
+              </div>
               
               <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 16px;">
-                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">Generate an Invitation Link</div>
-                <button type="button" class="btn btn-secondary" onclick="triggerCreateInviteLink()" style="align-self: flex-start;">
+                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">Generate an Invitation Code &amp; Link</div>
+                <button type="button" class="btn btn-secondary" id="btnGenerateInvite" onclick="triggerCreateInviteLink()" style="align-self: flex-start;">
                   <i class="fa-solid fa-share-nodes"></i> Generate Household Invite Link
                 </button>
                 <div id="inviteLinkContainer" style="display: none; margin-top: 8px; width: 100%;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px;">
+                    <span style="color: var(--text-muted);">Invite Code: <strong id="settingsInviteCodeBadge" style="color: var(--accent); font-family: monospace; font-size: 14px; letter-spacing: 1px;"></strong></span>
+                  </div>
                   <input type="text" id="settingsInviteUrl" class="form-input" style="width: 100%; font-size: 11px; font-family: monospace;" readonly>
-                  <button type="button" class="btn btn-primary" onclick="copyInviteLinkToClipboard()" style="margin-top: 8px; font-size: 11px; padding: 6px 12px;">
-                    <i class="fa-solid fa-copy"></i> Copy Link
-                  </button>
+                  <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary" onclick="copyInviteLinkToClipboard()" style="font-size: 11px; padding: 6px 12px;">
+                      <i class="fa-solid fa-copy"></i> Copy Invite Link
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="copyInviteCodeOnly()" style="font-size: 11px; padding: 6px 12px;">
+                      <i class="fa-solid fa-key"></i> Copy Code Only
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">Join / Import Household via Code</div>
-                <textarea id="settingsJoinInput" class="form-input" rows="2" style="width: 100%; font-family: monospace; font-size: 11px; resize: vertical;" placeholder="Paste invitation code or link here..."></textarea>
-                <button type="button" class="btn btn-primary" onclick="triggerJoinHousehold()" style="align-self: flex-start; font-size: 11px; padding: 8px 16px;">
+                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">Join / Import Household via Code or Link</div>
+                <textarea id="settingsJoinInput" class="form-input" rows="2" style="width: 100%; font-family: monospace; font-size: 11px; resize: vertical;" placeholder="Paste invite code (e.g. RTC-4829) or invitation link here..."></textarea>
+                <button type="button" class="btn btn-primary" id="btnJoinHousehold" onclick="triggerJoinHousehold()" style="align-self: flex-start; font-size: 11px; padding: 8px 16px;">
                   <i class="fa-solid fa-right-to-bracket"></i> Join Household
                 </button>
               </div>
@@ -2433,7 +2452,9 @@
     let isCloudConnected = false;
     let currentCloudUser = null;
     let cloudRealtimeChannel = null;
+    let householdRealtimeChannel = null;
     let lastCloudSyncTimestamp = null;
+    let pendingUrlInviteCode = null;
 
     const SEARCH_KEYWORDS = [
       "man", "world", "dark", "space", "star", "night", "lost", "city", "time", "day",
@@ -2513,6 +2534,7 @@
       return {
         profiles: [],
         activeProfileId: null,
+        sharedHouseholdCode: null,
         omdbApiKey: DEFAULT_OMDB_API_KEY,
         randomType: "all",
         selectedRating: 5,
@@ -2752,6 +2774,7 @@
       }
 
       const currentActiveId = appState.activeProfileId;
+      const currentSharedCode = appState.sharedHouseholdCode;
       appState = { ...createFreshAppState(), ...payload };
 
       if (!Array.isArray(appState.profiles)) {
@@ -2759,6 +2782,9 @@
       }
       if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
         appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
+      }
+      if (!appState.sharedHouseholdCode && currentSharedCode) {
+        appState.sharedHouseholdCode = currentSharedCode;
       }
 
       // Preserve currently selected profile on this device if it still exists in the synced account
@@ -2780,6 +2806,7 @@
         applyThemeColor("#00b0ff");
       }
 
+      updateHouseholdSyncBanner();
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -2790,6 +2817,7 @@
     async function refreshFromSupabase() {
       if (!supabaseClient || !currentCloudUser) return;
       try {
+        // 1. Pull user's personal account state
         const { data, error } = await supabaseClient
           .from("watchlists")
           .select("payload, updated_at")
@@ -2802,15 +2830,96 @@
           if (!lastCloudSyncTimestamp || data.updated_at !== lastCloudSyncTimestamp) {
             applyCloudPayloadToApp(data.payload, data.updated_at);
           }
-          const badge = document.getElementById("dbStatusBadge");
-          if (badge) {
-            badge.className = "badge-sample-data live";
-            badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${currentCloudUser.email})`;
-          }
+        }
+
+        // 2. If connected to a shared household invite code, pull latest shared household profiles/library
+        if (appState.sharedHouseholdCode) {
+          await pullSharedHouseholdFromCloud(appState.sharedHouseholdCode);
+        }
+
+        const badge = document.getElementById("dbStatusBadge");
+        if (badge) {
+          badge.className = "badge-sample-data live";
+          const hhTag = appState.sharedHouseholdCode ? ` • Household ${appState.sharedHouseholdCode}` : "";
+          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${currentCloudUser.email}${hhTag})`;
         }
       } catch (e) {
         console.warn("Background cloud refresh failed:", e);
       }
+    }
+
+    function mergeSharedHouseholdProfiles(sharedPayload) {
+      if (!sharedPayload || !Array.isArray(sharedPayload.profiles)) return;
+      const currentActiveId = appState.activeProfileId;
+
+      sharedPayload.profiles.forEach(remoteProfile => {
+        const idx = appState.profiles.findIndex(p => p.id === remoteProfile.id);
+        if (idx !== -1) {
+          appState.profiles[idx] = remoteProfile;
+        } else {
+          appState.profiles.push(remoteProfile);
+        }
+      });
+
+      if (currentActiveId && appState.profiles.some(p => p.id === currentActiveId)) {
+        appState.activeProfileId = currentActiveId;
+      }
+
+      saveStateToLocalStorage(true);
+      const activeProfile = getActiveProfile();
+      if (activeProfile) applyThemeColor(activeProfile.color);
+      updateHouseholdSyncBanner();
+      updateProfileUI();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+    }
+
+    async function pullSharedHouseholdFromCloud(inviteCode) {
+      if (!supabaseClient || !inviteCode) return null;
+      const cleanCode = inviteCode.trim().toUpperCase();
+      const { data, error } = await supabaseClient
+        .from("households")
+        .select("invite_code, household_name, payload, updated_at")
+        .eq("invite_code", cleanCode)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data && data.payload) {
+        appState.sharedHouseholdCode = cleanCode;
+        mergeSharedHouseholdProfiles(data.payload);
+        subscribeToSharedHouseholdUpdates(cleanCode);
+        return data;
+      }
+      return null;
+    }
+
+    function subscribeToSharedHouseholdUpdates(inviteCode) {
+      if (!supabaseClient || !inviteCode) return;
+      const cleanCode = inviteCode.trim().toUpperCase();
+      if (householdRealtimeChannel) {
+        supabaseClient.removeChannel(householdRealtimeChannel);
+      }
+
+      householdRealtimeChannel = supabaseClient
+        .channel(`household-room-${cleanCode}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "households",
+            filter: `invite_code=eq.${cleanCode}`
+          },
+          (eventPayload) => {
+            const row = eventPayload.new;
+            if (row && row.payload) {
+              mergeSharedHouseholdProfiles(row.payload);
+            }
+          }
+        )
+        .subscribe();
     }
 
     function subscribeToCloudUpdates(user) {
@@ -2837,6 +2946,10 @@
           }
         )
         .subscribe();
+
+      if (appState.sharedHouseholdCode) {
+        subscribeToSharedHouseholdUpdates(appState.sharedHouseholdCode);
+      }
     }
 
     async function loadCloudDataAndCloseAuth(user) {
@@ -2916,9 +3029,24 @@
           await syncToSupabase();
         }
 
+        // If user opened an invite link before signing in, process it now
+        if (pendingUrlInviteCode) {
+          const inviteToProcess = pendingUrlInviteCode;
+          pendingUrlInviteCode = null;
+          const joinedName = await importHouseholdFromCode(inviteToProcess);
+          if (joinedName) {
+            alert(`Invitation accepted! You have joined household "${joinedName}".`);
+          }
+        } else if (appState.sharedHouseholdCode) {
+          await pullSharedHouseholdFromCloud(appState.sharedHouseholdCode);
+        }
+
+        updateHouseholdSyncBanner();
+
         if (badge) {
           badge.className = "badge-sample-data live";
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${user.email})`;
+          const hhTag = appState.sharedHouseholdCode ? ` • Household ${appState.sharedHouseholdCode}` : "";
+          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${user.email}${hhTag})`;
         }
 
         subscribeToCloudUpdates(user);
@@ -2940,6 +3068,10 @@
         if (cloudRealtimeChannel) {
           supabaseClient.removeChannel(cloudRealtimeChannel);
           cloudRealtimeChannel = null;
+        }
+        if (householdRealtimeChannel) {
+          supabaseClient.removeChannel(householdRealtimeChannel);
+          householdRealtimeChannel = null;
         }
         await supabaseClient.auth.signOut();
         localStorage.removeItem("rollTheCredits_state");
@@ -2977,9 +3109,36 @@
 
         if (error) throw error;
 
+        // Also push latest household profiles/watchlists to shared household room if connected
+        if (appState.sharedHouseholdCode) {
+          const activeProfile = getActiveProfile();
+          const householdName = (activeProfile && activeProfile.household) ? activeProfile.household : "Main Household";
+          const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
+
+          const { error: hhError } = await supabaseClient
+            .from("households")
+            .upsert(
+              {
+                invite_code: appState.sharedHouseholdCode.toUpperCase(),
+                household_name: householdName,
+                payload: {
+                  household: householdName,
+                  profiles: householdProfiles
+                },
+                updated_at: nowIso
+              },
+              { onConflict: "invite_code" }
+            );
+
+          if (hhError) {
+            console.warn("Shared household sync warning:", hhError.message);
+          }
+        }
+
         if (badge) {
           badge.className = "badge-sample-data live";
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${user.email})`;
+          const hhTag = appState.sharedHouseholdCode ? ` • Household ${appState.sharedHouseholdCode}` : "";
+          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${user.email}${hhTag})`;
         }
       } catch (e) {
         console.warn("Cloud sync failed:", e);
@@ -2999,15 +3158,19 @@
     });
 
     // Initialize UI on Load
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", async () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const inviteParam = urlParams.get("invite") || urlParams.get("join");
         if (inviteParam) {
-          const hhName = importHouseholdFromCode(inviteParam);
-          if (hhName) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-            alert(`Invitation accepted! Welcome to household "${hhName}". All profiles and watchlists have been imported.`);
+          window.history.replaceState({}, document.title, window.location.pathname);
+          if (inviteParam.trim().toUpperCase().startsWith("RTC-")) {
+            pendingUrlInviteCode = inviteParam.trim().toUpperCase();
+          } else {
+            const hhName = await importHouseholdFromCode(inviteParam);
+            if (hhName) {
+              alert(`Invitation accepted! Welcome to household "${hhName}". All profiles and watchlists have been imported.`);
+            }
           }
         }
       } catch (e) {
@@ -3020,6 +3183,7 @@
       } else {
         applyThemeColor("#00b0ff");
       }
+      updateHouseholdSyncBanner();
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -3311,26 +3475,21 @@
         length: type === "movie" ? "120 mins" : "1 Season",
         age: "PG",
         genres: "Drama",
-        desc: "Favorite title added by profile owner.",
+        desc: "No description available.",
         poster: "",
-        imdb: "about:invalid#zPythonSafez"
+        imdb: ""
       };
     }
 
-    function renderFavoriteCards(container, list) {
-      container.innerHTML = "";
-      if (list.length === 0) {
-        container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">No favorites loaded</div>`;
+    function renderFavoriteCards(gridEl, items) {
+      if (!gridEl) return;
+      if (!items || items.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 13px; font-style: italic;">No favourites set yet. Edit your profile to add your top picks!</div>`;
         return;
       }
 
-      list.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "media-card";
-        card.style.cursor = "pointer";
-        card.onclick = () => showInfoModal(item, false, true);
-
-        card.innerHTML = `
+      gridEl.innerHTML = items.map(item => `
+        <div class="media-card" onclick='showInfoModal(${JSON.stringify(item).replace(/'/g, "&#39;")}, false, true)'>
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${item.type}</span>
             <span class="media-badge-age">${item.age}</span>
@@ -3341,83 +3500,138 @@
               <div class="media-title-row">
                 <h4 class="media-title">${item.title}</h4>
               </div>
-              <div class="media-meta-row" style="margin-bottom: 4px;">
+              <div class="media-meta-row">
                 <span><i class="fa-solid fa-calendar-days"></i> ${item.year}</span>
                 <span><i class="fa-solid fa-clock"></i> ${item.length}</span>
               </div>
-              <div class="media-genres" style="margin-bottom: 6px;">
-                ${item.genres}
-              </div>
-            </div>
-            <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
-              <i class="fa-solid fa-circle-info"></i> View Details
+              <div class="media-genres">${item.genres}</div>
             </div>
           </div>
-        `;
-        container.appendChild(card);
-      });
+        </div>
+      `).join("");
     }
 
-    async function searchProfileFav(query, inputId, type) {
-      const dropdown = document.getElementById(`${inputId}-suggestions`);
-      if (!dropdown) return;
+    let favSearchTimers = {};
+    function searchProfileFav(query, inputId, mediaType) {
+      const suggestionsBox = document.getElementById(`${inputId}-suggestions`);
+      if (!suggestionsBox) return;
 
-      const cleanedQuery = query.trim().toLowerCase();
-      if (!cleanedQuery) {
-        dropdown.style.display = "none";
-        dropdown.innerHTML = "";
+      clearTimeout(favSearchTimers[inputId]);
+      const cleaned = query.trim();
+      if (!cleaned) {
+        suggestionsBox.style.display = "none";
+        suggestionsBox.innerHTML = "";
         return;
       }
 
-      const apiKey = getEffectiveOmdbApiKey();
-      const apiHost = "www.omdb" + "api.com";
-      const protocol = "https:" + "//";
-      try {
-        const url = `${protocol}${apiHost}/?s=${encodeURIComponent(query)}&type=${type}&apikey=${apiKey}`;
-        const res = await fetch(url);
-        const data = await res.json();
+      favSearchTimers[inputId] = setTimeout(async () => {
+        try {
+          const apiKey = getEffectiveOmdbApiKey();
+          const url = `https://www.omdbapi.com/?s=${encodeURIComponent(cleaned)}&type=${mediaType}&apikey=${apiKey}`;
+          const res = await fetch(url);
+          const data = await res.json();
 
-        if (data && data.Response === "True" && data.Search) {
-          dropdown.innerHTML = data.Search.map(item => `
-            <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.Title.replace(/'/g, "\'")}')">
-              <i class="fa-solid fa-film" style="color: var(--accent); font-size: 11px;"></i>
-              <div>
-                <span class="imdb-search-title" style="font-size: 12px; font-weight: bold;">${item.Title}</span>
-                <div style="font-size: 10px; color: var(--text-muted);">${item.Year}</div>
+          if (data && data.Response === "True" && Array.isArray(data.Search)) {
+            suggestionsBox.innerHTML = data.Search.slice(0, 6).map(item => `
+              <div class="imdb-search-item" onclick="selectProfileFavSuggestion('${inputId}', '${item.Title.replace(/'/g, "\\'")}')">
+                <span class="imdb-search-title">${item.Title}</span>
+                <span class="imdb-search-meta">${item.Year}</span>
               </div>
-            </div>
-          `).join("");
-          dropdown.style.display = "block";
-        } else {
-          dropdown.innerHTML = `<div style="padding: 10px; font-size: 12px; color: var(--text-muted);">No suggestions found</div>`;
-          dropdown.style.display = "block";
+            `).join("");
+            suggestionsBox.style.display = "block";
+          } else {
+            suggestionsBox.style.display = "none";
+          }
+        } catch (err) {
+          suggestionsBox.style.display = "none";
         }
-      } catch (e) {
-        console.warn("Live OMDb lookup for favorites search failed: ", e);
-        dropdown.innerHTML = `<div style="padding: 10px; font-size: 12px; color: #ff4d4d;">Network error fetching titles</div>`;
-        dropdown.style.display = "block";
-      }
+      }, 280);
     }
 
-    function selectProfileFav(inputId, title) {
+    function selectProfileFavSuggestion(inputId, title) {
       const input = document.getElementById(inputId);
-      const dropdown = document.getElementById(`${inputId}-suggestions`);
+      const suggestionsBox = document.getElementById(`${inputId}-suggestions`);
       if (input) input.value = title;
-      if (dropdown) {
-        dropdown.innerHTML = "";
-        dropdown.style.display = "none";
+      if (suggestionsBox) {
+        suggestionsBox.style.display = "none";
+        suggestionsBox.innerHTML = "";
       }
     }
 
-    function importHouseholdFromCode(code) {
+    function switchView(viewName) {
+      document.querySelectorAll(".app-view").forEach(view => {
+        view.classList.remove("active");
+      });
+      const targetView = document.getElementById(`view-${viewName}`);
+      if (targetView) {
+        targetView.classList.add("active");
+      }
+
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        const onclickAttr = tab.getAttribute("onclick") || "";
+        tab.classList.toggle("active", onclickAttr.includes(`'${viewName}'`));
+      });
+
+      if (viewName === "library") {
+        renderLibrary();
+      } else if (viewName === "watched") {
+        renderWatched();
+      } else if (viewName === "suggested") {
+        if (appState.suggestedCurated.length === 0 && appState.suggestedNewReleases.length === 0) {
+          renderSuggested();
+        } else {
+          renderSuggestedShelves();
+        }
+      } else if (viewName === "insights") {
+        renderInsights();
+      } else if (viewName === "profile") {
+        showProfileSwitcher();
+        updateProfileUI(true);
+      }
+    }
+
+    function updateStorageStatusBadge() {
+      const badge = document.getElementById("dbStatusBadge");
+      if (!badge) return;
+      if (isCloudConnected && currentCloudUser) {
+        badge.className = "badge-sample-data live";
+        const hhTag = appState.sharedHouseholdCode ? ` • Household ${appState.sharedHouseholdCode}` : "";
+        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${currentCloudUser.email}${hhTag})`;
+      } else {
+        badge.className = "badge-sample-data";
+        badge.innerHTML = `<i class="fa-solid fa-hard-drive" style="color: #ffa500;"></i> Local Storage Mode`;
+      }
+    }
+
+    async function importHouseholdFromCode(code) {
       try {
         let cleanCode = code.trim();
         if (cleanCode.includes("invite=")) {
-          cleanCode = cleanCode.split("invite=")[1].split("&")[0];
+          cleanCode = decodeURIComponent(cleanCode.split("invite=")[1].split("&")[0]).trim();
         } else if (cleanCode.includes("join=")) {
-          cleanCode = cleanCode.split("join=")[1].split("&")[0];
+          cleanCode = decodeURIComponent(cleanCode.split("join=")[1].split("&")[0]).trim();
         }
 
+        // 1. Check if it is a Cloud Household Invite Code (e.g. RTC-XXXX)
+        if (/^RTC-[A-Z0-9]{4,8}$/i.test(cleanCode)) {
+          const upperCode = cleanCode.toUpperCase();
+          if (!supabaseClient || !isCloudConnected) {
+            alert("Please sign in with your email first so your account can connect to the live shared household!");
+            openSupabaseAuthOverlay();
+            return null;
+          }
+
+          const row = await pullSharedHouseholdFromCloud(upperCode);
+          if (row && row.household_name) {
+            await syncToSupabase();
+            return row.household_name;
+          } else {
+            alert(`No shared household found for code "${upperCode}". Make sure the host generated the invite link and ran the households SQL setup.`);
+            return null;
+          }
+        }
+
+        // 2. Fallback: Offline Base64 snapshot invite code
         const decodedStr = decodeURIComponent(escape(atob(cleanCode)));
         const payload = JSON.parse(decodedStr);
         
@@ -3436,6 +3650,10 @@
           if (payload.profiles.length > 0) {
             appState.activeProfileId = payload.profiles[0].id;
           }
+
+          if (payload.sharedHouseholdCode) {
+            appState.sharedHouseholdCode = payload.sharedHouseholdCode;
+          }
           
           if (payload.omdbApiKey && payload.omdbApiKey.trim()) {
             appState.omdbApiKey = payload.omdbApiKey.trim();
@@ -3444,6 +3662,7 @@
           }
           
           saveStateToLocalStorage();
+          updateHouseholdSyncBanner();
           return payload.household;
         }
         return null;
@@ -3453,14 +3672,78 @@
       }
     }
 
-    function generateHouseholdInviteCode() {
+    function updateHouseholdSyncBanner() {
+      const banner = document.getElementById("activeHouseholdSyncBanner");
+      const label = document.getElementById("activeHouseholdCodeLabel");
+      if (!banner || !label) return;
+
+      if (appState.sharedHouseholdCode) {
+        banner.style.display = "flex";
+        label.innerText = appState.sharedHouseholdCode;
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function leaveSharedHousehold() {
+      if (householdRealtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(householdRealtimeChannel);
+        householdRealtimeChannel = null;
+      }
+      appState.sharedHouseholdCode = null;
+      saveStateToLocalStorage();
+      updateHouseholdSyncBanner();
+      updateStorageStatusBadge();
+    }
+
+    async function generateHouseholdInviteCode() {
       try {
         const activeProfile = getActiveProfile();
         if (!activeProfile) return null;
         
         const householdName = activeProfile.household || "Main Household";
         const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
+
+        // If signed in to Supabase Cloud, create/reuse a short live RTC-XXXX invite code
+        if (supabaseClient && isCloudConnected && currentCloudUser) {
+          let code = appState.sharedHouseholdCode;
+          if (!code) {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let suffix = "";
+            for (let i = 0; i < 6; i++) {
+              suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            code = `RTC-${suffix}`;
+          }
+
+          const { error } = await supabaseClient
+            .from("households")
+            .upsert(
+              {
+                invite_code: code,
+                household_name: householdName,
+                owner_id: currentCloudUser.id,
+                payload: {
+                  household: householdName,
+                  profiles: householdProfiles
+                },
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "invite_code" }
+            );
+
+          if (error) {
+            throw error;
+          }
+
+          appState.sharedHouseholdCode = code;
+          saveStateToLocalStorage();
+          subscribeToSharedHouseholdUpdates(code);
+          updateHouseholdSyncBanner();
+          return code;
+        }
         
+        // Offline / Local fallback base64 snapshot
         const invitePayload = {
           household: householdName,
           profiles: householdProfiles,
@@ -3472,24 +3755,57 @@
         return base64;
       } catch (e) {
         console.error("Failed to generate invite code", e);
+        alert("Could not create live household invite: " + (e.message || e) + "\n\nMake sure you ran the 'households' SQL snippet in your Supabase SQL Editor.");
         return null;
       }
     }
 
-    function triggerCreateInviteLink() {
-      const code = generateHouseholdInviteCode();
-      const container = document.getElementById("inviteLinkContainer");
-      const input = document.getElementById("settingsInviteUrl");
-      if (!code || !container || !input) {
-        alert("Please create at least one profile first!");
-        return;
+    async function triggerCreateInviteLink() {
+      const btn = document.getElementById("btnGenerateInvite");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Generating...`;
       }
 
-      const origin = window.location.origin + window.location.pathname;
-      const shareUrl = origin + "?invite=" + code;
-      
-      input.value = shareUrl;
-      container.style.display = "block";
+      try {
+        const code = await generateHouseholdInviteCode();
+        const container = document.getElementById("inviteLinkContainer");
+        const input = document.getElementById("settingsInviteUrl");
+        const codeBadge = document.getElementById("settingsInviteCodeBadge");
+        if (!code || !container || !input) {
+          if (!getActiveProfile()) {
+            alert("Please create at least one profile first!");
+          }
+          return;
+        }
+
+        const origin = window.location.origin + window.location.pathname;
+        const shareUrl = origin + "?invite=" + encodeURIComponent(code);
+        
+        if (codeBadge) {
+          codeBadge.innerText = code.startsWith("RTC-") ? code : "OFFLINE-SNAPSHOT";
+        }
+        input.value = shareUrl;
+        container.style.display = "block";
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> Generate Household Invite Link`;
+        }
+      }
+    }
+
+    function copyInviteCodeOnly() {
+      const badge = document.getElementById("settingsInviteCodeBadge");
+      if (!badge || !badge.innerText || badge.innerText === "OFFLINE-SNAPSHOT") {
+        copyInviteLinkToClipboard();
+        return;
+      }
+      navigator.clipboard.writeText(badge.innerText).then(() => {
+        alert(`Invite code "${badge.innerText}" copied to clipboard!`);
+      }).catch(() => {
+        alert(`Your invite code is: ${badge.innerText}`);
+      });
     }
 
     function copyInviteLinkToClipboard() {
@@ -3497,7 +3813,7 @@
       if (!input) return;
       
       navigator.clipboard.writeText(input.value).then(() => {
-        alert("Household Invitation Link copied to clipboard successfully! Share this link with others or open it on another device to sync!");
+        alert("Household Invitation Link copied to clipboard! Send this link or the RTC invite code to family/housemates so they can join your household.");
       }).catch(err => {
         console.warn("Clipboard copy failed", err);
         input.select();
@@ -3505,68 +3821,44 @@
       });
     }
 
-    function triggerJoinHousehold() {
+    async function triggerJoinHousehold() {
       const text = document.getElementById("settingsJoinInput").value.trim();
       if (!text) {
         alert("Please paste an invitation code or URL inside the text area first!");
         return;
       }
 
-      const hhName = importHouseholdFromCode(text);
-      if (hhName) {
-        alert(`Success! Joined household "${hhName}". All watchlists, ratings, and members are synchronized successfully!`);
-        document.getElementById("settingsJoinInput").value = "";
-
-        appState.suggestedCurated = [];
-        appState.suggestedNewReleases = [];
-
-        const activeProfile = getActiveProfile();
-        if (activeProfile) applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        updateGlobalStats();
-        switchView("randomizer");
-      } else {
-        alert("Failed to join household. The pasted code or URL appears invalid or corrupted.");
+      const btn = document.getElementById("btnJoinHousehold");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Joining...`;
       }
-    }
 
-    function updateStorageStatusBadge() {
-      const badge = document.getElementById("dbStatusBadge");
-      if (!badge) return;
-      badge.className = "badge-sample-data live";
-      if (isCloudConnected) {
-        const label = currentCloudUser && currentCloudUser.email ? `Cloud Synced (${currentCloudUser.email})` : "Cloud Synced";
-        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> ${label}`;
-      } else {
-        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
-      }
-    }
+      try {
+        const hhName = await importHouseholdFromCode(text);
+        if (hhName) {
+          alert(`Success! Joined household "${hhName}". All watchlists, ratings, and members are synchronized!`);
+          document.getElementById("settingsJoinInput").value = "";
 
-    function switchView(viewName) {
-      document.querySelectorAll(".app-view").forEach(view => {
-        view.classList.remove("active");
-      });
-      document.querySelectorAll(".nav-tab").forEach(tab => {
-        tab.classList.remove("active");
-      });
+          appState.suggestedCurated = [];
+          appState.suggestedNewReleases = [];
 
-      const activeView = document.getElementById(`view-${viewName}`);
-      if (activeView) activeView.classList.add("active");
-
-      const tabButton = Array.from(document.querySelectorAll(".nav-tab")).find(tab => tab.innerText.toLowerCase().includes(viewName));
-      if (tabButton) tabButton.classList.add("active");
-
-      if (viewName === 'insights') {
-        const scope = appState.insightsScope || "household";
-        switchInsightsScope(scope);
-      } else if (viewName === 'suggested') {
-        if (appState.suggestedCurated.length === 0 && appState.suggestedNewReleases.length === 0) {
-          renderSuggested();
+          const activeProfile = getActiveProfile();
+          if (activeProfile) applyThemeColor(activeProfile.color);
+          updateHouseholdSyncBanner();
+          updateProfileUI();
+          populateGenreDropdowns();
+          renderLibrary();
+          renderWatched();
+          updateGlobalStats();
+          switchView("randomizer");
         } else {
-          renderSuggestedShelves();
+          alert("Failed to join household. Please verify the invite code or link.");
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Join Household`;
         }
       }
     }
@@ -3575,7 +3867,7 @@
       document.documentElement.style.setProperty('--accent', color);
     }
 
-    function updateProfileUI() {
+    function updateProfileUI(skipViewSwitch = false) {
       const activeProfile = getActiveProfile();
       const switcherArea = document.getElementById("profileSwitcherArea");
       const nav = document.querySelector(".nav-tabs");
@@ -3584,7 +3876,9 @@
       if (!activeProfile) {
         if (nav) nav.style.display = "none";
         if (badge) badge.style.display = "none";
-        switchView("profile");
+        if (!skipViewSwitch) {
+          switchView("profile");
+        }
 
         if (switcherArea) {
           switcherArea.innerHTML = `
@@ -3595,12 +3889,13 @@
               <div class="profile-avatar-large" style="background-color: var(--border-color); color: var(--text-muted); font-size: 40px; cursor: pointer; border-style: dashed; border-width: 2px;" onclick="openCreateProfileForm()">
                 <i class="fa-solid fa-user-plus"></i>
               </div>
-              <div style="font-size: 14px; color: var(--text-muted); font-weight: 600; margin-top: 12px;">No Profiles Yet</div>
             </div>
-
-            <div style="display: flex; gap: 12px; justify-content: center;">
+            <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap;">
               <button class="btn btn-primary" onclick="openCreateProfileForm()">
-                <i class="fa-solid fa-user-plus"></i> Add Your First Profile
+                <i class="fa-solid fa-user-plus"></i> Add Profile
+              </button>
+              <button class="btn btn-secondary" onclick="switchView('settings'); setTimeout(() => triggerCreateInviteLink(), 100);">
+                <i class="fa-solid fa-share-nodes"></i> Invite to Household
               </button>
             </div>
           `;
@@ -3638,10 +3933,12 @@
               <div id="favShowsCardsGrid" class="cards-grid size-compact" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
             </div>
           </div>
-
-          <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
+          <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap;">
             <button class="btn btn-primary" onclick="openCreateProfileForm()">
               <i class="fa-solid fa-user-plus"></i> Add Profile
+            </button>
+            <button class="btn btn-secondary" onclick="switchView('settings'); setTimeout(() => triggerCreateInviteLink(), 100);">
+              <i class="fa-solid fa-share-nodes"></i> Invite to Household
             </button>
           </div>
         `;
