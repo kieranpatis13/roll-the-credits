@@ -1,4 +1,4 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -2015,9 +2015,9 @@
               </h4>
               <div class="form-field">
                 <label for="settingsApiKey">OMDb API Key (Live Metadata Pulls)</label>
-                <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" placeholder="e.g. 7f1e5d2b (Leave blank for offline mock search)" oninput="saveSystemSettings()">
+                <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" value="a1dfdf99" placeholder="e.g. a1dfdf99" oninput="saveSystemSettings()">
                 <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                  Saves automatically to browser localStorage. Set a key to enable real-time IMDb listings search inside the pre-fill tool!
+                  Pre-configured with default key (<code>a1dfdf99</code>) and saved to browser localStorage for real-time IMDb listings search.
                 </span>
               </div>
             </div>
@@ -2119,7 +2119,7 @@
             <span><i class="fa-solid fa-bolt"></i> IMDB Prefill Tool</span>
           </div>
           <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;" id="prefillInstructions">
-            Type a title to search our simulated database (e.g. Wednesday, Interstellar, Breaking Bad):
+            <span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Enter search query to find metadata across millions of IMDb listings:
           </p>
           <div style="position: relative;">
             <input type="text" id="imdbSearchInput" class="form-input" style="width: 100%; padding-right: 36px;" placeholder="Search movie or TV show..." oninput="searchImdbDatabase(this.value)">
@@ -2373,7 +2373,7 @@
 
           <div>
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Added By</label>
-            <span id="infoAddedBy" style="font-size: 14px;">Kieran Patis</span>
+            <span id="infoAddedBy" style="font-size: 14px;">Profile Owner</span>
           </div>
 
           <div>
@@ -2416,125 +2416,22 @@
 
   <!-- Core State, Supabase Cloud Sync & Logic Script -->
   <script>
-   // --- SUPABASE AUTO-CONNECTION CONFIG ---
+    // --- DEFAULT OMDB API KEY ---
+    const DEFAULT_OMDB_API_KEY = "a1dfdf99";
+
+    function getEffectiveOmdbApiKey() {
+      const key = (appState && typeof appState.omdbApiKey === "string") ? appState.omdbApiKey.trim() : "";
+      return key || DEFAULT_OMDB_API_KEY;
+    }
+
+    // --- SUPABASE AUTO-CONNECTION CONFIG ---
     // ⚠️ REPLACE THESE VALUES WITH YOUR ACTUAL SUPABASE DETAILS:
     const SUPABASE_URL = "https://hjvdngarxcxjczxhmrnu.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ySLC-raAK9eKWscCFm7OWg_-J9pLGQa";
-    
+
     let supabaseClient = null;
     let authMode = "signin";
     let isCloudConnected = false;
-
-    // System Sample / Simulation IMDB Metadata Database
-    const IMDB_MOCK_DATABASE = {
-      "Stranger Things": {
-        title: "Stranger Things",
-        type: "TV Show",
-        year: "2016",
-        length: "4 Seasons",
-        age: "15",
-        genres: "Drama, Fantasy, Horror",
-        imdb: "https://www.imdb.com/title/tt4574334/",
-        desc: "When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.",
-        poster: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Netflix"]
-      },
-      "Inception": {
-        title: "Inception",
-        type: "Movie",
-        year: "2010",
-        length: "148 mins",
-        age: "12A",
-        genres: "Action, Sci-Fi, Adventure",
-        imdb: "https://www.imdb.com/title/tt1375666/",
-        desc: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
-        poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Netflix", "Prime Video"]
-      },
-      "The Crown": {
-        title: "The Crown",
-        type: "TV Show",
-        year: "2016",
-        length: "6 Seasons",
-        age: "15",
-        genres: "Biography, Drama, History",
-        imdb: "https://www.imdb.com/title/tt4786824/",
-        desc: "Follows the political rivalries and romance of Queen Elizabeth II's reign and the events that shaped the second half of the twentieth century.",
-        poster: "https://images.unsplash.com/photo-1518173946687-a4c8a383392e?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Netflix"]
-      },
-      "Paddington 2": {
-        title: "Paddington 2",
-        type: "Movie",
-        year: "2017",
-        length: "103 mins",
-        age: "PG",
-        genres: "Adventure, Comedy, Family",
-        imdb: "https://www.imdb.com/title/tt4468740/",
-        desc: "Paddington, now happily settled with the Brown family and a popular member of the local community, picks up a series of odd jobs to buy the perfect present for his Aunt Lucy's 100th birthday, only for the gift to be stolen.",
-        poster: "https://images.unsplash.com/photo-1478720143033-6a972678aa30?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Disney+", "Prime Video"]
-      },
-      "Interstellar": {
-        title: "Interstellar",
-        type: "Movie",
-        year: "2014",
-        length: "169 mins",
-        age: "12A",
-        genres: "Adventure, Drama, Sci-Fi",
-        imdb: "https://www.imdb.com/title/tt0816692/",
-        desc: "When Earth becomes uninhabitable, a team of explorers undertakes the most important mission in human history: traveling beyond this galaxy to discover whether mankind has a future among the stars.",
-        poster: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Prime Video", "Paramount+"]
-      },
-      "Wednesday": {
-        title: "Wednesday",
-        type: "TV Show",
-        year: "2022",
-        length: "1 Season",
-        age: "15",
-        genres: "Comedy, Fantasy, Mystery",
-        imdb: "https://www.imdb.com/title/tt13443470/",
-        desc: "Follows Wednesday Addams' years as a student at Nevermore Academy, as she attempts to master her emerging psychic ability, thwart a monstrous killing spree, and solve the supernatural mystery.",
-        poster: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Netflix"]
-      },
-      "The Dark Knight": {
-        title: "The Dark Knight",
-        type: "Movie",
-        year: "2008",
-        length: "152 mins",
-        age: "12A",
-        genres: "Action, Crime, Drama",
-        imdb: "https://www.imdb.com/title/tt0468569/",
-        desc: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
-        poster: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?q=80&w=400&auto=format&fit=crop",
-        platforms: ["NOW", "Netflix"]
-      },
-      "Breaking Bad": {
-        title: "Breaking Bad",
-        type: "TV Show",
-        year: "2008",
-        length: "5 Seasons",
-        age: "18",
-        genres: "Crime, Drama, Thriller",
-        imdb: "https://www.imdb.com/title/tt0903747/",
-        desc: "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student in order to secure his family's future.",
-        poster: "https://images.unsplash.com/photo-1560169897-fc0cdbdfa4d5?q=80&w=400&auto=format&fit=crop",
-        platforms: ["Netflix"]
-      }
-    };
-
-    const SUGGESTED_POOL = [
-      ...Object.keys(IMDB_MOCK_DATABASE),
-      "Avatar", "Titanic", "Gladiator", "Shrek", "Toy Story", "Jurassic Park", "The Matrix", 
-      "Fight Club", "Pulp Fiction", "Forrest Gump", "The Shawshank Redemption", "The Godfather", 
-      "Alien", "Blade Runner", "Arrival", "Dune", "Oppenheimer", "Barbie", "Ted Lasso", 
-      "Severance", "The Morning Show", "Foundation", "Silo", "Succession", "Game of Thrones", 
-      "House of the Dragon", "The Last of Us", "Euphoria", "Sopranos", "White Lotus", 
-      "Yellowstone", "Halo", "Star Trek", "The Boys", "Jack Ryan", "Invincible", 
-      "Rings of Power", "Reacher"
-    ];
 
     const SEARCH_KEYWORDS = [
       "man", "world", "dark", "space", "star", "night", "lost", "city", "time", "day",
@@ -2609,115 +2506,147 @@
       return detected;
     }
 
-    // Main App States
-    let appState = {
-      profiles: [
-        {
-          id: 1,
-          name: "Kieran Patis",
-          household: "Main Household",
-          color: "#00b0ff",
-          library: [
-            {
-              id: 101,
-              title: "Inception",
-              type: "Movie",
-              year: "2010",
-              length: "148 mins",
-              age: "12A",
-              genres: ["Action", "Sci-Fi", "Adventure"],
-              imdb: "https://www.imdb.com/title/tt1375666/",
-              desc: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
-              poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=400&auto=format&fit=crop",
-              platforms: ["Netflix", "Prime Video"],
-              scope: "household"
-            },
-            {
-              id: 102,
-              title: "Stranger Things",
-              type: "TV Show",
-              year: "2016",
-              length: "4 Seasons",
-              age: "15",
-              genres: ["Drama", "Fantasy", "Horror"],
-              imdb: "https://www.imdb.com/title/tt4574334/",
-              desc: "When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.",
-              poster: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=400&auto=format&fit=crop",
-              platforms: ["Netflix"],
-              scope: "household"
-            }
-          ],
-          watched: [
-            {
-              id: 103,
-              title: "The Dark Knight",
-              type: "Movie",
-              year: "2008",
-              length: "152 mins",
-              age: "12A",
-              genres: ["Action", "Crime", "Drama"],
-              imdb: "https://www.imdb.com/title/tt0468569/",
-              desc: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
-              poster: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?q=80&w=400&auto=format&fit=crop",
-              platforms: ["NOW", "Netflix"],
-              rating: 5,
-              scope: "household"
-            }
-          ],
-          favMovie1: "Inception",
-          favMovie2: "Interstellar",
-          favMovie3: "The Dark Knight",
-          favShow1: "Stranger Things",
-          favShow2: "Breaking Bad",
-          favShow3: "Wednesday"
-        }
-      ],
-      activeProfileId: 1,
-      omdbApiKey: "",
-      randomType: "all",
-      selectedRating: 5,
-      pendingWatchedId: null,
-      pendingWatchedFromSuggestedTitle: null,
-      suggestedCurated: [],
-      suggestedNewReleases: [],
-      viewSize: "standard",
-      watchedViewSize: "standard",
-      settingsLanguage: "en",
-      settingsCountry: "uk",
-      settingsRollSpeed: "cinematic",
-      insightsScope: "household"
-    };
+    // Fresh Initial App State (No pre-populated sample profiles or mock media)
+    function createFreshAppState() {
+      return {
+        profiles: [],
+        activeProfileId: null,
+        omdbApiKey: DEFAULT_OMDB_API_KEY,
+        randomType: "all",
+        selectedRating: 5,
+        pendingWatchedId: null,
+        pendingWatchedFromSuggestedTitle: null,
+        suggestedCurated: [],
+        suggestedNewReleases: [],
+        viewSize: "standard",
+        watchedViewSize: "standard",
+        settingsLanguage: "en",
+        settingsCountry: "uk",
+        settingsRollSpeed: "cinematic",
+        insightsScope: "household"
+      };
+    }
+
+    let appState = createFreshAppState();
 
     // Load from Local Storage
     try {
       const stored = localStorage.getItem("rollTheCredits_state");
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed && parsed.profiles && parsed.profiles.length > 0) {
-          appState = { ...appState, ...parsed };
+        if (parsed && typeof parsed === "object") {
+          appState = { ...createFreshAppState(), ...parsed };
+          if (!Array.isArray(appState.profiles)) {
+            appState.profiles = [];
+          }
+          if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
+            appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
+          }
         }
       }
     } catch (e) {
       console.warn("Local storage state load failed or restricted. Operating in memory-only mode.", e);
     }
 
-    // --- SUPABASE AUTHENTICATION & CLOUD SYNC FUNCTIONS ---
-    function showAuthFeedback(message, type = "error") {
-      const box = document.getElementById("authFeedbackMsg");
-      if (!box) return;
-      box.textContent = message;
-      box.className = `auth-feedback-msg ${type}`;
+    // Save state to Local Storage & Cloud helper
+    function saveStateToLocalStorage(skipSync = false) {
+      try {
+        localStorage.setItem("rollTheCredits_state", JSON.stringify(appState));
+        if (!skipSync) {
+          syncToSupabase();
+        }
+      } catch (e) {
+        console.warn("Could not save to LocalStorage.", e);
+      }
     }
 
-    function clearAuthFeedback() {
-      const box = document.getElementById("authFeedbackMsg");
-      if (!box) return;
-      box.textContent = "";
-      box.className = "auth-feedback-msg";
+    // Active Profile getter (returns null if no profiles exist yet so first-time users see profile creation)
+    function getActiveProfile() {
+      if (!appState.profiles || appState.profiles.length === 0) {
+        appState.activeProfileId = null;
+        return null;
+      }
+      const found = appState.profiles.find(p => p.id === appState.activeProfileId);
+      if (found) return found;
+      appState.activeProfileId = appState.profiles[0].id;
+      return appState.profiles[0];
+    }
+
+    // Household-scoped Library & Watched getters (respects private vs household visibility)
+    function getHouseholdLibrary() {
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) return [];
+        const householdName = activeProfile.household || "Main Household";
+        const combined = [];
+
+        appState.profiles.forEach(profile => {
+          const sameHousehold = (profile.household || "Main Household") === householdName;
+          if (!sameHousehold) return;
+
+          (profile.library || []).forEach(item => {
+            const scope = item.scope || "household";
+            if (scope === "household" || profile.id === activeProfile.id) {
+              combined.push({
+                ...item,
+                addedByProfileId: item.addedByProfileId || profile.id,
+                addedByProfileName: item.addedByProfileName || profile.name
+              });
+            }
+          });
+        });
+
+        return combined;
+      } catch (e) {
+        console.warn("Failed to collect household library:", e);
+        return [];
+      }
+    }
+
+    function getHouseholdWatched() {
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) return [];
+        const householdName = activeProfile.household || "Main Household";
+        const combined = [];
+
+        appState.profiles.forEach(profile => {
+          const sameHousehold = (profile.household || "Main Household") === householdName;
+          if (!sameHousehold) return;
+
+          (profile.watched || []).forEach(item => {
+            const scope = item.scope || "household";
+            if (scope === "household" || profile.id === activeProfile.id) {
+              combined.push({
+                ...item,
+                watchedByProfileId: item.watchedByProfileId || profile.id,
+                watchedByProfileName: item.watchedByProfileName || profile.name
+              });
+            }
+          });
+        });
+
+        return combined;
+      } catch (e) {
+        console.warn("Failed to collect household watched items:", e);
+        return [];
+      }
+    }
+
+    // --- SUPABASE CLOUD SYNC FUNCTIONS ---
+    function initSupabase() {
+      const setupNotice = document.getElementById("supabaseSetupNotice");
+      if (!window.supabase || SUPABASE_URL === "YOUR_SUPABASE_PROJECT_URL" || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
+        console.warn("Supabase credentials not configured or SDK unavailable.");
+        if (setupNotice) setupNotice.style.display = "block";
+        return;
+      }
+      if (setupNotice) setupNotice.style.display = "none";
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      checkSession();
     }
 
     function openSupabaseAuthOverlay() {
-      clearAuthFeedback();
       const overlay = document.getElementById("supabaseAuthOverlay");
       if (overlay) {
         overlay.classList.add("open");
@@ -2734,19 +2663,18 @@
       updateStorageStatusBadge();
     }
 
-    function initSupabase() {
-      const setupNotice = document.getElementById("supabaseSetupNotice");
-      if (SUPABASE_URL === "YOUR_SUPABASE_PROJECT_URL" || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
-        console.warn("Please replace SUPABASE_URL and SUPABASE_ANON_KEY with your actual credentials inside the code!");
-        if (setupNotice) setupNotice.style.display = "block";
-        updateStorageStatusBadge();
-        return;
-      }
-      if (setupNotice) setupNotice.style.display = "none";
-      if (window.supabase && typeof window.supabase.createClient === "function") {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        checkSession();
-      }
+    function showAuthFeedback(msg, isError = false) {
+      const box = document.getElementById("authFeedbackMsg");
+      if (!box) return;
+      box.className = "auth-feedback-msg " + (isError ? "error" : "success");
+      box.innerText = msg;
+    }
+
+    function clearAuthFeedback() {
+      const box = document.getElementById("authFeedbackMsg");
+      if (!box) return;
+      box.className = "auth-feedback-msg";
+      box.innerText = "";
     }
 
     function switchAuthTab(mode) {
@@ -2766,7 +2694,7 @@
       clearAuthFeedback();
 
       if (!supabaseClient) {
-        showAuthFeedback("Supabase is not configured yet. Add your SUPABASE_URL and SUPABASE_ANON_KEY in the script or click 'Continue in Local Storage Mode'.", "error");
+        showAuthFeedback("Supabase is not configured yet. Click 'Continue in Local Storage Mode' below or add your credentials.", true);
         return;
       }
 
@@ -2781,15 +2709,20 @@
         if (authMode === "signin") {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          loadCloudDataAndCloseAuth(data.user);
+          await loadCloudDataAndCloseAuth(data.user);
         } else {
           const { data, error } = await supabaseClient.auth.signUp({ email, password });
           if (error) throw error;
-          showAuthFeedback("Sign up successful! Please check your email for confirmation (if enabled) or sign in now.", "success");
-          switchAuthTab("signin");
+          if (data.session && data.user) {
+            appState = createFreshAppState();
+            await loadCloudDataAndCloseAuth(data.user);
+          } else {
+            showAuthFeedback("Sign up successful! Please check your email for confirmation (if enabled) or sign in.", false);
+            switchAuthTab("signin");
+          }
         }
       } catch (err) {
-        showAuthFeedback("Authentication Failed: " + err.message, "error");
+        showAuthFeedback("Authentication Failed: " + err.message, true);
       } finally {
         submitBtn.disabled = false;
         document.getElementById("btnAuthSubmit").innerHTML = authMode === "signin"
@@ -2802,11 +2735,11 @@
       if (!supabaseClient) return;
       try {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) {
-          loadCloudDataAndCloseAuth(session.user);
+        if (session && session.user) {
+          await loadCloudDataAndCloseAuth(session.user);
         }
-      } catch (e) {
-        console.warn("Session check error:", e);
+      } catch (err) {
+        console.warn("Session check error:", err);
       }
     }
 
@@ -2818,13 +2751,17 @@
         overlay.style.pointerEvents = "none";
       }
 
-      const dropdownAuthItem = document.getElementById("dropdownCloudAuthItem");
-      if (dropdownAuthItem) {
-        dropdownAuthItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Log Out Cloud`;
-        dropdownAuthItem.onclick = () => { handleLogout(); };
+      const dropdownCloudItem = document.getElementById("dropdownCloudAuthItem");
+      if (dropdownCloudItem) {
+        dropdownCloudItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Log Out Cloud`;
+        dropdownCloudItem.style.color = "#ff6b6b";
+        dropdownCloudItem.onclick = (e) => {
+          toggleProfileDropdown(e);
+          handleLogout();
+        };
       }
-
-      // Add Logout button in Settings view Danger Zone
+     
+      // Add Logout button in settings view
       const logoutBtnExists = document.getElementById("btnSupabaseLogout");
       if (!logoutBtnExists) {
         const resetBtn = document.querySelector("button[onclick='triggerResetHousehold()']");
@@ -2839,6 +2776,12 @@
         }
       }
 
+      const badge = document.getElementById("dbStatusBadge");
+      if (badge) {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
+      }
+
       // Fetch cloud data
       try {
         const { data, error } = await supabaseClient
@@ -2850,26 +2793,45 @@
         if (error && error.code !== "PGRST116") throw error;
 
         if (data && data.payload) {
-          appState = { ...appState, ...data.payload };
-          saveStateToLocalStorage(true); // Save locally without triggering infinite loop upserts
+          appState = { ...createFreshAppState(), ...data.payload };
+          if (!Array.isArray(appState.profiles)) {
+            appState.profiles = [];
+          }
+          if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
+            appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
+          }
+          saveStateToLocalStorage(true);
          
+          const settingsApiKeyInput = document.getElementById("settingsApiKey");
+          if (settingsApiKeyInput) {
+            settingsApiKeyInput.value = getEffectiveOmdbApiKey();
+          }
+
           const activeProfile = getActiveProfile();
           if (activeProfile) {
             applyThemeColor(activeProfile.color);
-            updateProfileUI();
-            populateGenreDropdowns();
-            renderLibrary();
-            renderWatched();
-            updateGlobalStats();
+          } else {
+            applyThemeColor("#00b0ff");
           }
-          updateStorageStatusBadge(true);
+          updateProfileUI();
+          populateGenreDropdowns();
+          renderLibrary();
+          renderWatched();
+          updateGlobalStats();
         } else {
-          // If brand new cloud account, push current localState up
-          syncToSupabase();
+          // Brand new cloud account: start completely fresh with empty profiles
+          appState = createFreshAppState();
+          saveStateToLocalStorage(true);
+          applyThemeColor("#00b0ff");
+          updateProfileUI();
+          populateGenreDropdowns();
+          renderLibrary();
+          renderWatched();
+          updateGlobalStats();
+          await syncToSupabase();
         }
       } catch (e) {
         console.warn("Failed to load cloud state:", e);
-        updateStorageStatusBadge(false);
       }
     }
 
@@ -2889,8 +2851,8 @@
 
         const badge = document.getElementById("dbStatusBadge");
         if (badge) {
-          badge.className = "badge-sample-data";
-          badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 9px;"></i> Syncing Cloud...`;
+          badge.className = "badge-sample-data live";
+          badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 8px;"></i> Syncing Cloud...`;
         }
 
         const { error } = await supabaseClient
@@ -2904,7 +2866,10 @@
 
         if (error) throw error;
 
-        updateStorageStatusBadge(true);
+        if (badge) {
+          badge.className = "badge-sample-data live";
+          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
+        }
       } catch (e) {
         console.warn("Cloud sync failed:", e);
         const badge = document.getElementById("dbStatusBadge");
@@ -2915,39 +2880,8 @@
       }
     }
 
-    // Save state to Local Storage & trigger Supabase sync if connected
-    function saveStateToLocalStorage(skipSync = false) {
-      try {
-        localStorage.setItem("rollTheCredits_state", JSON.stringify(appState));
-        if (!skipSync) {
-          syncToSupabase();
-        }
-      } catch (e) {
-        console.warn("Could not save to LocalStorage.", e);
-      }
-    }
-
-    // Active Profile getter
-    function getActiveProfile() {
-      if (!appState.profiles || appState.profiles.length === 0) {
-        appState.profiles = [
-          {
-            id: 1,
-            name: "Kieran Patis",
-            household: "Main Household",
-            color: "#00b0ff",
-            library: [],
-            watched: []
-          }
-        ];
-        appState.activeProfileId = 1;
-      }
-      return appState.profiles.find(p => p.id === appState.activeProfileId) || appState.profiles[0];
-    }
-
     // Initialize UI on Load
     window.addEventListener("DOMContentLoaded", () => {
-      // Check URL Invite Link first
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const inviteParam = urlParams.get("invite") || urlParams.get("join");
@@ -2955,6 +2889,7 @@
           const hhName = importHouseholdFromCode(inviteParam);
           if (hhName) {
             window.history.replaceState({}, document.title, window.location.pathname);
+            alert(`Invitation accepted! Welcome to household "${hhName}". All profiles and watchlists have been imported.`);
           }
         }
       } catch (e) {
@@ -2964,12 +2899,15 @@
       const activeProfile = getActiveProfile();
       if (activeProfile) {
         applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        updateGlobalStats();
+      } else {
+        applyThemeColor("#00b0ff");
       }
+      updateProfileUI();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+
       updateStorageStatusBadge();
       updatePrefillInstructions();
 
@@ -2984,7 +2922,7 @@
       }
       const settingsApiKeyInput = document.getElementById("settingsApiKey");
       if (settingsApiKeyInput) {
-        settingsApiKeyInput.value = appState.omdbApiKey || "";
+        settingsApiKeyInput.value = getEffectiveOmdbApiKey();
       }
       
       updateAgeRatingOptions();
@@ -3085,7 +3023,8 @@
       appState.settingsLanguage = document.getElementById("settingsLanguage").value;
       appState.settingsCountry = document.getElementById("settingsCountry").value;
       appState.settingsRollSpeed = document.getElementById("settingsRollSpeed").value;
-      appState.omdbApiKey = document.getElementById("settingsApiKey").value.trim();
+      const enteredKey = document.getElementById("settingsApiKey").value.trim();
+      appState.omdbApiKey = enteredKey || DEFAULT_OMDB_API_KEY;
       
       saveStateToLocalStorage();
       updateAgeRatingOptions();
@@ -3123,49 +3062,43 @@
       }
     }
 
-    function showToastBanner(message) {
-      const existing = document.getElementById("appToastBanner");
-      if (existing) existing.remove();
-      const banner = document.createElement("div");
-      banner.id = "appToastBanner";
-      banner.style.cssText = "position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); background: var(--bg-surface); border: 1px solid var(--accent); color: var(--text-main); padding: 10px 18px; border-radius: var(--radius-md); box-shadow: var(--shadow); z-index: 9998; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px;";
-      banner.innerHTML = `<i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> <span>${message}</span>`;
-      document.body.appendChild(banner);
-      setTimeout(() => { if (banner.parentNode) banner.remove(); }, 4000);
-    }
-
     function exportWatchlistData() {
       try {
         const backupStr = JSON.stringify(appState, null, 2);
-        const tempArea = document.createElement("textarea");
-        tempArea.value = backupStr;
-        document.body.appendChild(tempArea);
-        tempArea.select();
-        document.execCommand("copy");
-        document.body.removeChild(tempArea);
-        showToastBanner("Watchlist Backup copied to clipboard successfully!");
+        navigator.clipboard.writeText(backupStr).then(() => {
+          alert("Watchlist Backup copied to clipboard successfully! Paste it in a safe document to back up your profiles.");
+        }).catch(err => {
+          console.warn("Clipboard copy failed. Displaying backup directly:", err);
+          alert(backupStr);
+        });
       } catch (e) {
-        showToastBanner("Failed to export data: " + e.message);
+        alert("Failed to export data: " + e.message);
       }
     }
 
     function triggerResetHousehold() {
-      localStorage.removeItem("rollTheCredits_state");
-      appState = {
-        profiles: [],
-        activeProfileId: null,
-        omdbApiKey: "",
-        suggestedCurated: [],
-        suggestedNewReleases: [],
-        settingsLanguage: "en",
-        settingsCountry: "uk",
-        settingsRollSpeed: "cinematic"
-      };
-      saveStateToLocalStorage();
-      showToastBanner("Database wiped. Create your first profile!");
-      applyThemeColor("#00b0ff");
-      updateProfileUI();
-      switchView("profile");
+      const conf = confirm("Are you absolutely sure you want to reset the household database? This will permanently wipe all profiles, watchlists, ratings, and system configurations.");
+      if (conf) {
+        localStorage.removeItem("rollTheCredits_state");
+        appState = createFreshAppState();
+        saveStateToLocalStorage();
+        
+        const settingsApiKeyInput = document.getElementById("settingsApiKey");
+        if (settingsApiKeyInput) {
+          settingsApiKeyInput.value = DEFAULT_OMDB_API_KEY;
+        }
+        updatePrefillInstructions();
+
+        alert("Database wiped successfully. Let's create your first profile!");
+        
+        applyThemeColor("#00b0ff");
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        updateGlobalStats();
+        switchView("profile");
+      }
     }
 
     document.addEventListener("click", function(e) {
@@ -3220,15 +3153,9 @@
     }
 
     async function fetchSingleFavoriteMetadata(title, type) {
-      const mockMatch = IMDB_MOCK_DATABASE[title];
-      if (mockMatch && !appState.omdbApiKey) {
-        return mockMatch;
-      }
-
       const apiHost = "www.omdb" + "api.com";
       const protocol = "https:" + "//";
-      const defaultKey = "7f1e5d2b";
-      const apiKey = appState.omdbApiKey || defaultKey;
+      const apiKey = getEffectiveOmdbApiKey();
 
       try {
         const url = `${protocol}${apiHost}/?t=${encodeURIComponent(title)}&type=${type}&apikey=${apiKey}`;
@@ -3259,8 +3186,6 @@
         console.warn("Failed to fetch favorite metadata for: " + title, e);
       }
 
-      if (mockMatch) return mockMatch;
-
       return {
         title: title,
         type: type === "movie" ? "Movie" : "TV Show",
@@ -3270,7 +3195,7 @@
         genres: "Drama",
         desc: "Favorite title added by profile owner.",
         poster: "",
-        imdb: `https://www.imdb.com/find?q=${encodeURIComponent(title)}`
+        imdb: "about:invalid#zPythonSafez"
       };
     }
 
@@ -3326,58 +3251,33 @@
         return;
       }
 
-      if (appState.omdbApiKey) {
-        const apiHost = "www.omdb" + "api.com";
-        const protocol = "https:" + "//";
-        try {
-          const url = `${protocol}${apiHost}/?s=${encodeURIComponent(query)}&type=${type}&apikey=${appState.omdbApiKey}`;
-          const res = await fetch(url);
-          const data = await res.json();
+      const apiKey = getEffectiveOmdbApiKey();
+      const apiHost = "www.omdb" + "api.com";
+      const protocol = "https:" + "//";
+      try {
+        const url = `${protocol}${apiHost}/?s=${encodeURIComponent(query)}&type=${type}&apikey=${apiKey}`;
+        const res = await fetch(url);
+        const data = await res.json();
 
-          if (data && data.Response === "True" && data.Search) {
-            dropdown.innerHTML = data.Search.map(item => `
-              <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.Title.replace(/'/g, "\\'")}')">
-                <i class="fa-solid fa-film" style="color: var(--accent); font-size: 11px;"></i>
-                <div>
-                  <span class="imdb-search-title" style="font-size: 12px; font-weight: bold;">${item.Title}</span>
-                  <div style="font-size: 10px; color: var(--text-muted);">${item.Year}</div>
-                </div>
-              </div>
-            `).join("");
-            dropdown.style.display = "block";
-          } else {
-            dropdown.innerHTML = `<div style="padding: 10px; font-size: 12px; color: var(--text-muted);">No suggestions found</div>`;
-            dropdown.style.display = "block";
-          }
-        } catch (e) {
-          console.warn("Live OMDb lookup for favorites search failed: ", e);
-        }
-        return;
-      }
-
-      const matches = Object.keys(IMDB_MOCK_DATABASE).filter(key => {
-        const item = IMDB_MOCK_DATABASE[key];
-        const matchType = type === 'movie' ? 'Movie' : 'TV Show';
-        return item.title.toLowerCase().includes(cleanedQuery) && item.type === matchType;
-      });
-
-      if (matches.length > 0) {
-        dropdown.innerHTML = matches.map(key => {
-          const item = IMDB_MOCK_DATABASE[key];
-          return `
-            <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.title.replace(/'/g, "\\'")}')">
+        if (data && data.Response === "True" && data.Search) {
+          dropdown.innerHTML = data.Search.map(item => `
+            <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.Title.replace(/'/g, "\'")}')">
               <i class="fa-solid fa-film" style="color: var(--accent); font-size: 11px;"></i>
               <div>
-                <span class="imdb-search-title" style="font-size: 12px; font-weight: bold;">${item.title}</span>
-                <div style="font-size: 10px; color: var(--text-muted);">${item.year}</div>
+                <span class="imdb-search-title" style="font-size: 12px; font-weight: bold;">${item.Title}</span>
+                <div style="font-size: 10px; color: var(--text-muted);">${item.Year}</div>
               </div>
             </div>
-          `;
-        }).join("");
+          `).join("");
+          dropdown.style.display = "block";
+        } else {
+          dropdown.innerHTML = `<div style="padding: 10px; font-size: 12px; color: var(--text-muted);">No suggestions found</div>`;
+          dropdown.style.display = "block";
+        }
+      } catch (e) {
+        console.warn("Live OMDb lookup for favorites search failed: ", e);
+        dropdown.innerHTML = `<div style="padding: 10px; font-size: 12px; color: #ff4d4d;">Network error fetching titles</div>`;
         dropdown.style.display = "block";
-      } else {
-        dropdown.style.display = "none";
-        dropdown.innerHTML = "";
       }
     }
 
@@ -3419,8 +3319,10 @@
             appState.activeProfileId = payload.profiles[0].id;
           }
           
-          if (!appState.omdbApiKey && payload.omdbApiKey) {
-            appState.omdbApiKey = payload.omdbApiKey;
+          if (payload.omdbApiKey && payload.omdbApiKey.trim()) {
+            appState.omdbApiKey = payload.omdbApiKey.trim();
+          } else if (!appState.omdbApiKey) {
+            appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
           }
           
           saveStateToLocalStorage();
@@ -3444,7 +3346,7 @@
         const invitePayload = {
           household: householdName,
           profiles: householdProfiles,
-          omdbApiKey: appState.omdbApiKey || ""
+          omdbApiKey: getEffectiveOmdbApiKey()
         };
         
         const jsonStr = JSON.stringify(invitePayload);
@@ -3461,7 +3363,7 @@
       const container = document.getElementById("inviteLinkContainer");
       const input = document.getElementById("settingsInviteUrl");
       if (!code || !container || !input) {
-        showToastBanner("Please create at least one profile first!");
+        alert("Please create at least one profile first!");
         return;
       }
 
@@ -3475,27 +3377,33 @@
     function copyInviteLinkToClipboard() {
       const input = document.getElementById("settingsInviteUrl");
       if (!input) return;
-      input.select();
-      document.execCommand("copy");
-      showToastBanner("Household Invitation Link copied to clipboard!");
+      
+      navigator.clipboard.writeText(input.value).then(() => {
+        alert("Household Invitation Link copied to clipboard successfully! Share this link with others or open it on another device to sync!");
+      }).catch(err => {
+        console.warn("Clipboard copy failed", err);
+        input.select();
+        alert("Copying failed automatically. Please manually copy the selected URL inside the text box!");
+      });
     }
 
     function triggerJoinHousehold() {
       const text = document.getElementById("settingsJoinInput").value.trim();
       if (!text) {
-        showToastBanner("Please paste an invitation code or URL inside the text area first!");
+        alert("Please paste an invitation code or URL inside the text area first!");
         return;
       }
 
       const hhName = importHouseholdFromCode(text);
       if (hhName) {
-        showToastBanner(`Joined household "${hhName}" successfully!`);
+        alert(`Success! Joined household "${hhName}". All watchlists, ratings, and members are synchronized successfully!`);
         document.getElementById("settingsJoinInput").value = "";
 
         appState.suggestedCurated = [];
         appState.suggestedNewReleases = [];
 
-        applyThemeColor(getActiveProfile().color);
+        const activeProfile = getActiveProfile();
+        if (activeProfile) applyThemeColor(activeProfile.color);
         updateProfileUI();
         populateGenreDropdowns();
         renderLibrary();
@@ -3503,18 +3411,17 @@
         updateGlobalStats();
         switchView("randomizer");
       } else {
-        showToastBanner("Failed to join household. Invalid or corrupted code.");
+        alert("Failed to join household. The pasted code or URL appears invalid or corrupted.");
       }
     }
 
-    function updateStorageStatusBadge(cloudSynced = isCloudConnected) {
+    function updateStorageStatusBadge() {
       const badge = document.getElementById("dbStatusBadge");
       if (!badge) return;
-      if (cloudSynced) {
-        badge.className = "badge-sample-data live";
+      badge.className = "badge-sample-data live";
+      if (isCloudConnected) {
         badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
       } else {
-        badge.className = "badge-sample-data live";
         badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
       }
     }
@@ -3597,12 +3504,14 @@
             <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 16px; color: var(--accent); text-align: center;">
               <i class="fa-solid fa-heart"></i> Profile Favourites
             </h3>
+            
             <div style="margin-bottom: 24px;">
               <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
                 <i class="fa-solid fa-film" style="color: var(--accent);"></i> My Top 3 Movies
               </h4>
               <div id="favMoviesCardsGrid" class="cards-grid size-compact" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
             </div>
+
             <div>
               <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
                 <i class="fa-solid fa-tv" style="color: var(--accent);"></i> My Top 3 TV Shows
@@ -3692,7 +3601,7 @@
       saveStateToLocalStorage();
       
       const activeProfile = getActiveProfile();
-      applyThemeColor(activeProfile.color);
+      if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -3746,7 +3655,7 @@
         moviesContainer.innerHTML = moviesList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-film" style="color: ${p.color}; margin-right: 8px;"></i> ${title}</span>
-            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'movie')">
+            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\'")}', 'movie')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -3761,7 +3670,7 @@
         showsContainer.innerHTML = showsList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-tv" style="color: ${p.color}; margin-right: 8px;"></i> ${title}</span>
-            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'series')">
+            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\'")}', 'series')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -3904,7 +3813,7 @@
       saveStateToLocalStorage();
       
       const activeProfile = getActiveProfile();
-      applyThemeColor(activeProfile.color);
+      if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -3921,7 +3830,7 @@
 
       const pId = parseInt(idVal);
       if (appState.profiles.length <= 1) {
-        showToastBanner("You must keep at least one profile!");
+        alert("You must keep at least one profile!");
         return;
       }
 
@@ -3931,7 +3840,7 @@
         const sameHouseholdCount = appState.profiles.filter(item => (item.household || "Main Household") === householdName).length;
         
         if (sameHouseholdCount <= 1) {
-          showToastBanner("You must keep at least one profile in this household!");
+          alert("You must keep at least one profile in this household!");
           return;
         }
       }
@@ -3945,7 +3854,7 @@
       saveStateToLocalStorage();
       
       const activeProfile = getActiveProfile();
-      applyThemeColor(activeProfile.color);
+      if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -3969,7 +3878,8 @@
     }
 
     function populateGenreDropdowns() {
-      const combined = [...getActiveProfile().library, ...getActiveProfile().watched];
+      const activeProfile = getActiveProfile();
+      const combined = activeProfile ? [...(activeProfile.library || []), ...(activeProfile.watched || [])] : [];
       const uniqueGenres = extractUniqueGenres(combined);
 
       const libDropdown = document.getElementById("libraryFilterGenre");
@@ -4114,7 +4024,7 @@
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${item.addedByProfileName || 'Kieran Patis'}
+                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${item.addedByProfileName || 'Profile Owner'}
                 </div>
               </div>
               <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
@@ -4143,7 +4053,7 @@
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${item.addedByProfileName || 'Kieran Patis'}
+                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${item.addedByProfileName || 'Profile Owner'}
                 </div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px;">
                   ${(item.scope || 'household') === 'private' ? 
@@ -4219,7 +4129,7 @@
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-film empty-state-icon"></i>
             <h4 class="empty-state-title">No watched titles listed</h4>
-            <p class="empty-state-text">Move finished titles from your Library to this Watched vault & rate them!</p>
+            <p class="empty-state-text">Move finished titles from your Library to this Watched vault &amp; rate them!</p>
           </div>
         `;
         return;
@@ -4343,45 +4253,10 @@
       }
     }
 
-    function prefillFromIMDB(presetTitle) {
-      const data = IMDB_MOCK_DATABASE[presetTitle];
-      if (data) {
-        document.getElementById("mediaInputTitle").value = data.title;
-        document.getElementById("mediaInputType").value = data.type;
-        toggleTypeFormLabels();
-        document.getElementById("mediaInputYear").value = data.year;
-        document.getElementById("mediaInputLength").value = data.length;
-        document.getElementById("mediaInputAge").value = data.age;
-        document.getElementById("mediaInputGenres").value = data.genres;
-        document.getElementById("mediaInputImdb").value = data.imdb;
-        document.getElementById("mediaInputDesc").value = data.desc;
-        document.getElementById("mediaInputPoster").value = data.poster || "";
-
-        const checkboxes = document.querySelectorAll('input[name="platformOption"]');
-        checkboxes.forEach(cb => {
-          cb.checked = false;
-        });
-
-        if (data.platforms && Array.isArray(data.platforms)) {
-          data.platforms.forEach(plat => {
-            checkboxes.forEach(cb => {
-              if (cb.value.toLowerCase() === plat.toLowerCase()) {
-                cb.checked = true;
-              }
-            });
-          });
-        }
-      }
-    }
-
     function updatePrefillInstructions() {
       const instructions = document.getElementById("prefillInstructions");
       if (instructions) {
-        if (appState.omdbApiKey) {
-          instructions.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Enter search query to find metadata across millions of IMDb listings:`;
-        } else {
-          instructions.innerHTML = `Type a title to search our simulated database (e.g. Wednesday, Interstellar, Breaking Bad):`;
-        }
+        instructions.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Enter search query to find metadata across millions of IMDb listings:`;
       }
     }
 
@@ -4396,78 +4271,46 @@
         return;
       }
 
-      if (appState.omdbApiKey) {
-        try {
-          const protocol = "https:" + "//";
-          const apiHost = "www.omdb" + "api.com";
-          const url = protocol + apiHost + "/?s=" + encodeURIComponent(query) + "&apikey=" + appState.omdbApiKey;
-          const res = await fetch(url);
-          const data = await res.json();
-          
-          if (data.Response === "True" && data.Search) {
-            dropdown.innerHTML = data.Search.map(item => {
-              const typeLabel = item.Type.charAt(0).toUpperCase() + item.Type.slice(1);
-              return `
-                <div class="imdb-search-item" onclick="selectLiveOmdbPrefill('${item.imdbID}')">
-                  <i class="fa-solid fa-cloud-arrow-down" style="color: var(--accent); font-size: 13px;"></i>
-                  <div>
-                    <span class="imdb-search-title">${item.Title}</span>
-                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${typeLabel} &bull; Live OMDb</div>
-                  </div>
-                  <span class="imdb-search-meta">${item.Year}</span>
+      const apiKey = getEffectiveOmdbApiKey();
+      try {
+        const protocol = "https:" + "//";
+        const apiHost = "www.omdb" + "api.com";
+        const url = protocol + apiHost + "/?s=" + encodeURIComponent(query) + "&apikey=" + apiKey;
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if (data.Response === "True" && data.Search) {
+          dropdown.innerHTML = data.Search.map(item => {
+            const typeLabel = item.Type.charAt(0).toUpperCase() + item.Type.slice(1);
+            return `
+              <div class="imdb-search-item" onclick="selectLiveOmdbPrefill('${item.imdbID}')">
+                <i class="fa-solid fa-cloud-arrow-down" style="color: var(--accent); font-size: 13px;"></i>
+                <div>
+                  <span class="imdb-search-title">${item.Title}</span>
+                  <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${typeLabel} &bull; Live OMDb</div>
                 </div>
-              `;
-            }).join("");
-            dropdown.style.display = "block";
-          } else {
-            dropdown.innerHTML = `
-              <div style="padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center;">
-                <i class="fa-solid fa-face-frown"></i> ${data.Error || "No results found."}
+                <span class="imdb-search-meta">${item.Year}</span>
               </div>
             `;
-            dropdown.style.display = "block";
-          }
-        } catch (e) {
-          console.error("Live OMDb search failed", e);
+          }).join("");
+          dropdown.style.display = "block";
+        } else {
           dropdown.innerHTML = `
-            <div style="padding: 12px; font-size: 13px; color: #ff4d4d; text-align: center;">
-              <i class="fa-solid fa-circle-exclamation"></i> Network error. Check your Key.
+            <div style="padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center;">
+              <i class="fa-solid fa-face-frown"></i> ${data.Error || "No results found."}
             </div>
           `;
           dropdown.style.display = "block";
         }
-        return;
-      }
-
-      const matches = Object.keys(IMDB_MOCK_DATABASE).filter(key => 
-        key.toLowerCase().includes(cleanedQuery) || 
-        IMDB_MOCK_DATABASE[key].genres.toLowerCase().includes(cleanedQuery)
-      );
-
-      if (matches.length === 0) {
+      } catch (e) {
+        console.error("Live OMDb search failed", e);
         dropdown.innerHTML = `
-          <div style="padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center;">
-            <i class="fa-solid fa-face-frown"></i> No matching simulated titles.
+          <div style="padding: 12px; font-size: 13px; color: #ff4d4d; text-align: center;">
+            <i class="fa-solid fa-circle-exclamation"></i> Network error. Check your OMDb API Key in Settings.
           </div>
         `;
         dropdown.style.display = "block";
-        return;
       }
-
-      dropdown.innerHTML = matches.map(key => {
-        const item = IMDB_MOCK_DATABASE[key];
-        return `
-          <div class="imdb-search-item" onclick="selectImdbPrefill('${key.replace(/'/g, "\\'")}')">
-            <i class="fa-solid fa-film" style="color: var(--brand); font-size: 13px;"></i>
-            <div>
-              <span class="imdb-search-title">${item.title}</span>
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${item.type} &bull; ${item.genres}</div>
-            </div>
-            <span class="imdb-search-meta">${item.year}</span>
-          </div>
-        `;
-      }).join("");
-      dropdown.style.display = "block";
     }
 
     async function selectLiveOmdbPrefill(imdbID) {
@@ -4481,10 +4324,11 @@
         searchInput.value = "";
       }
 
+      const apiKey = getEffectiveOmdbApiKey();
       try {
         const protocol = "https:" + "//";
         const apiHost = "www.omdb" + "api.com";
-        const url = protocol + apiHost + "/?i=" + imdbID + "&plot=short&apikey=" + appState.omdbApiKey;
+        const url = protocol + apiHost + "/?i=" + imdbID + "&plot=short&apikey=" + apiKey;
         const res = await fetch(url);
         const data = await res.json();
         
@@ -4537,21 +4381,13 @@
       }
     }
 
-    function selectImdbPrefill(key) {
-      prefillFromIMDB(key);
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      if (dropdown) {
-        dropdown.style.display = "none";
-        dropdown.innerHTML = "";
-      }
-      const searchInput = document.getElementById("imdbSearchInput");
-      if (searchInput) {
-        searchInput.value = "";
-      }
-    }
-
     function submitAddMediaForm(e) {
       e.preventDefault();
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        alert("Please create a profile first!");
+        return;
+      }
       
       const rawGenres = document.getElementById("mediaInputGenres").value;
       const parsedGenres = rawGenres.split(",").map(g => g.trim()).filter(g => g.length > 0);
@@ -4598,12 +4434,12 @@
           desc: document.getElementById("mediaInputDesc").value,
           poster: document.getElementById("mediaInputPoster").value,
           platforms: selectedPlatforms,
-          addedByProfileId: getActiveProfile().id,
-          addedByProfileName: getActiveProfile().name,
+          addedByProfileId: activeProfile.id,
+          addedByProfileName: activeProfile.name,
           scope: document.getElementById("mediaInputScope").value,
           collection: document.getElementById("mediaInputCollection").value.trim() || ""
         };
-        getActiveProfile().library.push(newMedia);
+        activeProfile.library.push(newMedia);
       }
 
       saveStateToLocalStorage();
@@ -4662,6 +4498,9 @@
     }
 
     function executeMarkAsWatched(ratingVal, customScope) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
       let item = null;
       appState.profiles.forEach(p => {
         if (p.library) {
@@ -4678,7 +4517,7 @@
       if (item) {
         item.rating = ratingVal;
         item.scope = customScope || document.getElementById("rateInputScope").value;
-        getActiveProfile().watched.push(item);
+        activeProfile.watched.push(item);
         
         saveStateToLocalStorage();
         document.getElementById("rateMediaModal").classList.remove("open");
@@ -4772,7 +4611,9 @@
     }
 
     function deleteFromWatched(id) {
-      getActiveProfile().watched = getActiveProfile().watched.filter(i => i.id !== id);
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+      activeProfile.watched = activeProfile.watched.filter(i => i.id !== id);
       saveStateToLocalStorage();
       populateGenreDropdowns();
       renderWatched();
@@ -4793,7 +4634,7 @@
         
         const addedBySpan = document.getElementById("infoAddedBy");
         if (addedBySpan) {
-          addedBySpan.innerText = item.addedByProfileName || "Kieran Patis";
+          addedBySpan.innerText = item.addedByProfileName || "Profile Owner";
         }
 
         document.getElementById("infoDesc").innerHTML = `
@@ -4844,7 +4685,7 @@
       
       const addedBySpan = document.getElementById("infoAddedBy");
       if (addedBySpan) {
-        addedBySpan.innerText = item.addedByProfileName || "Kieran Patis";
+        addedBySpan.innerText = item.addedByProfileName || "Profile Owner";
       }
 
       document.getElementById("infoDesc").innerText = item.desc;
@@ -4930,62 +4771,64 @@
         }
 
         const activeProfile = getActiveProfile();
-        const household = activeProfile.household || "Main Household";
-        const sameHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === household);
-        
-        let ratingsHTML = "";
-        let totalRating = 0;
-        let count = 0;
+        if (activeProfile) {
+          const household = activeProfile.household || "Main Household";
+          const sameHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === household);
+          
+          let ratingsHTML = "";
+          let totalRating = 0;
+          let count = 0;
 
-        sameHouseholdProfiles.forEach(p => {
-          const watchedItem = p.watched.find(w => w.title.toLowerCase() === item.title.toLowerCase());
-          if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
-            const scope = watchedItem.scope || "household";
-            if (scope === "household" || p.id === activeProfile.id) {
-              totalRating += watchedItem.rating;
-              count++;
-              
-              let starsStr = "";
-              for (let s = 1; s <= 5; s++) {
-                starsStr += (s <= watchedItem.rating) ? `<i class="fa-solid fa-star" style="color: #ffd700; font-size: 11px;"></i>` : `<i class="fa-regular fa-star" style="color: var(--text-muted); font-size: 11px;"></i>`;
+          sameHouseholdProfiles.forEach(p => {
+            const watchedItem = (p.watched || []).find(w => w.title.toLowerCase() === item.title.toLowerCase());
+            if (watchedItem && watchedItem.rating !== null && watchedItem.rating !== undefined) {
+              const scope = watchedItem.scope || "household";
+              if (scope === "household" || p.id === activeProfile.id) {
+                totalRating += watchedItem.rating;
+                count++;
+                
+                let starsStr = "";
+                for (let s = 1; s <= 5; s++) {
+                  starsStr += (s <= watchedItem.rating) ? `<i class="fa-solid fa-star" style="color: #ffd700; font-size: 11px;"></i>` : `<i class="fa-regular fa-star" style="color: var(--text-muted); font-size: 11px;"></i>`;
+                }
+                
+                ratingsHTML += `
+                  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
+                    <span style="display: flex; align-items: center; gap: 6px; color: var(--text-main);">
+                      <span class="profile-avatar-circle" style="width: 14px; height: 14px; font-size: 8px; background-color: ${p.color}; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-image: none;">${p.name.charAt(0).toUpperCase()}</span>
+                      <strong>${p.name}</strong> ${p.id === activeProfile.id ? '<span style="font-size: 10px; color: var(--accent); opacity: 0.8;">(You)</span>' : ''}
+                    </span>
+                    <span style="display: flex; align-items: center; gap: 4px;">
+                      ${starsStr} <span style="font-weight: 700; margin-left: 2px;">${watchedItem.rating}/5</span>
+                    </span>
+                  </div>
+                `;
               }
-              
-              ratingsHTML += `
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-                  <span style="display: flex; align-items: center; gap: 6px; color: var(--text-main);">
-                    <span class="profile-avatar-circle" style="width: 14px; height: 14px; font-size: 8px; background-color: ${p.color}; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-image: none;">${p.name.charAt(0).toUpperCase()}</span>
-                    <strong>${p.name}</strong> ${p.id === activeProfile.id ? '<span style="font-size: 10px; color: var(--accent); opacity: 0.8;">(You)</span>' : ''}
-                  </span>
-                  <span style="display: flex; align-items: center; gap: 4px;">
-                    ${starsStr} <span style="font-weight: 700; margin-left: 2px;">${watchedItem.rating}/5</span>
-                  </span>
-                </div>
+            }
+          });
+
+          const listDiv = document.getElementById("infoHouseholdRatingsList");
+          const houseValueDiv = document.getElementById("infoHouseholdRatingValue");
+
+          if (listDiv && houseValueDiv) {
+            if (count > 0) {
+              listDiv.style.display = "flex";
+              listDiv.innerHTML = ratingsHTML;
+
+              const avgScore = (totalRating / count).toFixed(1);
+              const roundedAvg = Math.round(parseFloat(avgScore));
+              let avgStars = "";
+              for (let s = 1; s <= 5; s++) {
+                avgStars += (s <= roundedAvg) ? `<i class="fa-solid fa-star"></i>` : `<i class="fa-regular fa-star"></i>`;
+              }
+              houseValueDiv.innerHTML = `
+                ${avgStars} <span style="color: var(--text-main); font-size: 13px; font-weight: 600; margin-left: 6px;">Average: ${avgScore} / 5</span> 
+                <span style="color: var(--text-muted); font-size: 12px; font-weight: 500;">(${count} rated)</span>
               `;
+            } else {
+              listDiv.style.display = "none";
+              houseValueDiv.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 13px; font-weight: 500;">No ratings in this household yet</span>`;
             }
-          }
-        });
-
-        const listDiv = document.getElementById("infoHouseholdRatingsList");
-        const houseValueDiv = document.getElementById("infoHouseholdRatingValue");
-
-        if (listDiv && houseValueDiv) {
-          if (count > 0) {
-            listDiv.style.display = "flex";
-            listDiv.innerHTML = ratingsHTML;
-
-            const avgScore = (totalRating / count).toFixed(1);
-            const roundedAvg = Math.round(parseFloat(avgScore));
-            let avgStars = "";
-            for (let s = 1; s <= 5; s++) {
-              avgStars += (s <= roundedAvg) ? `<i class="fa-solid fa-star"></i>` : `<i class="fa-regular fa-star"></i>`;
-            }
-            houseValueDiv.innerHTML = `
-              ${avgStars} <span style="color: var(--text-main); font-size: 13px; font-weight: 600; margin-left: 6px;">Average: ${avgScore} / 5</span> 
-              <span style="color: var(--text-muted); font-size: 12px; font-weight: 500;">(${count} rated)</span>
-            `;
-          } else {
-            listDiv.style.display = "none";
-            houseValueDiv.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 13px; font-weight: 500;">No ratings in this household yet</span>`;
           }
         }
       }
@@ -5113,13 +4956,18 @@
 
       if (rollSpeedSetting === "instant") {
         spinningText.style.display = "none";
+        if (filteredList.length === 0) {
+          document.getElementById("roulettePlaceholder").style.display = "block";
+          document.getElementById("roulettePlaceholder").innerText = "Nothing in your library yet! Add titles first.";
+          return;
+        }
         showFinalSelection(filteredList);
       } else {
         if (filteredList.length === 0) {
           setTimeout(() => {
             spinningText.style.display = "none";
             document.getElementById("roulettePlaceholder").style.display = "block";
-            document.getElementById("roulettePlaceholder").innerText = "Nothing matches your criteria! Grab a book or maybe talk to your family.";
+            document.getElementById("roulettePlaceholder").innerText = "Nothing matches your criteria! Add titles to your Library first.";
           }, 1200);
           return;
         }
@@ -5191,13 +5039,14 @@
     }
 
     function updateGlobalStats() {
-      const libCount = getActiveProfile() ? getHouseholdLibrary().length : 0;
-      const watchCount = getActiveProfile() ? getActiveProfile().watched.length : 0;
+      const activeProfile = getActiveProfile();
+      const libCount = activeProfile ? getHouseholdLibrary().length : 0;
+      const watchCount = activeProfile ? (activeProfile.watched || []).length : 0;
       document.getElementById("statsLibraryCount").innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${libCount} Library Titles`;
       document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${watchCount} Watched`;
     }
 
-    // 3.2 SUGGESTED VIEW LOGIC
+    // 3.2 SUGGESTED VIEW LOGIC (Live OMDb API Powered Recommendation Engine)
     function getGenreScoresForWatched(watched) {
       const genreScores = {};
       watched.forEach(item => {
@@ -5234,48 +5083,8 @@
       return excluded;
     }
 
-    function buildOfflineCandidate(key, genreScores) {
-      const dbItem = IMDB_MOCK_DATABASE[key] || {
-        title: key,
-        type: "Movie",
-        year: "2024",
-        length: "120 mins",
-        age: "12A",
-        genres: "Adventure, Action, Sci-Fi",
-        imdb: `https://www.imdb.com/find?q=${encodeURIComponent(key)}`,
-        desc: "Popular choice.",
-        poster: ""
-      };
-
-      let score = 0;
-      let matchReason = "Popular Choice";
-      let matchesCount = 0;
-
-      const dbGenres = dbItem.genres.split(",").map(g => g.trim());
-      dbGenres.forEach(g => {
-        if (genreScores[g]) {
-          score += genreScores[g];
-          matchesCount++;
-          if (matchesCount === 1) {
-            matchReason = `Because you love ${g}`;
-          }
-        }
-      });
-
-      if (score === 0 && dbGenres.length > 0) {
-        score = 1;
-      }
-
-      return {
-        ...dbItem,
-        score: score,
-        matchReason: matchReason,
-        matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
-      };
-    }
-
     function renderSingleSuggestedCardHTML(item, isNewReleaseShelf) {
-      const escapedTitle = item.title.replace(/'/g, "\\'");
+      const escapedTitle = item.title.replace(/'/g, "\'");
       const overlayHTML = isNewReleaseShelf
         ? `<div class="media-rating-overlay" style="background-color: var(--brand); color: #fff; font-weight: bold;"><i class="fa-solid fa-bolt"></i> NEW</div>`
         : `<div class="media-rating-overlay" style="color: var(--accent); font-weight: bold;"><i class="fa-solid fa-fire"></i> ${item.matchPercent || 75}% Match</div>`;
@@ -5334,9 +5143,9 @@
       if (appState.suggestedCurated.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
-            <i class="fa-solid fa-face-laugh-beam empty-state-icon" style="color: var(--accent);"></i>
-            <h4 class="empty-state-title">You are fully caught up!</h4>
-            <p class="empty-state-text">You have saved or watched everything in our current database. Add more custom titles to keep discovering!</p>
+            <i class="fa-solid fa-wand-magic-sparkles empty-state-icon" style="color: var(--accent);"></i>
+            <h4 class="empty-state-title">No curated recommendations loaded</h4>
+            <p class="empty-state-text">Click 'Refresh Recommendations' above to fetch live titles from OMDb.</p>
           </div>
         `;
       } else {
@@ -5347,7 +5156,7 @@
 
       newReleasesContainer.className = `cards-grid size-${cardSize}`;
       if (appState.suggestedNewReleases.length === 0) {
-        newReleasesContainer.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">No new releases remaining</div>`;
+        newReleasesContainer.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 13px; font-style: italic; padding: 20px 0;">Click 'Refresh Recommendations' to load trending releases</div>`;
       } else {
         newReleasesContainer.innerHTML = appState.suggestedNewReleases
           .map(item => renderSingleSuggestedCardHTML(item, true))
@@ -5361,187 +5170,50 @@
       const excludedSet = getExcludedTitlesSet(true);
 
       const currentDate = new Date();
-      const currentYear = currentDate.getFullYear() || 2026;
-      const minReleaseYear = currentYear - 1;
+      const currentYear = currentDate.getFullYear() || 2024;
+      const apiKey = getEffectiveOmdbApiKey();
+      const apiHost = "www.omdb" + "api.com";
+      const protocol = "https:" + "//";
 
-      if (appState.omdbApiKey) {
-        const apiHost = "www.omdb" + "api.com";
-        const protocol = "https:" + "//";
+      try {
+        const randomWord = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
+        const searchUrl = isNewReleaseShelf
+          ? `${protocol}${apiHost}/?s=${randomWord}&y=${currentYear}&apikey=${apiKey}`
+          : `${protocol}${apiHost}/?s=${randomWord}&apikey=${apiKey}`;
 
-        try {
-          const randomWord = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
-          const searchUrl = isNewReleaseShelf
-            ? `${protocol}${apiHost}/?s=${randomWord}&y=${currentYear}&apikey=${appState.omdbApiKey}`
-            : `${protocol}${apiHost}/?s=${randomWord}&apikey=${appState.omdbApiKey}`;
+        const searchRes = await fetch(searchUrl);
+        const searchData = await searchRes.json();
 
-          const searchRes = await fetch(searchUrl);
-          const searchData = await searchRes.json();
+        if (searchData && searchData.Response === "True" && searchData.Search) {
+          const unseen = searchData.Search.filter(item => !excludedSet.has(item.Title.toLowerCase()));
+          for (const searchItem of unseen) {
+            const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${apiKey}`);
+            const data = await res.json();
+            if (data && data.Response === "True") {
+              const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
+              if (!isEnglish) continue;
 
-          if (searchData.Response === "True" && searchData.Search) {
-            const shuffled = [...searchData.Search].sort(() => 0.5 - Math.random());
-            for (const item of shuffled) {
-              if (!excludedSet.has(item.Title.toLowerCase())) {
-                const detailUrl = `${protocol}${apiHost}/?i=${item.imdbID}&plot=short&apikey=${appState.omdbApiKey}`;
-                const detRes = await fetch(detailUrl);
-                const data = await detRes.json();
-
-                if (data.Response === "True" && data.Poster && data.Poster !== "N/A") {
-                  let age = "U";
-                  const rated = (data.Rated || "").toUpperCase();
-                  if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
-                  else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
-                  else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
-                  else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
-
-                  const mappedType = (data.Type === "series" || data.Type === "episode") ? "TV Show" : "Movie";
-                  const length = mappedType === "TV Show" ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season") : (data.Runtime || "120 mins");
-
-                  let matchReason = "Popular Choice";
-                  let score = 0;
-                  if (data.Genre) {
-                    const gList = data.Genre.split(",").map(g => g.trim());
-                    gList.forEach(g => {
-                      if (genreScores[g]) {
-                        score += genreScores[g];
-                        matchReason = `Because you love ${g}`;
-                      }
-                    });
-                  }
-
-                  return {
-                    title: data.Title,
-                    type: mappedType,
-                    year: data.Year,
-                    length: length,
-                    age: age,
-                    genres: data.Genre || "Drama",
-                    imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
-                    desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
-                    poster: data.Poster,
-                    score: score,
-                    matchReason: isNewReleaseShelf ? "New Release" : matchReason,
-                    matchPercent: score > 0 ? Math.min(99, 75 + Math.floor(score)) : 75
-                  };
-                }
+              if (isNewReleaseShelf) {
+                const releaseDate = data.Released && data.Released !== "N/A" ? new Date(data.Released) : null;
+                const twelveMonthsAgo = new Date();
+                twelveMonthsAgo.setMonth(currentDate.getMonth() - 12);
+                const isWithin12Months = releaseDate && (releaseDate >= twelveMonthsAgo && releaseDate <= currentDate);
+                if (!isWithin12Months) continue;
               }
-            }
-          }
-        } catch (e) {
-          console.warn("Single live replacement failed, falling back to offline pool:", e);
-        }
-      }
 
-      const offlineCandidates = SUGGESTED_POOL
-        .filter(key => !excludedSet.has(key.toLowerCase()))
-        .map(key => buildOfflineCandidate(key, genreScores));
+              let score = 0;
+              let matchReason = "Popular Choice";
+              let matchesCount = 0;
+              const dbGenres = (data.Genre || "").split(",").map(g => g.trim());
+              dbGenres.forEach(g => {
+                if (genreScores[g]) {
+                  score += genreScores[g];
+                  matchesCount++;
+                  if (matchesCount === 1) matchReason = `Because you love ${g}`;
+                }
+              });
+              if (score === 0 && dbGenres.length > 0) score = 1;
 
-      if (offlineCandidates.length === 0) return null;
-
-      if (isNewReleaseShelf) {
-        const recent = offlineCandidates.filter(item => parseInt(item.year) >= minReleaseYear);
-        const pool = recent.length > 0 ? recent : offlineCandidates;
-        return pool[Math.floor(Math.random() * pool.length)];
-      } else {
-        offlineCandidates.sort((a, b) => (b.score + (Math.random() * 2)) - (a.score + (Math.random() * 2)));
-        return offlineCandidates[0];
-      }
-    }
-
-    async function replaceSingleSuggestionCard(removedTitle) {
-      const targetLower = removedTitle.toLowerCase();
-
-      const curatedIndex = appState.suggestedCurated.findIndex(
-        i => i.title.toLowerCase() === targetLower
-      );
-      if (curatedIndex !== -1) {
-        const replacement = await fetchSingleReplacementItem(false);
-        if (replacement) {
-          appState.suggestedCurated[curatedIndex] = replacement;
-        } else {
-          appState.suggestedCurated.splice(curatedIndex, 1);
-        }
-        renderSuggestedShelves();
-        return;
-      }
-
-      const newRelIndex = appState.suggestedNewReleases.findIndex(
-        i => i.title.toLowerCase() === targetLower
-      );
-      if (newRelIndex !== -1) {
-        const replacement = await fetchSingleReplacementItem(true);
-        if (replacement) {
-          appState.suggestedNewReleases[newRelIndex] = replacement;
-        } else {
-          appState.suggestedNewReleases.splice(newRelIndex, 1);
-        }
-        renderSuggestedShelves();
-      }
-    }
-
-    async function renderSuggested() {
-      const container = document.getElementById("suggestedContainer");
-      const newReleasesContainer = document.getElementById("newReleasesContainer");
-      if (!container || !newReleasesContainer) return;
-
-      container.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 14px;">
-          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: var(--accent); margin-bottom: 12px; display: block;"></i>
-          Finding great suggestions...
-        </div>
-      `;
-      newReleasesContainer.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 14px;">
-          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: var(--brand); margin-bottom: 12px; display: block;"></i>
-          Loading new releases...
-        </div>
-      `;
-
-      const watched = getHouseholdWatched();
-      const genreScores = getGenreScoresForWatched(watched);
-      const excludedSet = getExcludedTitlesSet(false);
-
-      const currentDate = new Date();
-      const currentYear = currentDate.getFullYear() || 2026;
-      const minReleaseYear = currentYear - 1;
-
-      if (appState.omdbApiKey) {
-        const apiHost = "www.omdb" + "api.com";
-        const protocol = "https:" + "//";
-
-        try {
-          let randomWords = [];
-          while (randomWords.length < 2) {
-            const word = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
-            if (!randomWords.includes(word)) randomWords.push(word);
-          }
-
-          let searchResults = [];
-          for (const word of randomWords) {
-            const searchUrl = `${protocol}${apiHost}/?s=${word}&apikey=${appState.omdbApiKey}`;
-            const searchRes = await fetch(searchUrl);
-            const searchData = await searchRes.json();
-            if (searchData.Response === "True" && searchData.Search) {
-              searchResults = [...searchResults, ...searchData.Search];
-            }
-          }
-
-          const uniqueNew = [];
-          const seenIds = new Set();
-          for (const item of searchResults) {
-            if (!seenIds.has(item.imdbID) && !excludedSet.has(item.Title.toLowerCase())) {
-              seenIds.add(item.imdbID);
-              uniqueNew.push(item);
-            }
-          }
-
-          const shuffled = uniqueNew.sort(() => 0.5 - Math.random()).slice(0, 6);
-
-          const detailedItems = await Promise.all(shuffled.map(async (item) => {
-            const detailUrl = `${protocol}${apiHost}/?i=${item.imdbID}&plot=short&apikey=${appState.omdbApiKey}`;
-            const detRes = await fetch(detailUrl);
-            const data = await detRes.json();
-
-            if (data.Response === "True") {
               let age = "U";
               const rated = (data.Rated || "").toUpperCase();
               if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
@@ -5549,431 +5221,544 @@
               else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
               else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
 
-              const mappedType = (data.Type === "series" || data.Type === "episode") ? "TV Show" : "Movie";
-              const length = mappedType === "TV Show" ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season") : (data.Runtime || "120 mins");
-
-              let matchReason = "Popular Choice";
-              let score = 0;
-              if (data.Genre) {
-                const gList = data.Genre.split(",").map(g => g.trim());
-                gList.forEach(g => {
-                  if (genreScores[g]) {
-                    score += genreScores[g];
-                    matchReason = `Because you love ${g}`;
-                  }
-                });
-              }
+              let mappedType = (data.Type === "series" || data.Type === "episode") ? "TV Show" : "Movie";
+              let lengthVal = mappedType === "TV Show"
+                ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season")
+                : (data.Runtime || "120 mins");
 
               return {
                 title: data.Title,
                 type: mappedType,
                 year: data.Year,
-                length: length,
+                length: lengthVal,
                 age: age,
-                genres: data.Genre || "Drama",
+                genres: data.Genre || "Adventure",
                 imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
                 desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
                 poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
                 score: score,
                 matchReason: matchReason,
-                matchPercent: score > 0 ? Math.min(99, 75 + Math.floor(score)) : 75
+                matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
               };
             }
-            return null;
-          }));
-
-          const validSuggestions = detailedItems.filter(Boolean);
-          validSuggestions.sort((a, b) => b.score - a.score);
-
-          let curatedList = validSuggestions;
-          if (curatedList.length === 0) {
-            curatedList = SUGGESTED_POOL
-              .filter(key => !excludedSet.has(key.toLowerCase()))
-              .map(key => buildOfflineCandidate(key, genreScores))
-              .slice(0, 6);
           }
-
-          let newReleaseSuggestions = [];
-          try {
-            const newReleaseWord = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
-            const newUrl = `${protocol}${apiHost}/?s=${newReleaseWord}&y=${currentYear}&apikey=${appState.omdbApiKey}`;
-            const newRes = await fetch(newUrl);
-            const newData = await newRes.json();
-
-            if (newData.Response === "True" && newData.Search) {
-              const seenNew = new Set([
-                ...excludedSet,
-                ...curatedList.map(c => c.title.toLowerCase())
-              ]);
-              const uniqueNewReleases = newData.Search.filter(item => !seenNew.has(item.Title.toLowerCase())).slice(0, 4);
-
-              const detailedNew = await Promise.all(uniqueNewReleases.map(async (item) => {
-                const dUrl = `${protocol}${apiHost}/?i=${item.imdbID}&plot=short&apikey=${appState.omdbApiKey}`;
-                const dRes = await fetch(dUrl);
-                const dData = await dRes.json();
-                if (dData.Response === "True" && dData.Poster && dData.Poster !== "N/A") {
-                  let age = "U";
-                  const rated = (dData.Rated || "").toUpperCase();
-                  if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
-                  else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
-                  else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
-                  else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
-
-                  const mappedType = (dData.Type === "series" || dData.Type === "episode") ? "TV Show" : "Movie";
-                  const length = mappedType === "TV Show" ? (dData.totalSeasons ? `${dData.totalSeasons} Seasons` : "1 Season") : (dData.Runtime || "120 mins");
-
-                  return {
-                    title: dData.Title,
-                    type: mappedType,
-                    year: dData.Year,
-                    length: length,
-                    age: age,
-                    genres: dData.Genre || "Drama",
-                    imdb: `${protocol}www.imdb.com/title/${dData.imdbID}/`,
-                    desc: dData.Plot && dData.Plot !== "N/A" ? dData.Plot : "No description available.",
-                    poster: dData.Poster,
-                    matchReason: "New Release",
-                    matchPercent: 80
-                  };
-                }
-                return null;
-              }));
-              newReleaseSuggestions = detailedNew.filter(Boolean);
-            }
-          } catch (newErr) {
-            console.warn("Live New Releases fetch failed:", newErr);
-          }
-
-          if (newReleaseSuggestions.length === 0) {
-            const seenNewOffline = new Set([
-              ...excludedSet,
-              ...curatedList.map(c => c.title.toLowerCase())
-            ]);
-            const fallbackPool = SUGGESTED_POOL
-              .filter(key => !seenNewOffline.has(key.toLowerCase()))
-              .map(key => buildOfflineCandidate(key, genreScores));
-            const recentFallback = fallbackPool.filter(item => parseInt(item.year) >= minReleaseYear);
-            const poolToPick = recentFallback.length > 0 ? recentFallback : fallbackPool;
-            newReleaseSuggestions = poolToPick.sort(() => 0.5 - Math.random()).slice(0, 4);
-          }
-
-          appState.suggestedCurated = curatedList;
-          appState.suggestedNewReleases = newReleaseSuggestions;
-          renderSuggestedShelves();
-          return;
-        } catch (e) {
-          console.error("Live OMDb Suggestions failed, falling back to offline pool:", e);
         }
+      } catch (e) {
+        console.warn("Live OMDb single-item replacement failed.", e);
       }
 
-      const candidates = SUGGESTED_POOL
-        .filter(key => !excludedSet.has(key.toLowerCase()))
-        .map(key => buildOfflineCandidate(key, genreScores));
+      return null;
+    }
 
-      candidates.sort((a, b) => (b.score + (Math.random() * 2)) - (a.score + (Math.random() * 2)));
-      const topSuggestions = candidates.slice(0, 6);
+    async function replaceSingleSuggestionCard(title) {
+      const normalized = title.toLowerCase();
+      const curatedIdx = appState.suggestedCurated.findIndex(i => i.title.toLowerCase() === normalized);
+      const newIdx = appState.suggestedNewReleases.findIndex(i => i.title.toLowerCase() === normalized);
 
-      const usedInCurated = new Set(topSuggestions.map(i => i.title.toLowerCase()));
-      const remainingCandidates = candidates.filter(i => !usedInCurated.has(i.title.toLowerCase()));
-      const recentReleases = remainingCandidates.filter(item => parseInt(item.year) >= minReleaseYear);
-      const releasePool = recentReleases.length > 0 ? recentReleases : remainingCandidates;
-      const newReleaseSuggestions = releasePool.sort(() => 0.5 - Math.random()).slice(0, 4);
+      if (curatedIdx === -1 && newIdx === -1) return;
 
-      appState.suggestedCurated = topSuggestions;
-      appState.suggestedNewReleases = newReleaseSuggestions;
+      const isNewReleaseShelf = (newIdx !== -1);
+      const targetIndex = isNewReleaseShelf ? newIdx : curatedIdx;
+      const targetArray = isNewReleaseShelf ? appState.suggestedNewReleases : appState.suggestedCurated;
+      const containerId = isNewReleaseShelf ? "newReleasesContainer" : "suggestedContainer";
+      const container = document.getElementById(containerId);
+
+      if (container && container.children[targetIndex]) {
+        container.children[targetIndex].innerHTML = `
+          <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--accent); padding: 20px; text-align: center;">
+            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Finding replacement...</div>
+          </div>
+        `;
+      }
+
+      const replacement = await fetchSingleReplacementItem(isNewReleaseShelf);
+
+      if (replacement) {
+        targetArray[targetIndex] = replacement;
+      } else {
+        targetArray.splice(targetIndex, 1);
+      }
+
       renderSuggestedShelves();
     }
 
-    function dismissSuggestion(title) {
+    async function renderSuggested() {
+      const container = document.getElementById("suggestedContainer");
+      const newReleasesContainer = document.getElementById("newReleasesContainer");
+      if (!container || !newReleasesContainer) return;
+
       const activeProfile = getActiveProfile();
-      if (!activeProfile) return;
-      if (!activeProfile.ignoredSuggestions) activeProfile.ignoredSuggestions = [];
-      
-      if (!activeProfile.ignoredSuggestions.includes(title)) {
-        activeProfile.ignoredSuggestions.push(title);
-        saveStateToLocalStorage();
+      if (!activeProfile) {
+        container.innerHTML = "";
+        newReleasesContainer.innerHTML = "";
+        return;
       }
-      replaceSingleSuggestionCard(title);
+
+      const watched = getHouseholdWatched();
+      const genreScores = getGenreScoresForWatched(watched);
+      const savedTitles = getExcludedTitlesSet(false);
+      const apiKey = getEffectiveOmdbApiKey();
+
+      const topRecommendations = [];
+      const topNew = [];
+
+      const loadingHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 0; color: var(--accent);">
+          <i class="fa-solid fa-wand-magic-sparkles fa-spin" style="font-size: 32px; margin-bottom: 12px; filter: drop-shadow(0 0 8px var(--accent));"></i>
+          <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">Querying OMDb for live English suggestions...</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Searching millions of titles matching your preferences</div>
+        </div>
+      `;
+      container.innerHTML = loadingHTML;
+      newReleasesContainer.innerHTML = loadingHTML;
+
+      const apiHost = "www.omdb" + "api.com";
+      const protocol = "https:" + "//";
+
+      try {
+        const randomWordSuggested = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
+        const searchResSuggested = await fetch(`${protocol}${apiHost}/?s=${randomWordSuggested}&apikey=${apiKey}`);
+        const searchDataSuggested = await searchResSuggested.json();
+        
+        let candidatesSuggested = [];
+        if (searchDataSuggested && searchDataSuggested.Response === "True" && searchDataSuggested.Search) {
+          candidatesSuggested = searchDataSuggested.Search;
+        }
+        
+        const filteredCandidatesSuggested = candidatesSuggested.filter(item => !savedTitles.has(item.Title.toLowerCase()));
+        
+        const detailPromisesSuggested = filteredCandidatesSuggested.slice(0, 8).map(async (searchItem) => {
+          try {
+            const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${apiKey}`);
+            const data = await res.json();
+            if (data && data.Response === "True") {
+              const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
+              if (isEnglish) {
+                let score = 0;
+                let matchReason = "Popular Choice";
+                let matchesCount = 0;
+
+                const dbGenres = (data.Genre || "").split(",").map(g => g.trim());
+                dbGenres.forEach(g => {
+                  if (genreScores[g]) {
+                    score += genreScores[g];
+                    matchesCount++;
+                    if (matchesCount === 1) {
+                      matchReason = `Because you love ${g}`;
+                    }
+                  }
+                });
+
+                if (score === 0 && dbGenres.length > 0) {
+                  score = 1;
+                }
+
+                let age = "U";
+                const rated = (data.Rated || "").toUpperCase();
+                if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+                else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+                else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+                else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+
+                let mappedType = "Movie";
+                if (data.Type === "series" || data.Type === "episode") {
+                  mappedType = "TV Show";
+                }
+
+                let lengthVal = data.Runtime || "120 mins";
+                if (mappedType === "TV Show") {
+                  lengthVal = data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season";
+                }
+
+                return {
+                  title: data.Title,
+                  type: mappedType,
+                  year: data.Year,
+                  length: lengthVal,
+                  age: age,
+                  genres: data.Genre || "Adventure",
+                  imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
+                  desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+                  poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
+                  score: score,
+                  matchReason: matchReason,
+                  matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
+                };
+              }
+            }
+          } catch (e) {
+            console.warn("OMDb suggested fetch failed", e);
+          }
+          return null;
+        });
+
+        const fetchedCandidatesSuggested = (await Promise.all(detailPromisesSuggested)).filter(c => c !== null);
+        fetchedCandidatesSuggested.sort((a, b) => b.score - a.score);
+        
+        if (fetchedCandidatesSuggested.length > 0) {
+          topRecommendations.push(...fetchedCandidatesSuggested.slice(0, 4));
+        }
+
+        const randomWordNew = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
+        const curYearVal = new Date().getFullYear() || 2024;
+        
+        const searchResNew = await fetch(`${protocol}${apiHost}/?s=${randomWordNew}&y=${curYearVal}&apikey=${apiKey}`);
+        const searchDataNew = await searchResNew.json();
+        
+        let candidatesNew = [];
+        if (searchDataNew && searchDataNew.Response === "True" && searchDataNew.Search) {
+          candidatesNew = searchDataNew.Search;
+        }
+
+        const filteredCandidatesNew = candidatesNew.filter(item => !savedTitles.has(item.Title.toLowerCase()));
+
+        const detailPromisesNew = filteredCandidatesNew.slice(0, 8).map(async (searchItem) => {
+          try {
+            const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${apiKey}`);
+            const data = await res.json();
+            if (data && data.Response === "True") {
+              const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
+              
+              const releaseDate = data.Released && data.Released !== "N/A" ? new Date(data.Released) : null;
+              const currentDate = new Date();
+              const twelveMonthsAgo = new Date();
+              twelveMonthsAgo.setMonth(currentDate.getMonth() - 12);
+
+              const isWithin12Months = releaseDate && (releaseDate >= twelveMonthsAgo && releaseDate <= currentDate);
+
+              if (isEnglish && isWithin12Months) {
+                let age = "U";
+                const rated = (data.Rated || "").toUpperCase();
+                if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+                else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+                else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+                else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+
+                let mappedType = "Movie";
+                if (data.Type === "series" || data.Type === "episode") {
+                  mappedType = "TV Show";
+                }
+
+                let lengthVal = data.Runtime || "120 mins";
+                if (mappedType === "TV Show") {
+                  lengthVal = data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season";
+                }
+
+                return {
+                  title: data.Title,
+                  type: mappedType,
+                  year: data.Year,
+                  length: lengthVal,
+                  age: age,
+                  genres: data.Genre || "Adventure",
+                  imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
+                  desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+                  poster: data.Poster && data.Poster !== "N/A" ? data.Poster : ""
+                };
+              }
+            }
+          } catch (e) {
+            console.warn("OMDb new release fetch failed", e);
+          }
+          return null;
+        });
+
+        const fetchedCandidatesNew = (await Promise.all(detailPromisesNew)).filter(c => c !== null);
+        
+        if (fetchedCandidatesNew.length > 0) {
+          topNew.push(...fetchedCandidatesNew.slice(0, 4));
+        }
+      } catch (err) {
+        console.error("Live OMDb double discover pipeline failed", err);
+      }
+
+      appState.suggestedCurated = topRecommendations;
+      appState.suggestedNewReleases = topNew;
+      renderSuggestedShelves();
+    }
+
+    function findSuggestedItem(title) {
+      if (appState.currentSuggestedItems) {
+        const found = appState.currentSuggestedItems.find(i => i.title.toLowerCase() === title.toLowerCase());
+        if (found) return found;
+      }
+      return null;
     }
 
     function showSuggestedInfoModal(title) {
-      let item = null;
-      if (appState.currentSuggestedItems) {
-        item = appState.currentSuggestedItems.find(i => i.title === title);
+      const item = findSuggestedItem(title);
+      if (item) {
+        showInfoModal(item, false, true);
       }
-      if (!item) item = IMDB_MOCK_DATABASE[title];
-      if (!item) return;
-
-      const parsedGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-      const itemObj = {
-        ...item,
-        genres: parsedGenres
-      };
-      
-      showInfoModal(itemObj, false, true);
     }
 
-    function fastRateSuggested(title) {
-      let item = null;
-      if (appState.currentSuggestedItems) {
-        item = appState.currentSuggestedItems.find(i => i.title === title);
+    function dismissSuggestion(title) {
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) return;
+        if (!Array.isArray(activeProfile.ignoredSuggestions)) {
+          activeProfile.ignoredSuggestions = [];
+        }
+        const normalized = title.trim().toLowerCase();
+        if (!activeProfile.ignoredSuggestions.some(t => t.toLowerCase() === normalized)) {
+          activeProfile.ignoredSuggestions.push(title);
+          saveStateToLocalStorage();
+        }
+        replaceSingleSuggestionCard(title);
+      } catch (e) {
+        console.warn("Failed to dismiss suggestion:", e);
       }
-      if (!item) item = IMDB_MOCK_DATABASE[title];
-      if (!item) return;
-
-      const parsedGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-
-      const newMedia = {
-        id: Date.now(),
-        title: item.title,
-        type: item.type,
-        year: item.year,
-        length: item.length,
-        age: item.age,
-        genres: parsedGenres,
-        imdb: item.imdb,
-        desc: item.desc,
-        poster: item.poster || "",
-        platforms: autoDetectPlatforms(item.title, Array.isArray(item.genres) ? item.genres.join(", ") : item.genres),
-        addedByProfileId: getActiveProfile().id,
-        addedByProfileName: getActiveProfile().name,
-        scope: "household"
-      };
-
-      getActiveProfile().library.push(newMedia);
-      saveStateToLocalStorage();
-
-      appState.pendingWatchedId = newMedia.id;
-      appState.pendingWatchedFromSuggestedTitle = title;
-      document.getElementById("rateTitleHeadline").innerText = newMedia.title;
-      setStarRating(5);
-      document.getElementById("rateMediaModal").classList.add("open");
     }
 
     function addSuggestedToWatchlist(title) {
-      let item = null;
-      if (appState.currentSuggestedItems) {
-        item = appState.currentSuggestedItems.find(i => i.title === title);
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) {
+          alert("Please create a profile first!");
+          return;
+        }
+        const item = findSuggestedItem(title);
+        if (!item) return;
+
+        const alreadyInLib = getHouseholdLibrary().some(i => i.title.toLowerCase() === item.title.toLowerCase());
+        if (alreadyInLib) {
+          alert(`"${item.title}" is already in your library.`);
+          return;
+        }
+
+        const parsedGenres = Array.isArray(item.genres)
+          ? item.genres
+          : (item.genres || "Drama").split(",").map(g => g.trim()).filter(Boolean);
+
+        const newMedia = {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          title: item.title,
+          type: item.type || "Movie",
+          year: item.year || "",
+          length: item.length || "120 mins",
+          age: item.age || "PG",
+          genres: parsedGenres,
+          imdb: item.imdb || "",
+          desc: item.desc || "Added from Suggested For You.",
+          poster: item.poster || "",
+          platforms: autoDetectPlatforms(item.title, parsedGenres.join(", ")),
+          addedByProfileId: activeProfile.id,
+          addedByProfileName: activeProfile.name,
+          scope: "household",
+          collection: ""
+        };
+
+        if (!Array.isArray(activeProfile.library)) {
+          activeProfile.library = [];
+        }
+        activeProfile.library.push(newMedia);
+        saveStateToLocalStorage();
+        populateGenreDropdowns();
+        renderLibrary();
+        updateGlobalStats();
+        replaceSingleSuggestionCard(item.title);
+      } catch (e) {
+        console.error("Failed to add suggested title to watchlist:", e);
       }
-      if (!item) item = IMDB_MOCK_DATABASE[title];
-      if (!item) return;
-
-      const parsedGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-      const newMedia = {
-        id: Date.now(),
-        title: item.title,
-        type: item.type,
-        year: item.year,
-        length: item.length,
-        age: item.age,
-        genres: parsedGenres,
-        imdb: item.imdb,
-        desc: item.desc,
-        poster: item.poster || "",
-        platforms: autoDetectPlatforms(item.title, Array.isArray(item.genres) ? item.genres.join(", ") : item.genres),
-        addedByProfileId: getActiveProfile().id,
-        addedByProfileName: getActiveProfile().name,
-        scope: "household"
-      };
-
-      getActiveProfile().library.push(newMedia);
-      saveStateToLocalStorage();
-      
-      populateGenreDropdowns();
-      renderLibrary();
-      updateGlobalStats();
-      replaceSingleSuggestionCard(title);
     }
 
-    // 3.5 INSIGHTS VIEW LOGIC
+    function fastRateSuggested(title) {
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) {
+          alert("Please create a profile first!");
+          return;
+        }
+        const item = findSuggestedItem(title);
+        if (!item) return;
+
+        const parsedGenres = Array.isArray(item.genres)
+          ? item.genres
+          : (item.genres || "Drama").split(",").map(g => g.trim()).filter(Boolean);
+
+        const tempLibId = Date.now() + Math.floor(Math.random() * 1000);
+        if (!Array.isArray(activeProfile.library)) {
+          activeProfile.library = [];
+        }
+        activeProfile.library.push({
+          id: tempLibId,
+          title: item.title,
+          type: item.type || "Movie",
+          year: item.year || "",
+          length: item.length || "120 mins",
+          age: item.age || "PG",
+          genres: parsedGenres,
+          imdb: item.imdb || "",
+          desc: item.desc || "Marked as already watched from Suggested.",
+          poster: item.poster || "",
+          platforms: autoDetectPlatforms(item.title, parsedGenres.join(", ")),
+          addedByProfileId: activeProfile.id,
+          addedByProfileName: activeProfile.name,
+          scope: "household",
+          collection: ""
+        });
+
+        appState.pendingWatchedId = tempLibId;
+        appState.pendingWatchedFromSuggestedTitle = item.title;
+        document.getElementById("rateTitleHeadline").innerText = item.title;
+        setStarRating(5);
+        document.getElementById("rateMediaModal").classList.add("open");
+      } catch (e) {
+        console.error("Failed to open rating modal for suggested title:", e);
+      }
+    }
+
+    // --- INSIGHTS ANALYTICS ---
     function switchInsightsScope(scope) {
-      appState.insightsScope = scope;
-      const btnMe = document.getElementById("btnInsightsScopeMe");
-      const btnHouse = document.getElementById("btnInsightsScopeHouse");
-      const titleEl = document.getElementById("insightsHeaderTitle");
+      try {
+        appState.insightsScope = scope === "me" ? "me" : "household";
+        saveStateToLocalStorage();
 
-      if (scope === "me") {
-        if (btnMe) {
-          btnMe.style.backgroundColor = "var(--accent)";
-          btnMe.style.color = "#fff";
+        const btnMe = document.getElementById("btnInsightsScopeMe");
+        const btnHouse = document.getElementById("btnInsightsScopeHouse");
+        const headerTitle = document.getElementById("insightsHeaderTitle");
+
+        if (btnMe && btnHouse) {
+          if (appState.insightsScope === "me") {
+            btnMe.style.backgroundColor = "var(--accent)";
+            btnMe.style.color = "#fff";
+            btnHouse.style.backgroundColor = "transparent";
+            btnHouse.style.color = "var(--text-muted)";
+          } else {
+            btnHouse.style.backgroundColor = "var(--accent)";
+            btnHouse.style.color = "#fff";
+            btnMe.style.backgroundColor = "transparent";
+            btnMe.style.color = "var(--text-muted)";
+          }
         }
-        if (btnHouse) {
-          btnHouse.style.backgroundColor = "transparent";
-          btnHouse.style.color = "var(--text-muted)";
+
+        if (headerTitle) {
+          headerTitle.innerHTML = appState.insightsScope === "me"
+            ? `<i class="fa-solid fa-chart-pie"></i> Personal Insights`
+            : `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
         }
-        if (titleEl) {
-          titleEl.innerHTML = `<i class="fa-solid fa-chart-pie"></i> My Personal Insights`;
-        }
-      } else {
-        if (btnHouse) {
-          btnHouse.style.backgroundColor = "var(--accent)";
-          btnHouse.style.color = "#fff";
-        }
-        if (btnMe) {
-          btnMe.style.backgroundColor = "transparent";
-          btnMe.style.color = "var(--text-muted)";
-        }
-        if (titleEl) {
-          titleEl.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
-        }
+
+        renderInsights();
+      } catch (e) {
+        console.warn("Failed to switch insights scope:", e);
       }
-      renderInsights(scope);
     }
 
-    function renderInsights(scope = "household") {
-      const watched = (scope === "me") ? (getActiveProfile().watched || []) : getHouseholdWatched();
-      
-      const totalWatched = watched.length;
-      document.getElementById("insightsTotalWatched").innerText = totalWatched;
+    function renderInsights() {
+      try {
+        const activeProfile = getActiveProfile();
+        const watchedList = appState.insightsScope === "me"
+          ? (activeProfile && Array.isArray(activeProfile.watched) ? activeProfile.watched : [])
+          : getHouseholdWatched();
 
-      let totalStars = 0;
-      let ratedCount = 0;
-      watched.forEach(item => {
-        if (item.rating && item.rating > 0) {
-          totalStars += item.rating;
-          ratedCount++;
-        }
-      });
-      const avgRating = ratedCount > 0 ? (totalStars / ratedCount).toFixed(1) : "0.0";
-      document.getElementById("insightsAvgRating").innerText = `${avgRating} ★`;
+        const totalWatched = watchedList.length;
+        let ratingSum = 0;
+        let ratedCount = 0;
+        let totalMinutes = 0;
+        const genreCounts = {};
+        const ratingCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
 
-      const genreCounts = {};
-      watched.forEach(item => {
-        const genresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-        genresList.forEach(g => {
-          if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
+        watchedList.forEach(item => {
+          const r = parseInt(item.rating, 10);
+          if (!isNaN(r) && r >= 1 && r <= 5) {
+            ratingSum += r;
+            ratedCount++;
+            ratingCounts[r] = (ratingCounts[r] || 0) + 1;
+          }
+
+          const lenStr = String(item.length || "");
+          if (item.type === "TV Show") {
+            const seasonsMatch = lenStr.match(/(\d+)/);
+            const seasons = seasonsMatch ? parseInt(seasonsMatch[1], 10) : 1;
+            totalMinutes += seasons * 240;
+          } else {
+            const minsMatch = lenStr.match(/(\d+)/);
+            if (minsMatch) {
+              totalMinutes += parseInt(minsMatch[1], 10);
+            }
+          }
+
+          const genresArr = Array.isArray(item.genres)
+            ? item.genres
+            : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
+          genresArr.forEach(g => {
+            genreCounts[g] = (genreCounts[g] || 0) + 1;
+          });
         });
-      });
 
-      let topGenre = "-";
-      let maxCount = 0;
-      Object.keys(genreCounts).forEach(g => {
-        if (genreCounts[g] > maxCount) {
-          maxCount = genreCounts[g];
-          topGenre = g;
-        }
-      });
-      document.getElementById("insightsTopGenre").innerText = topGenre;
+        const avgRatingText = ratedCount > 0 ? `${(ratingSum / ratedCount).toFixed(1)} ★` : "0.0 ★";
 
-      let totalMins = 0;
-      watched.forEach(item => {
-        if (item.type === "Movie" && item.length) {
-          const parsed = parseInt(item.length);
-          if (!isNaN(parsed)) totalMins += parsed;
-        } else if (item.type === "TV Show" && item.length) {
-          const seasons = parseInt(item.length) || 1;
-          totalMins += seasons * 400; 
-        }
-      });
-      
-      let timeStr = `${totalMins}m`;
-      if (totalMins >= 60) {
-        const hrs = Math.floor(totalMins / 60);
-        const mins = totalMins % 60;
-        timeStr = `${hrs}h ${mins}m`;
-      }
-      document.getElementById("insightsTotalMins").innerText = timeStr;
-
-      const genreContainer = document.getElementById("insightsGenreDistribution");
-      if (Object.keys(genreCounts).length === 0) {
-        genreContainer.innerHTML = `<p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">No watched titles yet to calculate genre distribution.</p>`;
-      } else {
-        const sortedGenres = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a]);
-        genreContainer.innerHTML = sortedGenres.map(g => {
-          const count = genreCounts[g];
-          const pct = Math.round((count / totalWatched) * 100);
-          return `
-            <div class="bar-chart-row">
-              <div class="bar-chart-label-row">
-                <span>${g}</span>
-                <span>${count} (${pct}%)</span>
-              </div>
-              <div class="bar-chart-track">
-                <div class="bar-chart-fill" style="width: ${pct}%;"></div>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-
-      const ratingContainer = document.getElementById("insightsRatingBreakdown");
-      if (ratedCount === 0) {
-        ratingContainer.innerHTML = `<p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">No rated titles yet to calculate breakdown.</p>`;
-      } else {
-        const starDist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-        watched.forEach(item => {
-          if (item.rating && starDist[item.rating] !== undefined) {
-            starDist[item.rating]++;
+        let topGenre = "-";
+        let maxGenreCount = 0;
+        Object.entries(genreCounts).forEach(([genre, count]) => {
+          if (count > maxGenreCount) {
+            maxGenreCount = count;
+            topGenre = genre;
           }
         });
 
-        ratingContainer.innerHTML = [5, 4, 3, 2, 1].map(star => {
-          const count = starDist[star];
-          const pct = Math.round((count / ratedCount) * 100);
-          return `
-            <div class="bar-chart-row">
-              <div class="bar-chart-label-row">
-                <span style="color: #ffd700;">${star} ★</span>
-                <span>${count} (${pct}%)</span>
+        const formattedTime = totalMinutes >= 60
+          ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
+          : `${totalMinutes}m`;
+
+        const elTotal = document.getElementById("insightsTotalWatched");
+        const elAvg = document.getElementById("insightsAvgRating");
+        const elTopGenre = document.getElementById("insightsTopGenre");
+        const elTime = document.getElementById("insightsTotalMins");
+
+        if (elTotal) elTotal.innerText = totalWatched;
+        if (elAvg) elAvg.innerText = avgRatingText;
+        if (elTopGenre) elTopGenre.innerText = topGenre;
+        if (elTime) elTime.innerText = formattedTime;
+
+        const genreDistEl = document.getElementById("insightsGenreDistribution");
+        if (genreDistEl) {
+          const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+          if (sortedGenres.length === 0) {
+            genreDistEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted); font-style: italic;">Watch and rate titles to see genre breakdown.</div>`;
+          } else {
+            const maxVal = sortedGenres[0][1] || 1;
+            genreDistEl.innerHTML = sortedGenres.map(([genre, count]) => {
+              const pct = Math.round((count / maxVal) * 100);
+              return `
+                <div class="bar-chart-row">
+                  <div class="bar-chart-label-row">
+                    <span>${genre}</span>
+                    <span>${count}</span>
+                  </div>
+                  <div class="bar-chart-track">
+                    <div class="bar-chart-fill" style="width: ${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+          }
+        }
+
+        const ratingDistEl = document.getElementById("insightsRatingBreakdown");
+        if (ratingDistEl) {
+          const maxRatingCount = Math.max(...Object.values(ratingCounts), 1);
+          ratingDistEl.innerHTML = [5, 4, 3, 2, 1].map(star => {
+            const count = ratingCounts[star] || 0;
+            const pct = ratedCount > 0 ? Math.round((count / maxRatingCount) * 100) : 0;
+            return `
+              <div class="bar-chart-row">
+                <div class="bar-chart-label-row">
+                  <span>${star} ★</span>
+                  <span>${count}</span>
+                </div>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill" style="width: ${pct}%;"></div>
+                </div>
               </div>
-              <div class="bar-chart-track">
-                <div class="bar-chart-fill" style="width: ${pct}%; background: #ffd700;"></div>
-              </div>
-            </div>
-          `;
-        }).join("");
+            `;
+          }).join("");
+        }
+      } catch (e) {
+        console.warn("Failed to render insights:", e);
       }
     }
-
-    // Household Watchlist Helper
-    function getHouseholdLibrary() {
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) return [];
-      const household = activeProfile.household || "Main Household";
-      let combined = [];
-      appState.profiles.forEach(p => {
-        if ((p.household || "Main Household") === household) {
-          if (p.library) {
-            p.library.forEach(item => {
-              const scope = item.scope || "household";
-              if (scope === "household" || p.id === activeProfile.id) {
-                combined.push({
-                  ...item,
-                  addedByProfileId: p.id,
-                  addedByProfileName: p.name
-                });
-              }
-            });
-          }
-        }
-      });
-      return combined;
-    }
-
-    function getHouseholdWatched() {
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) return [];
-      const household = activeProfile.household || "Main Household";
-      let combined = [];
-      appState.profiles.forEach(p => {
-        if ((p.household || "Main Household") === household) {
-          if (p.watched) {
-            p.watched.forEach(item => {
-              const scope = item.scope || "household";
-              if (scope === "household" || p.id === activeProfile.id) {
-                combined.push({
-                  ...item,
-                  addedByProfileId: p.id,
-                  addedByProfileName: p.name
-                });
-              }
-            });
-          }
-        }
-      });
-      return combined;
-    }
-
   </script>
 </body>
 </html>
