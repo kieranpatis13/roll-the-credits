@@ -1,12 +1,15 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Roll the Credits - What to Watch Companion</title>
   
   <!-- FontAwesome for Premium Streaming Site Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Supabase JS Client Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   
   <style>
     :root {
@@ -18,15 +21,18 @@
       
       --brand: #e50914; /* Streaming red */
       --brand-hover: #b80710;
-      --accent: #00b0ff; /* Disney+ style bright blue */
+      --accent: #00b0ff; /* Disney+ style bright blue (dynamically overridden per profile) */
+      --accent-hover: #1baf58;
       
       --text-main: #f5f6f8;
       --text-muted: #8e9aaf;
       --text-inverse: #ffffff;
+      --text-dark: #12141a;
       
       --radius-sm: 4px;
       --radius-md: 8px;
       --radius-lg: 16px;
+      --radius-full: 9999px;
       
       --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
       --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -72,7 +78,7 @@
       min-height: 100vh;
     }
 
-    /* Top Navigation bar */
+    /* Top Navigation bar with Notch & Safe Area Support */
     .app-header {
       background: linear-gradient(to bottom, rgba(15, 17, 21, 0.95) 0%, rgba(15, 17, 21, 0.8) 100%);
       backdrop-filter: blur(12px);
@@ -82,6 +88,7 @@
       top: 0;
       z-index: 100;
       padding: 12px 24px;
+      padding-top: calc(16px + env(safe-area-inset-top));
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -186,6 +193,85 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    /* Supabase Auth Styles */
+    .supabase-auth-container {
+      max-width: 400px;
+      width: 90%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      position: relative;
+    }
+    .supabase-auth-logo {
+      font-size: 42px;
+      color: var(--brand);
+      margin-bottom: 16px;
+      animation: pulse-glow 2s infinite alternate;
+    }
+    .supabase-auth-title {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .supabase-auth-subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .auth-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 20px;
+    }
+    .auth-tab {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: var(--transition-fast);
+    }
+    .auth-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .auth-notice-box {
+      background-color: rgba(255, 165, 0, 0.1);
+      border: 1px solid rgba(255, 165, 0, 0.3);
+      color: #ffb74d;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      line-height: 1.45;
+      text-align: left;
+    }
+    .auth-feedback-msg {
+      font-size: 12px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+    .auth-feedback-msg.error {
+      display: block;
+      background: rgba(229, 9, 20, 0.15);
+      border: 1px solid rgba(229, 9, 20, 0.4);
+      color: #ff6b6b;
+    }
+    .auth-feedback-msg.success {
+      display: block;
+      background: rgba(35, 226, 116, 0.15);
+      border: 1px solid rgba(35, 226, 116, 0.4);
+      color: #23e274;
     }
 
     /* Main Area Containers */
@@ -1045,11 +1131,12 @@
       font-size: 14px;
     }
 
-    /* Footer Stats Bar */
+    /* Footer Stats Bar with Safe Area Support */
     .stats-footer {
       background-color: var(--bg-surface);
       border-top: 1px solid var(--border-color);
       padding: 12px 24px;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
       font-size: 13px;
       color: var(--text-muted);
       display: flex;
@@ -1252,6 +1339,7 @@
         flex-direction: column;
         gap: 10px;
         padding: 12px 16px;
+        padding-top: calc(12px + env(safe-area-inset-top));
       }
       .brand-title {
         font-size: 16px;
@@ -1323,6 +1411,7 @@
       }
       .stats-footer {
         padding: 8px 12px;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom));
         font-size: 11px;
       }
       .form-grid {
@@ -1333,8 +1422,52 @@
       }
     }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+  <style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style>
+</head>
 <body>
+
+  <!-- Supabase Cloud Sync Auth Overlay -->
+  <div id="supabaseAuthOverlay" class="modal-overlay open" style="z-index: 9999; backdrop-filter: blur(12px); pointer-events: auto;">
+    <div class="supabase-auth-container">
+      <i class="fa-solid fa-clapperboard supabase-auth-logo"></i>
+      <h2 class="supabase-auth-title" id="authTitle">Sign In</h2>
+      <p class="supabase-auth-subtitle" id="authSubtitle">Access your watchlist from any device</p>
+
+      <!-- Setup notice shown automatically when placeholder credentials are present -->
+      <div id="supabaseSetupNotice" class="auth-notice-box" style="display: none;">
+        <i class="fa-solid fa-triangle-exclamation"></i> <strong>Cloud Sync Setup Needed:</strong> Replace <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in the script with your project keys to enable cloud login, or continue offline below.
+      </div>
+     
+      <div id="authFormArea">
+        <div class="auth-tabs">
+          <button id="tabSignIn" class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
+          <button id="tabSignUp" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+        </div>
+ 
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="form-field" style="text-align: left;">
+            <label for="authEmail">Email Address</label>
+            <input type="email" id="authEmail" class="form-input" placeholder="you@example.com" required style="width: 100%;">
+          </div>
+          <div class="form-field" style="text-align: left;">
+            <label for="authPassword">Password</label>
+            <input type="password" id="authPassword" class="form-input" placeholder="••••••••" required style="width: 100%;">
+          </div>
+          <button type="submit" class="btn btn-primary" id="btnAuthSubmit" style="width: 100%; padding: 12px; font-size: 15px; margin-top: 8px;">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In
+          </button>
+        </form>
+
+        <div id="authFeedbackMsg" class="auth-feedback-msg"></div>
+
+        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+          <button type="button" class="btn btn-secondary" onclick="continueInLocalMode()" style="width: 100%; font-size: 13px;">
+            <i class="fa-solid fa-hard-drive"></i> Continue in Local Storage Mode
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="app-shell">
     <!-- Navigation Bar -->
@@ -1381,6 +1514,9 @@
           <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
           <div class="dropdown-item" onclick="switchView('profile'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
             <i class="fa-solid fa-users-gear" style="font-size: 12px;"></i> Manage Profiles
+          </div>
+          <div class="dropdown-item" id="dropdownCloudAuthItem" onclick="openSupabaseAuthOverlay(); toggleProfileDropdown(event);" style="color: var(--accent);">
+            <i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In
           </div>
         </div>
       </div>
@@ -1958,7 +2094,9 @@
     <!-- Global Stats Footer Bar -->
     <footer class="stats-footer">
       <div class="stats-item">
-        <span class="badge-sample-data" id="dbStatusBadge">Detecting storage...</span>
+        <span class="badge-sample-data" id="dbStatusBadge">
+          <i class="fa-solid fa-cloud-arrow-up" style="color: var(--text-muted);"></i> Local Storage Mode
+        </span>
       </div>
       <div style="display: flex; gap: 16px;">
         <span class="stats-item" id="statsLibraryCount"><i class="fa-solid fa-clapperboard"></i> 0 Library Titles</span>
@@ -2042,7 +2180,7 @@
 
           <div class="form-field form-grid-full">
             <label for="mediaInputImdb">IMDB Page URL</label>
-            <input type="url" id="mediaInputImdb" class="form-input" placeholder="about:invalid#zPythonSafez..." required>
+            <input type="url" id="mediaInputImdb" class="form-input" placeholder="https://www.imdb.com/title/..." required>
           </div>
 
           <div class="form-field form-grid-full">
@@ -2276,8 +2414,17 @@
   </div>
 
 
-  <!-- Core State and Logic Script -->
+  <!-- Core State, Supabase Cloud Sync & Logic Script -->
   <script>
+    // --- SUPABASE AUTO-CONNECTION CONFIG ---
+    // ⚠️ REPLACE THESE VALUES WITH YOUR ACTUAL SUPABASE DETAILS:
+    const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    let supabaseClient = null;
+    let authMode = "signin";
+    let isCloudConnected = false;
+
     // System Sample / Simulation IMDB Metadata Database
     const IMDB_MOCK_DATABASE = {
       "Stranger Things": {
@@ -2287,7 +2434,7 @@
         length: "4 Seasons",
         age: "15",
         genres: "Drama, Fantasy, Horror",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt4574334/",
         desc: "When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.",
         poster: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=400&auto=format&fit=crop",
         platforms: ["Netflix"]
@@ -2299,7 +2446,7 @@
         length: "148 mins",
         age: "12A",
         genres: "Action, Sci-Fi, Adventure",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt1375666/",
         desc: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
         poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=400&auto=format&fit=crop",
         platforms: ["Netflix", "Prime Video"]
@@ -2311,7 +2458,7 @@
         length: "6 Seasons",
         age: "15",
         genres: "Biography, Drama, History",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt4786824/",
         desc: "Follows the political rivalries and romance of Queen Elizabeth II's reign and the events that shaped the second half of the twentieth century.",
         poster: "https://images.unsplash.com/photo-1518173946687-a4c8a383392e?q=80&w=400&auto=format&fit=crop",
         platforms: ["Netflix"]
@@ -2323,7 +2470,7 @@
         length: "103 mins",
         age: "PG",
         genres: "Adventure, Comedy, Family",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt4468740/",
         desc: "Paddington, now happily settled with the Brown family and a popular member of the local community, picks up a series of odd jobs to buy the perfect present for his Aunt Lucy's 100th birthday, only for the gift to be stolen.",
         poster: "https://images.unsplash.com/photo-1478720143033-6a972678aa30?q=80&w=400&auto=format&fit=crop",
         platforms: ["Disney+", "Prime Video"]
@@ -2335,7 +2482,7 @@
         length: "169 mins",
         age: "12A",
         genres: "Adventure, Drama, Sci-Fi",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt0816692/",
         desc: "When Earth becomes uninhabitable, a team of explorers undertakes the most important mission in human history: traveling beyond this galaxy to discover whether mankind has a future among the stars.",
         poster: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=400&auto=format&fit=crop",
         platforms: ["Prime Video", "Paramount+"]
@@ -2347,7 +2494,7 @@
         length: "1 Season",
         age: "15",
         genres: "Comedy, Fantasy, Mystery",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt13443470/",
         desc: "Follows Wednesday Addams' years as a student at Nevermore Academy, as she attempts to master her emerging psychic ability, thwart a monstrous killing spree, and solve the supernatural mystery.",
         poster: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?q=80&w=400&auto=format&fit=crop",
         platforms: ["Netflix"]
@@ -2359,7 +2506,7 @@
         length: "152 mins",
         age: "12A",
         genres: "Action, Crime, Drama",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt0468569/",
         desc: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
         poster: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?q=80&w=400&auto=format&fit=crop",
         platforms: ["NOW", "Netflix"]
@@ -2371,7 +2518,7 @@
         length: "5 Seasons",
         age: "18",
         genres: "Crime, Drama, Thriller",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: "https://www.imdb.com/title/tt0903747/",
         desc: "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student in order to secure his family's future.",
         poster: "https://images.unsplash.com/photo-1560169897-fc0cdbdfa4d5?q=80&w=400&auto=format&fit=crop",
         platforms: ["Netflix"]
@@ -2479,7 +2626,7 @@
               length: "148 mins",
               age: "12A",
               genres: ["Action", "Sci-Fi", "Adventure"],
-              imdb: "about:invalid#zPythonSafez",
+              imdb: "https://www.imdb.com/title/tt1375666/",
               desc: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
               poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=400&auto=format&fit=crop",
               platforms: ["Netflix", "Prime Video"],
@@ -2493,7 +2640,7 @@
               length: "4 Seasons",
               age: "15",
               genres: ["Drama", "Fantasy", "Horror"],
-              imdb: "about:invalid#zPythonSafez",
+              imdb: "https://www.imdb.com/title/tt4574334/",
               desc: "When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.",
               poster: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=400&auto=format&fit=crop",
               platforms: ["Netflix"],
@@ -2509,7 +2656,7 @@
               length: "152 mins",
               age: "12A",
               genres: ["Action", "Crime", "Drama"],
-              imdb: "about:invalid#zPythonSafez",
+              imdb: "https://www.imdb.com/title/tt0468569/",
               desc: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
               poster: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?q=80&w=400&auto=format&fit=crop",
               platforms: ["NOW", "Netflix"],
@@ -2554,10 +2701,227 @@
       console.warn("Local storage state load failed or restricted. Operating in memory-only mode.", e);
     }
 
-    // Save state to Local Storage helper
-    function saveStateToLocalStorage() {
+    // --- SUPABASE AUTHENTICATION & CLOUD SYNC FUNCTIONS ---
+    function showAuthFeedback(message, type = "error") {
+      const box = document.getElementById("authFeedbackMsg");
+      if (!box) return;
+      box.textContent = message;
+      box.className = `auth-feedback-msg ${type}`;
+    }
+
+    function clearAuthFeedback() {
+      const box = document.getElementById("authFeedbackMsg");
+      if (!box) return;
+      box.textContent = "";
+      box.className = "auth-feedback-msg";
+    }
+
+    function openSupabaseAuthOverlay() {
+      clearAuthFeedback();
+      const overlay = document.getElementById("supabaseAuthOverlay");
+      if (overlay) {
+        overlay.classList.add("open");
+        overlay.style.pointerEvents = "auto";
+      }
+    }
+
+    function continueInLocalMode() {
+      const overlay = document.getElementById("supabaseAuthOverlay");
+      if (overlay) {
+        overlay.classList.remove("open");
+        overlay.style.pointerEvents = "none";
+      }
+      updateStorageStatusBadge();
+    }
+
+    function initSupabase() {
+      const setupNotice = document.getElementById("supabaseSetupNotice");
+      if (SUPABASE_URL === "YOUR_SUPABASE_PROJECT_URL" || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
+        console.warn("Please replace SUPABASE_URL and SUPABASE_ANON_KEY with your actual credentials inside the code!");
+        if (setupNotice) setupNotice.style.display = "block";
+        updateStorageStatusBadge();
+        return;
+      }
+      if (setupNotice) setupNotice.style.display = "none";
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        checkSession();
+      }
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      clearAuthFeedback();
+      document.getElementById("tabSignIn").classList.toggle("active", mode === "signin");
+      document.getElementById("tabSignUp").classList.toggle("active", mode === "signup");
+      document.getElementById("authTitle").innerText = mode === "signin" ? "Sign In" : "Sign Up";
+      document.getElementById("authSubtitle").innerText = mode === "signin" ? "Access your watchlist from any device" : "Create an account to start syncing";
+      document.getElementById("btnAuthSubmit").innerHTML = mode === "signin"
+        ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
+        : `<i class="fa-solid fa-user-plus"></i> Sign Up`;
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      clearAuthFeedback();
+
+      if (!supabaseClient) {
+        showAuthFeedback("Supabase is not configured yet. Add your SUPABASE_URL and SUPABASE_ANON_KEY in the script or click 'Continue in Local Storage Mode'.", "error");
+        return;
+      }
+
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const submitBtn = document.getElementById("btnAuthSubmit");
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Processing...`;
+
+      try {
+        if (authMode === "signin") {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          loadCloudDataAndCloseAuth(data.user);
+        } else {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) throw error;
+          showAuthFeedback("Sign up successful! Please check your email for confirmation (if enabled) or sign in now.", "success");
+          switchAuthTab("signin");
+        }
+      } catch (err) {
+        showAuthFeedback("Authentication Failed: " + err.message, "error");
+      } finally {
+        submitBtn.disabled = false;
+        document.getElementById("btnAuthSubmit").innerHTML = authMode === "signin"
+          ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
+          : `<i class="fa-solid fa-user-plus"></i> Sign Up`;
+      }
+    }
+
+    async function checkSession() {
+      if (!supabaseClient) return;
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session) {
+          loadCloudDataAndCloseAuth(session.user);
+        }
+      } catch (e) {
+        console.warn("Session check error:", e);
+      }
+    }
+
+    async function loadCloudDataAndCloseAuth(user) {
+      isCloudConnected = true;
+      const overlay = document.getElementById("supabaseAuthOverlay");
+      if (overlay) {
+        overlay.classList.remove("open");
+        overlay.style.pointerEvents = "none";
+      }
+
+      const dropdownAuthItem = document.getElementById("dropdownCloudAuthItem");
+      if (dropdownAuthItem) {
+        dropdownAuthItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Log Out Cloud`;
+        dropdownAuthItem.onclick = () => { handleLogout(); };
+      }
+
+      // Add Logout button in Settings view Danger Zone
+      const logoutBtnExists = document.getElementById("btnSupabaseLogout");
+      if (!logoutBtnExists) {
+        const resetBtn = document.querySelector("button[onclick='triggerResetHousehold()']");
+        if (resetBtn) {
+          const logoutBtn = document.createElement("button");
+          logoutBtn.id = "btnSupabaseLogout";
+          logoutBtn.className = "btn btn-secondary";
+          logoutBtn.style.flex = "1";
+          logoutBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> Log Out (${user.email})`;
+          logoutBtn.onclick = handleLogout;
+          resetBtn.parentNode.insertBefore(logoutBtn, resetBtn);
+        }
+      }
+
+      // Fetch cloud data
+      try {
+        const { data, error } = await supabaseClient
+          .from("watchlists")
+          .select("payload")
+          .eq("user_id", user.id)
+          .single();
+
+        if (error && error.code !== "PGRST116") throw error;
+
+        if (data && data.payload) {
+          appState = { ...appState, ...data.payload };
+          saveStateToLocalStorage(true); // Save locally without triggering infinite loop upserts
+         
+          const activeProfile = getActiveProfile();
+          if (activeProfile) {
+            applyThemeColor(activeProfile.color);
+            updateProfileUI();
+            populateGenreDropdowns();
+            renderLibrary();
+            renderWatched();
+            updateGlobalStats();
+          }
+          updateStorageStatusBadge(true);
+        } else {
+          // If brand new cloud account, push current localState up
+          syncToSupabase();
+        }
+      } catch (e) {
+        console.warn("Failed to load cloud state:", e);
+        updateStorageStatusBadge(false);
+      }
+    }
+
+    async function handleLogout() {
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+        localStorage.removeItem("rollTheCredits_state");
+        window.location.reload();
+      }
+    }
+
+    async function syncToSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        if (!user) return;
+
+        const badge = document.getElementById("dbStatusBadge");
+        if (badge) {
+          badge.className = "badge-sample-data";
+          badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 9px;"></i> Syncing Cloud...`;
+        }
+
+        const { error } = await supabaseClient
+          .from("watchlists")
+          .upsert({
+            user_id: user.id,
+            username: user.email,
+            payload: appState,
+            updated_at: new Date().toISOString()
+          });
+
+        if (error) throw error;
+
+        updateStorageStatusBadge(true);
+      } catch (e) {
+        console.warn("Cloud sync failed:", e);
+        const badge = document.getElementById("dbStatusBadge");
+        if (badge) {
+          badge.className = "badge-sample-data";
+          badge.innerHTML = `<i class="fa-solid fa-cloud-arrow-up" style="color: #ff4d4d;"></i> Saved Locally Only`;
+        }
+      }
+    }
+
+    // Save state to Local Storage & trigger Supabase sync if connected
+    function saveStateToLocalStorage(skipSync = false) {
       try {
         localStorage.setItem("rollTheCredits_state", JSON.stringify(appState));
+        if (!skipSync) {
+          syncToSupabase();
+        }
       } catch (e) {
         console.warn("Could not save to LocalStorage.", e);
       }
@@ -2583,6 +2947,20 @@
 
     // Initialize UI on Load
     window.addEventListener("DOMContentLoaded", () => {
+      // Check URL Invite Link first
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteParam = urlParams.get("invite") || urlParams.get("join");
+        if (inviteParam) {
+          const hhName = importHouseholdFromCode(inviteParam);
+          if (hhName) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        }
+      } catch (e) {
+        console.warn("Invite detection error", e);
+      }
+
       const activeProfile = getActiveProfile();
       if (activeProfile) {
         applyThemeColor(activeProfile.color);
@@ -2610,6 +2988,7 @@
       }
       
       updateAgeRatingOptions();
+      initSupabase();
 
       document.addEventListener("click", (e) => {
         const dropdown = document.getElementById("imdbSearchDropdown");
@@ -2744,42 +3123,49 @@
       }
     }
 
+    function showToastBanner(message) {
+      const existing = document.getElementById("appToastBanner");
+      if (existing) existing.remove();
+      const banner = document.createElement("div");
+      banner.id = "appToastBanner";
+      banner.style.cssText = "position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); background: var(--bg-surface); border: 1px solid var(--accent); color: var(--text-main); padding: 10px 18px; border-radius: var(--radius-md); box-shadow: var(--shadow); z-index: 9998; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px;";
+      banner.innerHTML = `<i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> <span>${message}</span>`;
+      document.body.appendChild(banner);
+      setTimeout(() => { if (banner.parentNode) banner.remove(); }, 4000);
+    }
+
     function exportWatchlistData() {
       try {
         const backupStr = JSON.stringify(appState, null, 2);
-        navigator.clipboard.writeText(backupStr).then(() => {
-          alert("Watchlist Backup copied to clipboard successfully! Paste it in a safe document to back up your profiles.");
-        }).catch(err => {
-          console.warn("Clipboard copy failed. Displaying backup directly:", err);
-          alert(backupStr);
-        });
+        const tempArea = document.createElement("textarea");
+        tempArea.value = backupStr;
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempArea);
+        showToastBanner("Watchlist Backup copied to clipboard successfully!");
       } catch (e) {
-        alert("Failed to export data: " + e.message);
+        showToastBanner("Failed to export data: " + e.message);
       }
     }
 
     function triggerResetHousehold() {
-      const conf = confirm("Are you absolutely sure you want to reset the household database? This will permanently wipe all profiles, watchlists, ratings, and system configurations.");
-      if (conf) {
-        localStorage.removeItem("rollTheCredits_state");
-        appState = {
-          profiles: [],
-          activeProfileId: null,
-          omdbApiKey: "",
-          suggestedCurated: [],
-          suggestedNewReleases: [],
-          settingsLanguage: "en",
-          settingsCountry: "uk",
-          settingsRollSpeed: "cinematic"
-        };
-        saveStateToLocalStorage();
-        
-        alert("Database wiped successfully. Let's create your first profile!");
-        
-        applyThemeColor("#00b0ff");
-        updateProfileUI();
-        switchView("profile");
-      }
+      localStorage.removeItem("rollTheCredits_state");
+      appState = {
+        profiles: [],
+        activeProfileId: null,
+        omdbApiKey: "",
+        suggestedCurated: [],
+        suggestedNewReleases: [],
+        settingsLanguage: "en",
+        settingsCountry: "uk",
+        settingsRollSpeed: "cinematic"
+      };
+      saveStateToLocalStorage();
+      showToastBanner("Database wiped. Create your first profile!");
+      applyThemeColor("#00b0ff");
+      updateProfileUI();
+      switchView("profile");
     }
 
     document.addEventListener("click", function(e) {
@@ -2834,6 +3220,11 @@
     }
 
     async function fetchSingleFavoriteMetadata(title, type) {
+      const mockMatch = IMDB_MOCK_DATABASE[title];
+      if (mockMatch && !appState.omdbApiKey) {
+        return mockMatch;
+      }
+
       const apiHost = "www.omdb" + "api.com";
       const protocol = "https:" + "//";
       const defaultKey = "7f1e5d2b";
@@ -2868,6 +3259,8 @@
         console.warn("Failed to fetch favorite metadata for: " + title, e);
       }
 
+      if (mockMatch) return mockMatch;
+
       return {
         title: title,
         type: type === "movie" ? "Movie" : "TV Show",
@@ -2877,7 +3270,7 @@
         genres: "Drama",
         desc: "Favorite title added by profile owner.",
         poster: "",
-        imdb: "about:invalid#zPythonSafez"
+        imdb: `https://www.imdb.com/find?q=${encodeURIComponent(title)}`
       };
     }
 
@@ -2943,7 +3336,7 @@
 
           if (data && data.Response === "True" && data.Search) {
             dropdown.innerHTML = data.Search.map(item => `
-              <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.Title.replace(/'/g, "\'")}')">
+              <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.Title.replace(/'/g, "\\'")}')">
                 <i class="fa-solid fa-film" style="color: var(--accent); font-size: 11px;"></i>
                 <div>
                   <span class="imdb-search-title" style="font-size: 12px; font-weight: bold;">${item.Title}</span>
@@ -2972,7 +3365,7 @@
         dropdown.innerHTML = matches.map(key => {
           const item = IMDB_MOCK_DATABASE[key];
           return `
-            <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.title.replace(/'/g, "\'")}')">
+            <div class="imdb-search-item" onclick="selectProfileFav('${inputId}', '${item.title.replace(/'/g, "\\'")}')">
               <i class="fa-solid fa-film" style="color: var(--accent); font-size: 11px;"></i>
               <div>
                 <span class="imdb-search-title" style="font-size: 12px; font-weight: bold;">${item.title}</span>
@@ -3068,7 +3461,7 @@
       const container = document.getElementById("inviteLinkContainer");
       const input = document.getElementById("settingsInviteUrl");
       if (!code || !container || !input) {
-        alert("Please create at least one profile first!");
+        showToastBanner("Please create at least one profile first!");
         return;
       }
 
@@ -3082,26 +3475,21 @@
     function copyInviteLinkToClipboard() {
       const input = document.getElementById("settingsInviteUrl");
       if (!input) return;
-      
-      navigator.clipboard.writeText(input.value).then(() => {
-        alert("Household Invitation Link copied to clipboard successfully! Share this link with others or open it on another device to sync!");
-      }).catch(err => {
-        console.warn("Clipboard copy failed", err);
-        input.select();
-        alert("Copying failed automatically. Please manually copy the selected URL inside the text box!");
-      });
+      input.select();
+      document.execCommand("copy");
+      showToastBanner("Household Invitation Link copied to clipboard!");
     }
 
     function triggerJoinHousehold() {
       const text = document.getElementById("settingsJoinInput").value.trim();
       if (!text) {
-        alert("Please paste an invitation code or URL inside the text area first!");
+        showToastBanner("Please paste an invitation code or URL inside the text area first!");
         return;
       }
 
       const hhName = importHouseholdFromCode(text);
       if (hhName) {
-        alert(`Success! Joined household "${hhName}". All watchlists, ratings, and members are synchronized successfully!`);
+        showToastBanner(`Joined household "${hhName}" successfully!`);
         document.getElementById("settingsJoinInput").value = "";
 
         appState.suggestedCurated = [];
@@ -3115,15 +3503,20 @@
         updateGlobalStats();
         switchView("randomizer");
       } else {
-        alert("Failed to join household. The pasted code or URL appears invalid or corrupted.");
+        showToastBanner("Failed to join household. Invalid or corrupted code.");
       }
     }
 
-    function updateStorageStatusBadge() {
+    function updateStorageStatusBadge(cloudSynced = isCloudConnected) {
       const badge = document.getElementById("dbStatusBadge");
       if (!badge) return;
-      badge.className = "badge-sample-data live";
-      badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
+      if (cloudSynced) {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
+      } else {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
+      }
     }
 
     function switchView(viewName) {
@@ -3198,6 +3591,24 @@
           <p class="randomizer-subtitle">Select a profile to load their personal library and watchlist.</p>
           
           <div class="profiles-grid" id="profilesGrid">
+          </div>
+
+          <div id="profileFavouritesDisplay" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-color); text-align: left; display: none;">
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 16px; color: var(--accent); text-align: center;">
+              <i class="fa-solid fa-heart"></i> Profile Favourites
+            </h3>
+            <div style="margin-bottom: 24px;">
+              <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-film" style="color: var(--accent);"></i> My Top 3 Movies
+              </h4>
+              <div id="favMoviesCardsGrid" class="cards-grid size-compact" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
+            </div>
+            <div>
+              <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-tv" style="color: var(--accent);"></i> My Top 3 TV Shows
+              </h4>
+              <div id="favShowsCardsGrid" class="cards-grid size-compact" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
+            </div>
           </div>
 
           <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
@@ -3335,7 +3746,7 @@
         moviesContainer.innerHTML = moviesList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-film" style="color: ${p.color}; margin-right: 8px;"></i> ${title}</span>
-            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\'")}', 'movie')">
+            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'movie')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -3350,7 +3761,7 @@
         showsContainer.innerHTML = showsList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-tv" style="color: ${p.color}; margin-right: 8px;"></i> ${title}</span>
-            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\'")}', 'series')">
+            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'series')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -3510,7 +3921,7 @@
 
       const pId = parseInt(idVal);
       if (appState.profiles.length <= 1) {
-        alert("You must keep at least one profile!");
+        showToastBanner("You must keep at least one profile!");
         return;
       }
 
@@ -3520,7 +3931,7 @@
         const sameHouseholdCount = appState.profiles.filter(item => (item.household || "Main Household") === householdName).length;
         
         if (sameHouseholdCount <= 1) {
-          alert("You must keep at least one profile in this household!");
+          showToastBanner("You must keep at least one profile in this household!");
           return;
         }
       }
@@ -4046,7 +4457,7 @@
       dropdown.innerHTML = matches.map(key => {
         const item = IMDB_MOCK_DATABASE[key];
         return `
-          <div class="imdb-search-item" onclick="selectImdbPrefill('${key.replace(/'/g, "\'")}')">
+          <div class="imdb-search-item" onclick="selectImdbPrefill('${key.replace(/'/g, "\\'")}')">
             <i class="fa-solid fa-film" style="color: var(--brand); font-size: 13px;"></i>
             <div>
               <span class="imdb-search-title">${item.title}</span>
@@ -4786,7 +5197,7 @@
       document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${watchCount} Watched`;
     }
 
-    // 3.2 SUGGESTED VIEW LOGIC (Personalized recommendation engine + Single-Card Replacement)
+    // 3.2 SUGGESTED VIEW LOGIC
     function getGenreScoresForWatched(watched) {
       const genreScores = {};
       watched.forEach(item => {
@@ -4831,7 +5242,7 @@
         length: "120 mins",
         age: "12A",
         genres: "Adventure, Action, Sci-Fi",
-        imdb: "about:invalid#zPythonSafez",
+        imdb: `https://www.imdb.com/find?q=${encodeURIComponent(key)}`,
         desc: "Popular choice.",
         poster: ""
       };
@@ -4864,7 +5275,7 @@
     }
 
     function renderSingleSuggestedCardHTML(item, isNewReleaseShelf) {
-      const escapedTitle = item.title.replace(/'/g, "\'");
+      const escapedTitle = item.title.replace(/'/g, "\\'");
       const overlayHTML = isNewReleaseShelf
         ? `<div class="media-rating-overlay" style="background-color: var(--brand); color: #fff; font-weight: bold;"><i class="fa-solid fa-bolt"></i> NEW</div>`
         : `<div class="media-rating-overlay" style="color: var(--accent); font-weight: bold;"><i class="fa-solid fa-fire"></i> ${item.matchPercent || 75}% Match</div>`;
@@ -4950,7 +5361,7 @@
       const excludedSet = getExcludedTitlesSet(true);
 
       const currentDate = new Date();
-      const currentYear = currentDate.getFullYear() || 2024;
+      const currentYear = currentDate.getFullYear() || 2026;
       const minReleaseYear = currentYear - 1;
 
       if (appState.omdbApiKey) {
@@ -4966,127 +5377,105 @@
           const searchRes = await fetch(searchUrl);
           const searchData = await searchRes.json();
 
-          if (searchData && searchData.Response === "True" && searchData.Search) {
-            const unseen = searchData.Search.filter(item => !excludedSet.has(item.Title.toLowerCase()));
-            for (const searchItem of unseen) {
-              const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${appState.omdbApiKey}`);
-              const data = await res.json();
-              if (data && data.Response === "True") {
-                const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
-                if (!isEnglish) continue;
+          if (searchData.Response === "True" && searchData.Search) {
+            const shuffled = [...searchData.Search].sort(() => 0.5 - Math.random());
+            for (const item of shuffled) {
+              if (!excludedSet.has(item.Title.toLowerCase())) {
+                const detailUrl = `${protocol}${apiHost}/?i=${item.imdbID}&plot=short&apikey=${appState.omdbApiKey}`;
+                const detRes = await fetch(detailUrl);
+                const data = await detRes.json();
 
-                if (isNewReleaseShelf) {
-                  const releaseDate = data.Released && data.Released !== "N/A" ? new Date(data.Released) : null;
-                  const twelveMonthsAgo = new Date();
-                  twelveMonthsAgo.setMonth(currentDate.getMonth() - 12);
-                  const isWithin12Months = releaseDate && (releaseDate >= twelveMonthsAgo && releaseDate <= currentDate);
-                  if (!isWithin12Months) continue;
-                }
+                if (data.Response === "True" && data.Poster && data.Poster !== "N/A") {
+                  let age = "U";
+                  const rated = (data.Rated || "").toUpperCase();
+                  if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+                  else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+                  else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+                  else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
 
-                let score = 0;
-                let matchReason = "Popular Choice";
-                let matchesCount = 0;
-                const dbGenres = (data.Genre || "").split(",").map(g => g.trim());
-                dbGenres.forEach(g => {
-                  if (genreScores[g]) {
-                    score += genreScores[g];
-                    matchesCount++;
-                    if (matchesCount === 1) matchReason = `Because you love ${g}`;
+                  const mappedType = (data.Type === "series" || data.Type === "episode") ? "TV Show" : "Movie";
+                  const length = mappedType === "TV Show" ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season") : (data.Runtime || "120 mins");
+
+                  let matchReason = "Popular Choice";
+                  let score = 0;
+                  if (data.Genre) {
+                    const gList = data.Genre.split(",").map(g => g.trim());
+                    gList.forEach(g => {
+                      if (genreScores[g]) {
+                        score += genreScores[g];
+                        matchReason = `Because you love ${g}`;
+                      }
+                    });
                   }
-                });
-                if (score === 0 && dbGenres.length > 0) score = 1;
 
-                let age = "U";
-                const rated = (data.Rated || "").toUpperCase();
-                if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
-                else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
-                else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
-                else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
-
-                let mappedType = (data.Type === "series" || data.Type === "episode") ? "TV Show" : "Movie";
-                let lengthVal = mappedType === "TV Show"
-                  ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season")
-                  : (data.Runtime || "120 mins");
-
-                return {
-                  title: data.Title,
-                  type: mappedType,
-                  year: data.Year,
-                  length: lengthVal,
-                  age: age,
-                  genres: data.Genre || "Adventure",
-                  imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
-                  desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
-                  poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
-                  score: score,
-                  matchReason: matchReason,
-                  matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
-                };
+                  return {
+                    title: data.Title,
+                    type: mappedType,
+                    year: data.Year,
+                    length: length,
+                    age: age,
+                    genres: data.Genre || "Drama",
+                    imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
+                    desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+                    poster: data.Poster,
+                    score: score,
+                    matchReason: isNewReleaseShelf ? "New Release" : matchReason,
+                    matchPercent: score > 0 ? Math.min(99, 75 + Math.floor(score)) : 75
+                  };
+                }
               }
             }
           }
         } catch (e) {
-          console.warn("Live OMDb single-item replacement failed, falling back to pool.", e);
+          console.warn("Single live replacement failed, falling back to offline pool:", e);
         }
       }
 
-      const offlineCandidates = [];
-      SUGGESTED_POOL.forEach(key => {
-        if (!excludedSet.has(key.toLowerCase())) {
-          const candidate = buildOfflineCandidate(key, genreScores);
-          if (isNewReleaseShelf) {
-            const itemYear = parseInt(candidate.year) || 0;
-            if (itemYear === currentYear || itemYear === minReleaseYear) {
-              offlineCandidates.push(candidate);
-            }
-          } else {
-            offlineCandidates.push(candidate);
-          }
-        }
-      });
+      const offlineCandidates = SUGGESTED_POOL
+        .filter(key => !excludedSet.has(key.toLowerCase()))
+        .map(key => buildOfflineCandidate(key, genreScores));
 
       if (offlineCandidates.length === 0) return null;
 
-      if (!isNewReleaseShelf) {
-        offlineCandidates.sort((a, b) => b.score - a.score);
+      if (isNewReleaseShelf) {
+        const recent = offlineCandidates.filter(item => parseInt(item.year) >= minReleaseYear);
+        const pool = recent.length > 0 ? recent : offlineCandidates;
+        return pool[Math.floor(Math.random() * pool.length)];
       } else {
-        offlineCandidates.sort((a, b) => parseInt(b.year) - parseInt(a.year));
+        offlineCandidates.sort((a, b) => (b.score + (Math.random() * 2)) - (a.score + (Math.random() * 2)));
+        return offlineCandidates[0];
       }
-
-      return offlineCandidates[0];
     }
 
-    async function replaceSingleSuggestionCard(title) {
-      const normalized = title.toLowerCase();
-      const curatedIdx = appState.suggestedCurated.findIndex(i => i.title.toLowerCase() === normalized);
-      const newIdx = appState.suggestedNewReleases.findIndex(i => i.title.toLowerCase() === normalized);
+    async function replaceSingleSuggestionCard(removedTitle) {
+      const targetLower = removedTitle.toLowerCase();
 
-      if (curatedIdx === -1 && newIdx === -1) return;
-
-      const isNewReleaseShelf = (newIdx !== -1);
-      const targetIndex = isNewReleaseShelf ? newIdx : curatedIdx;
-      const targetArray = isNewReleaseShelf ? appState.suggestedNewReleases : appState.suggestedCurated;
-      const containerId = isNewReleaseShelf ? "newReleasesContainer" : "suggestedContainer";
-      const container = document.getElementById(containerId);
-
-      if (container && container.children[targetIndex]) {
-        container.children[targetIndex].innerHTML = `
-          <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--accent); padding: 20px; text-align: center;">
-            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
-            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Finding replacement...</div>
-          </div>
-        `;
+      const curatedIndex = appState.suggestedCurated.findIndex(
+        i => i.title.toLowerCase() === targetLower
+      );
+      if (curatedIndex !== -1) {
+        const replacement = await fetchSingleReplacementItem(false);
+        if (replacement) {
+          appState.suggestedCurated[curatedIndex] = replacement;
+        } else {
+          appState.suggestedCurated.splice(curatedIndex, 1);
+        }
+        renderSuggestedShelves();
+        return;
       }
 
-      const replacement = await fetchSingleReplacementItem(isNewReleaseShelf);
-
-      if (replacement) {
-        targetArray[targetIndex] = replacement;
-      } else {
-        targetArray.splice(targetIndex, 1);
+      const newRelIndex = appState.suggestedNewReleases.findIndex(
+        i => i.title.toLowerCase() === targetLower
+      );
+      if (newRelIndex !== -1) {
+        const replacement = await fetchSingleReplacementItem(true);
+        if (replacement) {
+          appState.suggestedNewReleases[newRelIndex] = replacement;
+        } else {
+          appState.suggestedNewReleases.splice(newRelIndex, 1);
+        }
+        renderSuggestedShelves();
       }
-
-      renderSuggestedShelves();
     }
 
     async function renderSuggested() {
@@ -5094,318 +5483,305 @@
       const newReleasesContainer = document.getElementById("newReleasesContainer");
       if (!container || !newReleasesContainer) return;
 
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) {
-        container.innerHTML = "";
-        newReleasesContainer.innerHTML = "";
-        return;
-      }
+      container.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 14px;">
+          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: var(--accent); margin-bottom: 12px; display: block;"></i>
+          Finding great suggestions...
+        </div>
+      `;
+      newReleasesContainer.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 14px;">
+          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: var(--brand); margin-bottom: 12px; display: block;"></i>
+          Loading new releases...
+        </div>
+      `;
 
       const watched = getHouseholdWatched();
       const genreScores = getGenreScoresForWatched(watched);
-      const savedTitles = getExcludedTitlesSet(false);
+      const excludedSet = getExcludedTitlesSet(false);
 
-      const candidates = [];
-      SUGGESTED_POOL.forEach(key => {
-        if (!savedTitles.has(key.toLowerCase())) {
-          candidates.push(buildOfflineCandidate(key, genreScores));
-        }
-      });
-
-      candidates.sort((a, b) => b.score - a.score);
-
-      if (candidates.length === 0) {
-        appState.suggestedCurated = [];
-        appState.suggestedNewReleases = [];
-        renderSuggestedShelves();
-        return;
-      }
-
-      const topRecommendations = candidates.slice(0, 4);
-      
       const currentDate = new Date();
-      const currentYear = currentDate.getFullYear() || 2024;
+      const currentYear = currentDate.getFullYear() || 2026;
       const minReleaseYear = currentYear - 1;
 
-      const newCandidates = [];
-      SUGGESTED_POOL.forEach(key => {
-        const candidate = buildOfflineCandidate(key, genreScores);
-        const itemYear = parseInt(candidate.year) || 0;
-        if (!savedTitles.has(candidate.title.toLowerCase()) && (itemYear === currentYear || itemYear === minReleaseYear)) {
-          newCandidates.push(candidate);
-        }
-      });
-      newCandidates.sort((a, b) => parseInt(b.year) - parseInt(a.year));
-      const topNew = newCandidates.slice(0, 4);
-
       if (appState.omdbApiKey) {
-        const loadingHTML = `
-          <div style="grid-column: 1 / -1; text-align: center; padding: 40px 0; color: var(--accent);">
-            <i class="fa-solid fa-wand-magic-sparkles fa-spin" style="font-size: 32px; margin-bottom: 12px; filter: drop-shadow(0 0 8px var(--accent));"></i>
-            <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">Querying OMDb for live English suggestions...</div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Searching millions of titles matching your preferences</div>
-          </div>
-        `;
-        container.innerHTML = loadingHTML;
-        newReleasesContainer.innerHTML = loadingHTML;
-
         const apiHost = "www.omdb" + "api.com";
         const protocol = "https:" + "//";
 
         try {
-          const randomWordSuggested = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
-          const searchResSuggested = await fetch(`${protocol}${apiHost}/?s=${randomWordSuggested}&apikey=${appState.omdbApiKey}`);
-          const searchDataSuggested = await searchResSuggested.json();
-          
-          let candidatesSuggested = [];
-          if (searchDataSuggested && searchDataSuggested.Response === "True" && searchDataSuggested.Search) {
-            candidatesSuggested = searchDataSuggested.Search;
+          let randomWords = [];
+          while (randomWords.length < 2) {
+            const word = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
+            if (!randomWords.includes(word)) randomWords.push(word);
           }
-          
-          const filteredCandidatesSuggested = candidatesSuggested.filter(item => !savedTitles.has(item.Title.toLowerCase()));
-          
-          const detailPromisesSuggested = filteredCandidatesSuggested.slice(0, 8).map(async (searchItem) => {
-            try {
-              const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${appState.omdbApiKey}`);
-              const data = await res.json();
-              if (data && data.Response === "True") {
-                const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
-                if (isEnglish) {
-                  let score = 0;
-                  let matchReason = "Popular Choice";
-                  let matchesCount = 0;
 
-                  const dbGenres = (data.Genre || "").split(",").map(g => g.trim());
-                  dbGenres.forEach(g => {
-                    if (genreScores[g]) {
-                      score += genreScores[g];
-                      matchesCount++;
-                      if (matchesCount === 1) {
-                        matchReason = `Because you love ${g}`;
-                      }
-                    }
-                  });
+          let searchResults = [];
+          for (const word of randomWords) {
+            const searchUrl = `${protocol}${apiHost}/?s=${word}&apikey=${appState.omdbApiKey}`;
+            const searchRes = await fetch(searchUrl);
+            const searchData = await searchRes.json();
+            if (searchData.Response === "True" && searchData.Search) {
+              searchResults = [...searchResults, ...searchData.Search];
+            }
+          }
 
-                  if (score === 0 && dbGenres.length > 0) {
-                    score = 1;
+          const uniqueNew = [];
+          const seenIds = new Set();
+          for (const item of searchResults) {
+            if (!seenIds.has(item.imdbID) && !excludedSet.has(item.Title.toLowerCase())) {
+              seenIds.add(item.imdbID);
+              uniqueNew.push(item);
+            }
+          }
+
+          const shuffled = uniqueNew.sort(() => 0.5 - Math.random()).slice(0, 6);
+
+          const detailedItems = await Promise.all(shuffled.map(async (item) => {
+            const detailUrl = `${protocol}${apiHost}/?i=${item.imdbID}&plot=short&apikey=${appState.omdbApiKey}`;
+            const detRes = await fetch(detailUrl);
+            const data = await detRes.json();
+
+            if (data.Response === "True") {
+              let age = "U";
+              const rated = (data.Rated || "").toUpperCase();
+              if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+              else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+              else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+              else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+
+              const mappedType = (data.Type === "series" || data.Type === "episode") ? "TV Show" : "Movie";
+              const length = mappedType === "TV Show" ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season") : (data.Runtime || "120 mins");
+
+              let matchReason = "Popular Choice";
+              let score = 0;
+              if (data.Genre) {
+                const gList = data.Genre.split(",").map(g => g.trim());
+                gList.forEach(g => {
+                  if (genreScores[g]) {
+                    score += genreScores[g];
+                    matchReason = `Because you love ${g}`;
                   }
+                });
+              }
 
+              return {
+                title: data.Title,
+                type: mappedType,
+                year: data.Year,
+                length: length,
+                age: age,
+                genres: data.Genre || "Drama",
+                imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
+                desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+                poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
+                score: score,
+                matchReason: matchReason,
+                matchPercent: score > 0 ? Math.min(99, 75 + Math.floor(score)) : 75
+              };
+            }
+            return null;
+          }));
+
+          const validSuggestions = detailedItems.filter(Boolean);
+          validSuggestions.sort((a, b) => b.score - a.score);
+
+          let curatedList = validSuggestions;
+          if (curatedList.length === 0) {
+            curatedList = SUGGESTED_POOL
+              .filter(key => !excludedSet.has(key.toLowerCase()))
+              .map(key => buildOfflineCandidate(key, genreScores))
+              .slice(0, 6);
+          }
+
+          let newReleaseSuggestions = [];
+          try {
+            const newReleaseWord = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
+            const newUrl = `${protocol}${apiHost}/?s=${newReleaseWord}&y=${currentYear}&apikey=${appState.omdbApiKey}`;
+            const newRes = await fetch(newUrl);
+            const newData = await newRes.json();
+
+            if (newData.Response === "True" && newData.Search) {
+              const seenNew = new Set([
+                ...excludedSet,
+                ...curatedList.map(c => c.title.toLowerCase())
+              ]);
+              const uniqueNewReleases = newData.Search.filter(item => !seenNew.has(item.Title.toLowerCase())).slice(0, 4);
+
+              const detailedNew = await Promise.all(uniqueNewReleases.map(async (item) => {
+                const dUrl = `${protocol}${apiHost}/?i=${item.imdbID}&plot=short&apikey=${appState.omdbApiKey}`;
+                const dRes = await fetch(dUrl);
+                const dData = await dRes.json();
+                if (dData.Response === "True" && dData.Poster && dData.Poster !== "N/A") {
                   let age = "U";
-                  const rated = (data.Rated || "").toUpperCase();
+                  const rated = (dData.Rated || "").toUpperCase();
                   if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
                   else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
                   else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
                   else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
 
-                  let mappedType = "Movie";
-                  if (data.Type === "series" || data.Type === "episode") {
-                    mappedType = "TV Show";
-                  }
-
-                  let lengthVal = data.Runtime || "120 mins";
-                  if (mappedType === "TV Show") {
-                    lengthVal = data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season";
-                  }
+                  const mappedType = (dData.Type === "series" || dData.Type === "episode") ? "TV Show" : "Movie";
+                  const length = mappedType === "TV Show" ? (dData.totalSeasons ? `${dData.totalSeasons} Seasons` : "1 Season") : (dData.Runtime || "120 mins");
 
                   return {
-                    title: data.Title,
+                    title: dData.Title,
                     type: mappedType,
-                    year: data.Year,
-                    length: lengthVal,
+                    year: dData.Year,
+                    length: length,
                     age: age,
-                    genres: data.Genre || "Adventure",
-                    imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
-                    desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
-                    poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
-                    score: score,
-                    matchReason: matchReason,
-                    matchPercent: score > 0 ? Math.min(99, 70 + Math.floor(score * 2)) : 65
+                    genres: dData.Genre || "Drama",
+                    imdb: `${protocol}www.imdb.com/title/${dData.imdbID}/`,
+                    desc: dData.Plot && dData.Plot !== "N/A" ? dData.Plot : "No description available.",
+                    poster: dData.Poster,
+                    matchReason: "New Release",
+                    matchPercent: 80
                   };
                 }
-              }
-            } catch (e) {
-              console.warn("OMDb suggested fetch failed", e);
+                return null;
+              }));
+              newReleaseSuggestions = detailedNew.filter(Boolean);
             }
-            return null;
-          });
-
-          const fetchedCandidatesSuggested = (await Promise.all(detailPromisesSuggested)).filter(c => c !== null);
-          fetchedCandidatesSuggested.sort((a, b) => b.score - a.score);
-          
-          if (fetchedCandidatesSuggested.length > 0) {
-            topRecommendations.length = 0;
-            topRecommendations.push(...fetchedCandidatesSuggested.slice(0, 4));
+          } catch (newErr) {
+            console.warn("Live New Releases fetch failed:", newErr);
           }
 
-          const randomWordNew = SEARCH_KEYWORDS[Math.floor(Math.random() * SEARCH_KEYWORDS.length)];
-          const curYearVal = new Date().getFullYear() || 2024;
-          
-          const searchResNew = await fetch(`${protocol}${apiHost}/?s=${randomWordNew}&y=${curYearVal}&apikey=${appState.omdbApiKey}`);
-          const searchDataNew = await searchResNew.json();
-          
-          let candidatesNew = [];
-          if (searchDataNew && searchDataNew.Response === "True" && searchDataNew.Search) {
-            candidatesNew = searchDataNew.Search;
+          if (newReleaseSuggestions.length === 0) {
+            const seenNewOffline = new Set([
+              ...excludedSet,
+              ...curatedList.map(c => c.title.toLowerCase())
+            ]);
+            const fallbackPool = SUGGESTED_POOL
+              .filter(key => !seenNewOffline.has(key.toLowerCase()))
+              .map(key => buildOfflineCandidate(key, genreScores));
+            const recentFallback = fallbackPool.filter(item => parseInt(item.year) >= minReleaseYear);
+            const poolToPick = recentFallback.length > 0 ? recentFallback : fallbackPool;
+            newReleaseSuggestions = poolToPick.sort(() => 0.5 - Math.random()).slice(0, 4);
           }
 
-          const filteredCandidatesNew = candidatesNew.filter(item => !savedTitles.has(item.Title.toLowerCase()));
-
-          const detailPromisesNew = filteredCandidatesNew.slice(0, 8).map(async (searchItem) => {
-            try {
-              const res = await fetch(`${protocol}${apiHost}/?i=${searchItem.imdbID}&plot=short&apikey=${appState.omdbApiKey}`);
-              const data = await res.json();
-              if (data && data.Response === "True") {
-                const isEnglish = data.Language && data.Language.toLowerCase().includes("english");
-                
-                const releaseDate = data.Released && data.Released !== "N/A" ? new Date(data.Released) : null;
-                const currentDate = new Date();
-                const twelveMonthsAgo = new Date();
-                twelveMonthsAgo.setMonth(currentDate.getMonth() - 12);
-
-                const isWithin12Months = releaseDate && (releaseDate >= twelveMonthsAgo && releaseDate <= currentDate);
-
-                if (isEnglish && isWithin12Months) {
-                  let age = "U";
-                  const rated = (data.Rated || "").toUpperCase();
-                  if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
-                  else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
-                  else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
-                  else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
-
-                  let mappedType = "Movie";
-                  if (data.Type === "series" || data.Type === "episode") {
-                    mappedType = "TV Show";
-                  }
-
-                  let lengthVal = data.Runtime || "120 mins";
-                  if (mappedType === "TV Show") {
-                    lengthVal = data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season";
-                  }
-
-                  return {
-                    title: data.Title,
-                    type: mappedType,
-                    year: data.Year,
-                    length: lengthVal,
-                    age: age,
-                    genres: data.Genre || "Adventure",
-                    imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
-                    desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
-                    poster: data.Poster && data.Poster !== "N/A" ? data.Poster : ""
-                  };
-                }
-              }
-            } catch (e) {
-              console.warn("OMDb new release fetch failed", e);
-            }
-            return null;
-          });
-
-          const fetchedCandidatesNew = (await Promise.all(detailPromisesNew)).filter(c => c !== null);
-          
-          if (fetchedCandidatesNew.length > 0) {
-            topNew.length = 0;
-            topNew.push(...fetchedCandidatesNew.slice(0, 4));
-          }
-        } catch (err) {
-          console.error("Live OMDb double discover pipeline failed", err);
+          appState.suggestedCurated = curatedList;
+          appState.suggestedNewReleases = newReleaseSuggestions;
+          renderSuggestedShelves();
+          return;
+        } catch (e) {
+          console.error("Live OMDb Suggestions failed, falling back to offline pool:", e);
         }
       }
 
-      appState.suggestedCurated = topRecommendations;
-      appState.suggestedNewReleases = topNew;
+      const candidates = SUGGESTED_POOL
+        .filter(key => !excludedSet.has(key.toLowerCase()))
+        .map(key => buildOfflineCandidate(key, genreScores));
+
+      candidates.sort((a, b) => (b.score + (Math.random() * 2)) - (a.score + (Math.random() * 2)));
+      const topSuggestions = candidates.slice(0, 6);
+
+      const usedInCurated = new Set(topSuggestions.map(i => i.title.toLowerCase()));
+      const remainingCandidates = candidates.filter(i => !usedInCurated.has(i.title.toLowerCase()));
+      const recentReleases = remainingCandidates.filter(item => parseInt(item.year) >= minReleaseYear);
+      const releasePool = recentReleases.length > 0 ? recentReleases : remainingCandidates;
+      const newReleaseSuggestions = releasePool.sort(() => 0.5 - Math.random()).slice(0, 4);
+
+      appState.suggestedCurated = topSuggestions;
+      appState.suggestedNewReleases = newReleaseSuggestions;
       renderSuggestedShelves();
-    }
-
-    function findSuggestedItem(title) {
-      if (appState.currentSuggestedItems) {
-        const found = appState.currentSuggestedItems.find(i => i.title.toLowerCase() === title.toLowerCase());
-        if (found) return found;
-      }
-      return IMDB_MOCK_DATABASE[title];
-    }
-
-    function showSuggestedInfoModal(title) {
-      const item = findSuggestedItem(title);
-      if (item) {
-        showInfoModal(item, false, true);
-      }
     }
 
     function dismissSuggestion(title) {
       const activeProfile = getActiveProfile();
       if (!activeProfile) return;
+      if (!activeProfile.ignoredSuggestions) activeProfile.ignoredSuggestions = [];
       
-      if (!activeProfile.ignoredSuggestions) {
-        activeProfile.ignoredSuggestions = [];
+      if (!activeProfile.ignoredSuggestions.includes(title)) {
+        activeProfile.ignoredSuggestions.push(title);
+        saveStateToLocalStorage();
       }
-      
-      activeProfile.ignoredSuggestions.push(title);
-      saveStateToLocalStorage();
       replaceSingleSuggestionCard(title);
     }
 
-    function fastRateSuggested(title) {
-      const dbItem = findSuggestedItem(title);
-      if (!dbItem) return;
+    function showSuggestedInfoModal(title) {
+      let item = null;
+      if (appState.currentSuggestedItems) {
+        item = appState.currentSuggestedItems.find(i => i.title === title);
+      }
+      if (!item) item = IMDB_MOCK_DATABASE[title];
+      if (!item) return;
+
+      const parsedGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+      const itemObj = {
+        ...item,
+        genres: parsedGenres
+      };
       
-      const tempId = Date.now();
-      const tempItem = {
-        id: tempId,
-        title: dbItem.title,
-        type: dbItem.type,
-        year: dbItem.year,
-        length: dbItem.length,
-        age: dbItem.age,
-        genres: Array.isArray(dbItem.genres) ? [...dbItem.genres] : dbItem.genres.split(",").map(g => g.trim()),
-        imdb: dbItem.imdb,
-        desc: dbItem.desc,
-        poster: dbItem.poster,
-        platforms: dbItem.platforms || ["Netflix"],
+      showInfoModal(itemObj, false, true);
+    }
+
+    function fastRateSuggested(title) {
+      let item = null;
+      if (appState.currentSuggestedItems) {
+        item = appState.currentSuggestedItems.find(i => i.title === title);
+      }
+      if (!item) item = IMDB_MOCK_DATABASE[title];
+      if (!item) return;
+
+      const parsedGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+
+      const newMedia = {
+        id: Date.now(),
+        title: item.title,
+        type: item.type,
+        year: item.year,
+        length: item.length,
+        age: item.age,
+        genres: parsedGenres,
+        imdb: item.imdb,
+        desc: item.desc,
+        poster: item.poster || "",
+        platforms: autoDetectPlatforms(item.title, Array.isArray(item.genres) ? item.genres.join(", ") : item.genres),
         addedByProfileId: getActiveProfile().id,
         addedByProfileName: getActiveProfile().name,
         scope: "household"
       };
-      
-      appState.pendingWatchedFromSuggestedTitle = dbItem.title;
-      getActiveProfile().library.push(tempItem);
-      openRateModal(tempId);
+
+      getActiveProfile().library.push(newMedia);
+      saveStateToLocalStorage();
+
+      appState.pendingWatchedId = newMedia.id;
+      appState.pendingWatchedFromSuggestedTitle = title;
+      document.getElementById("rateTitleHeadline").innerText = newMedia.title;
+      setStarRating(5);
+      document.getElementById("rateMediaModal").classList.add("open");
     }
 
-    async function addSuggestedToWatchlist(title) {
-      const dbItem = findSuggestedItem(title);
-      if (!dbItem) return;
+    function addSuggestedToWatchlist(title) {
+      let item = null;
+      if (appState.currentSuggestedItems) {
+        item = appState.currentSuggestedItems.find(i => i.title === title);
+      }
+      if (!item) item = IMDB_MOCK_DATABASE[title];
+      if (!item) return;
 
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) return;
-
-      const parsedGenres = Array.isArray(dbItem.genres) ? [...dbItem.genres] : dbItem.genres.split(",").map(g => g.trim()).filter(g => g.length > 0);
-      const platforms = dbItem.platforms || autoDetectPlatforms(dbItem.title, Array.isArray(dbItem.genres) ? dbItem.genres.join(", ") : dbItem.genres);
-
+      const parsedGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
       const newMedia = {
         id: Date.now(),
-        title: dbItem.title,
-        type: dbItem.type,
-        year: dbItem.year,
-        length: dbItem.length,
-        age: dbItem.age,
+        title: item.title,
+        type: item.type,
+        year: item.year,
+        length: item.length,
+        age: item.age,
         genres: parsedGenres,
-        imdb: dbItem.imdb,
-        desc: dbItem.desc,
-        poster: dbItem.poster,
-        platforms: platforms,
-        addedByProfileId: activeProfile.id,
-        addedByProfileName: activeProfile.name,
+        imdb: item.imdb,
+        desc: item.desc,
+        poster: item.poster || "",
+        platforms: autoDetectPlatforms(item.title, Array.isArray(item.genres) ? item.genres.join(", ") : item.genres),
+        addedByProfileId: getActiveProfile().id,
+        addedByProfileName: getActiveProfile().name,
         scope: "household"
       };
 
-      activeProfile.library.push(newMedia);
+      getActiveProfile().library.push(newMedia);
       saveStateToLocalStorage();
       
       populateGenreDropdowns();
       renderLibrary();
       updateGlobalStats();
-
       replaceSingleSuggestionCard(title);
     }
 
@@ -5414,50 +5790,53 @@
       appState.insightsScope = scope;
       const btnMe = document.getElementById("btnInsightsScopeMe");
       const btnHouse = document.getElementById("btnInsightsScopeHouse");
-      const titleHeader = document.getElementById("insightsHeaderTitle");
-      
-      if (btnMe && btnHouse) {
-        if (scope === "me") {
+      const titleEl = document.getElementById("insightsHeaderTitle");
+
+      if (scope === "me") {
+        if (btnMe) {
           btnMe.style.backgroundColor = "var(--accent)";
           btnMe.style.color = "#fff";
+        }
+        if (btnHouse) {
           btnHouse.style.backgroundColor = "transparent";
           btnHouse.style.color = "var(--text-muted)";
-          if (titleHeader) titleHeader.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Personal Insights`;
-        } else {
+        }
+        if (titleEl) {
+          titleEl.innerHTML = `<i class="fa-solid fa-chart-pie"></i> My Personal Insights`;
+        }
+      } else {
+        if (btnHouse) {
           btnHouse.style.backgroundColor = "var(--accent)";
           btnHouse.style.color = "#fff";
+        }
+        if (btnMe) {
           btnMe.style.backgroundColor = "transparent";
           btnMe.style.color = "var(--text-muted)";
-          if (titleHeader) titleHeader.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
+        }
+        if (titleEl) {
+          titleEl.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
         }
       }
-      renderInsights();
+      renderInsights(scope);
     }
 
-    function renderInsights() {
-      const scope = appState.insightsScope || "household";
-      const activeProfile = getActiveProfile();
+    function renderInsights(scope = "household") {
+      const watched = (scope === "me") ? (getActiveProfile().watched || []) : getHouseholdWatched();
       
-      let watched = [];
-      if (scope === "me") {
-        watched = activeProfile ? (activeProfile.watched || []) : [];
-      } else {
-        watched = getHouseholdWatched();
-      }
-      
-      document.getElementById("insightsTotalWatched").innerText = watched.length;
-      
+      const totalWatched = watched.length;
+      document.getElementById("insightsTotalWatched").innerText = totalWatched;
+
       let totalStars = 0;
       let ratedCount = 0;
       watched.forEach(item => {
-        if (item.rating) {
+        if (item.rating && item.rating > 0) {
           totalStars += item.rating;
           ratedCount++;
         }
       });
       const avgRating = ratedCount > 0 ? (totalStars / ratedCount).toFixed(1) : "0.0";
-      document.getElementById("insightsAvgRating").innerText = avgRating + " ★";
-      
+      document.getElementById("insightsAvgRating").innerText = `${avgRating} ★`;
+
       const genreCounts = {};
       watched.forEach(item => {
         const genresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
@@ -5465,7 +5844,7 @@
           if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
         });
       });
-      
+
       let topGenre = "-";
       let maxCount = 0;
       Object.keys(genreCounts).forEach(g => {
@@ -5475,37 +5854,38 @@
         }
       });
       document.getElementById("insightsTopGenre").innerText = topGenre;
-      
+
       let totalMins = 0;
       watched.forEach(item => {
         if (item.type === "Movie" && item.length) {
-          const match = item.length.match(/(\d+)/);
-          if (match) totalMins += parseInt(match[1]);
+          const parsed = parseInt(item.length);
+          if (!isNaN(parsed)) totalMins += parsed;
         } else if (item.type === "TV Show" && item.length) {
-          const match = item.length.match(/(\d+)/);
-          if (match) totalMins += parseInt(match[1]) * 400;
+          const seasons = parseInt(item.length) || 1;
+          totalMins += seasons * 400; 
         }
       });
       
-      let timeText = totalMins + "m";
+      let timeStr = `${totalMins}m`;
       if (totalMins >= 60) {
         const hrs = Math.floor(totalMins / 60);
-        const rem = totalMins % 60;
-        timeText = rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+        const mins = totalMins % 60;
+        timeStr = `${hrs}h ${mins}m`;
       }
-      document.getElementById("insightsTotalMins").innerText = timeText;
-      
+      document.getElementById("insightsTotalMins").innerText = timeStr;
+
       const genreContainer = document.getElementById("insightsGenreDistribution");
-      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
-      if (sortedGenres.length === 0) {
-        genreContainer.innerHTML = `<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">Watch and log titles to view genre trends!</div>`;
+      if (Object.keys(genreCounts).length === 0) {
+        genreContainer.innerHTML = `<p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">No watched titles yet to calculate genre distribution.</p>`;
       } else {
-        genreContainer.innerHTML = sortedGenres.map(([genre, count]) => {
-          const pct = Math.round((count / watched.length) * 100);
+        const sortedGenres = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a]);
+        genreContainer.innerHTML = sortedGenres.map(g => {
+          const count = genreCounts[g];
+          const pct = Math.round((count / totalWatched) * 100);
           return `
             <div class="bar-chart-row">
               <div class="bar-chart-label-row">
-                <span>${genre}</span>
+                <span>${g}</span>
                 <span>${count} (${pct}%)</span>
               </div>
               <div class="bar-chart-track">
@@ -5515,25 +5895,25 @@
           `;
         }).join("");
       }
-      
+
       const ratingContainer = document.getElementById("insightsRatingBreakdown");
-      const starBuckets = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-      watched.forEach(item => {
-        if (item.rating && starBuckets[item.rating] !== undefined) {
-          starBuckets[item.rating]++;
-        }
-      });
-      
       if (ratedCount === 0) {
-        ratingContainer.innerHTML = `<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">Rate your watched movies and shows to track your tastes!</div>`;
+        ratingContainer.innerHTML = `<p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">No rated titles yet to calculate breakdown.</p>`;
       } else {
+        const starDist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+        watched.forEach(item => {
+          if (item.rating && starDist[item.rating] !== undefined) {
+            starDist[item.rating]++;
+          }
+        });
+
         ratingContainer.innerHTML = [5, 4, 3, 2, 1].map(star => {
-          const count = starBuckets[star];
+          const count = starDist[star];
           const pct = Math.round((count / ratedCount) * 100);
           return `
             <div class="bar-chart-row">
               <div class="bar-chart-label-row">
-                <span>${star} Stars <i class="fa-solid fa-star" style="color: #ffd700; font-size: 10px;"></i></span>
+                <span style="color: #ffd700;">${star} ★</span>
                 <span>${count} (${pct}%)</span>
               </div>
               <div class="bar-chart-track">
@@ -5545,26 +5925,26 @@
       }
     }
 
-    // Household Shared Library Aggregation Helper
+    // Household Watchlist Helper
     function getHouseholdLibrary() {
       const activeProfile = getActiveProfile();
       if (!activeProfile) return [];
       const household = activeProfile.household || "Main Household";
-      
-      const combined = [];
+      let combined = [];
       appState.profiles.forEach(p => {
-        if ((p.household || "Main Household") === household && p.library) {
-          p.library.forEach(item => {
-            const scope = item.scope || "household";
-            if (scope === "household" || p.id === activeProfile.id) {
-              combined.push({
-                ...item,
-                addedByProfileId: item.addedByProfileId || p.id,
-                addedByProfileName: item.addedByProfileName || p.name,
-                scope: scope
-              });
-            }
-          });
+        if ((p.household || "Main Household") === household) {
+          if (p.library) {
+            p.library.forEach(item => {
+              const scope = item.scope || "household";
+              if (scope === "household" || p.id === activeProfile.id) {
+                combined.push({
+                  ...item,
+                  addedByProfileId: p.id,
+                  addedByProfileName: p.name
+                });
+              }
+            });
+          }
         }
       });
       return combined;
@@ -5574,53 +5954,26 @@
       const activeProfile = getActiveProfile();
       if (!activeProfile) return [];
       const household = activeProfile.household || "Main Household";
-      
-      const combined = [];
+      let combined = [];
       appState.profiles.forEach(p => {
-        if ((p.household || "Main Household") === household && p.watched) {
-          p.watched.forEach(item => {
-            const scope = item.scope || "household";
-            if (scope === "household" || p.id === activeProfile.id) {
-              combined.push({
-                ...item,
-                addedByProfileId: item.addedByProfileId || p.id,
-                addedByProfileName: item.addedByProfileName || p.name,
-                scope: scope
-              });
-            }
-          });
+        if ((p.household || "Main Household") === household) {
+          if (p.watched) {
+            p.watched.forEach(item => {
+              const scope = item.scope || "household";
+              if (scope === "household" || p.id === activeProfile.id) {
+                combined.push({
+                  ...item,
+                  addedByProfileId: p.id,
+                  addedByProfileName: p.name
+                });
+              }
+            });
+          }
         }
       });
       return combined;
     }
 
-    // URL Invite Link Detection on Initial Load
-    window.addEventListener("DOMContentLoaded", () => {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const inviteParam = urlParams.get("invite") || urlParams.get("join");
-        if (inviteParam) {
-          const hhName = importHouseholdFromCode(inviteParam);
-          if (hhName) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-            alert(`Invitation accepted! Welcome to household "${hhName}". All profiles and watchlists have been imported.`);
-            
-            const activeProfile = getActiveProfile();
-            if (activeProfile) {
-              applyThemeColor(activeProfile.color);
-              updateProfileUI();
-              populateGenreDropdowns();
-              renderLibrary();
-              renderWatched();
-              updateGlobalStats();
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("Invite detection error", e);
-      }
-    });
   </script>
-
 </body>
 </html>
