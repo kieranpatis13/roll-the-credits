@@ -2017,7 +2017,7 @@
                 <label for="settingsApiKey">OMDb API Key (Live Metadata Pulls)</label>
                 <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" value="a1dfdf99" placeholder="e.g. a1dfdf99" oninput="saveSystemSettings()">
                 <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                  Pre-configured with default key (<code>a1dfdf99</code>) and saved to browser localStorage for real-time IMDb listings search.
+                  Pre-configured with default key (<code>a1dfdf99</code>) and synced with your account for real-time IMDb listings search.
                 </span>
               </div>
             </div>
@@ -2042,7 +2042,7 @@
                 <i class="fa-solid fa-users"></i> Household Sync &amp; Invites
               </h4>
               <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
-                Invite others or sync your household data across different devices without server databases! Generate a secure invitation code/URL, or enter an invitation code below.
+                Invite others or share your household data across accounts! Generate an invitation code/URL, or enter an invitation code below.
               </p>
               
               <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -2425,13 +2425,15 @@
     }
 
     // --- SUPABASE AUTO-CONNECTION CONFIG ---
-    // ⚠️ REPLACE THESE VALUES WITH YOUR ACTUAL SUPABASE DETAILS:
     const SUPABASE_URL = "https://hjvdngarxcxjczxhmrnu.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ySLC-raAK9eKWscCFm7OWg_-J9pLGQa";
 
     let supabaseClient = null;
     let authMode = "signin";
     let isCloudConnected = false;
+    let currentCloudUser = null;
+    let cloudRealtimeChannel = null;
+    let lastCloudSyncTimestamp = null;
 
     const SEARCH_KEYWORDS = [
       "man", "world", "dark", "space", "star", "night", "lost", "city", "time", "day",
@@ -2743,8 +2745,104 @@
       }
     }
 
+    function applyCloudPayloadToApp(payload, updatedAt = null) {
+      if (!payload || typeof payload !== "object") return;
+      if (updatedAt) {
+        lastCloudSyncTimestamp = updatedAt;
+      }
+
+      const currentActiveId = appState.activeProfileId;
+      appState = { ...createFreshAppState(), ...payload };
+
+      if (!Array.isArray(appState.profiles)) {
+        appState.profiles = [];
+      }
+      if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
+        appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
+      }
+
+      // Preserve currently selected profile on this device if it still exists in the synced account
+      if (currentActiveId && appState.profiles.some(p => p.id === currentActiveId)) {
+        appState.activeProfileId = currentActiveId;
+      }
+
+      saveStateToLocalStorage(true);
+
+      const settingsApiKeyInput = document.getElementById("settingsApiKey");
+      if (settingsApiKeyInput) {
+        settingsApiKeyInput.value = getEffectiveOmdbApiKey();
+      }
+
+      const activeProfile = getActiveProfile();
+      if (activeProfile) {
+        applyThemeColor(activeProfile.color);
+      } else {
+        applyThemeColor("#00b0ff");
+      }
+
+      updateProfileUI();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+    }
+
+    async function refreshFromSupabase() {
+      if (!supabaseClient || !currentCloudUser) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("watchlists")
+          .select("payload, updated_at")
+          .eq("user_id", currentCloudUser.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && data.payload) {
+          if (!lastCloudSyncTimestamp || data.updated_at !== lastCloudSyncTimestamp) {
+            applyCloudPayloadToApp(data.payload, data.updated_at);
+          }
+          const badge = document.getElementById("dbStatusBadge");
+          if (badge) {
+            badge.className = "badge-sample-data live";
+            badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${currentCloudUser.email})`;
+          }
+        }
+      } catch (e) {
+        console.warn("Background cloud refresh failed:", e);
+      }
+    }
+
+    function subscribeToCloudUpdates(user) {
+      if (!supabaseClient || !user) return;
+      if (cloudRealtimeChannel) {
+        supabaseClient.removeChannel(cloudRealtimeChannel);
+      }
+
+      cloudRealtimeChannel = supabaseClient
+        .channel(`watchlist-sync-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "watchlists",
+            filter: `user_id=eq.${user.id}`
+          },
+          (eventPayload) => {
+            const row = eventPayload.new;
+            if (row && row.payload && row.updated_at !== lastCloudSyncTimestamp) {
+              applyCloudPayloadToApp(row.payload, row.updated_at);
+            }
+          }
+        )
+        .subscribe();
+    }
+
     async function loadCloudDataAndCloseAuth(user) {
       isCloudConnected = true;
+      currentCloudUser = user;
+
       const overlay = document.getElementById("supabaseAuthOverlay");
       if (overlay) {
         overlay.classList.remove("open");
@@ -2753,7 +2851,7 @@
 
       const dropdownCloudItem = document.getElementById("dropdownCloudAuthItem");
       if (dropdownCloudItem) {
-        dropdownCloudItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Log Out Cloud`;
+        dropdownCloudItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Log Out (${user.email})`;
         dropdownCloudItem.style.color = "#ff6b6b";
         dropdownCloudItem.onclick = (e) => {
           toggleProfileDropdown(e);
@@ -2761,11 +2859,22 @@
         };
       }
      
-      // Add Logout button in settings view
+      // Add Logout & Manual Sync buttons in settings view
       const logoutBtnExists = document.getElementById("btnSupabaseLogout");
       if (!logoutBtnExists) {
         const resetBtn = document.querySelector("button[onclick='triggerResetHousehold()']");
         if (resetBtn) {
+          const syncNowBtn = document.createElement("button");
+          syncNowBtn.id = "btnSupabaseSyncNow";
+          syncNowBtn.className = "btn btn-secondary";
+          syncNowBtn.style.flex = "1";
+          syncNowBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Sync Cloud Now`;
+          syncNowBtn.onclick = async () => {
+            await refreshFromSupabase();
+            alert("Account synced with the cloud!");
+          };
+          resetBtn.parentNode.insertBefore(syncNowBtn, resetBtn);
+
           const logoutBtn = document.createElement("button");
           logoutBtn.id = "btnSupabaseLogout";
           logoutBtn.className = "btn btn-secondary";
@@ -2779,47 +2888,23 @@
       const badge = document.getElementById("dbStatusBadge");
       if (badge) {
         badge.className = "badge-sample-data live";
-        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
+        badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 8px;"></i> Loading Account...`;
       }
 
-      // Fetch cloud data
+      // Fetch cloud data for this email user
       try {
         const { data, error } = await supabaseClient
           .from("watchlists")
-          .select("payload")
+          .select("payload, updated_at")
           .eq("user_id", user.id)
-          .single();
+          .maybeSingle();
 
-        if (error && error.code !== "PGRST116") throw error;
+        if (error) throw error;
 
-        if (data && data.payload) {
-          appState = { ...createFreshAppState(), ...data.payload };
-          if (!Array.isArray(appState.profiles)) {
-            appState.profiles = [];
-          }
-          if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
-            appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
-          }
-          saveStateToLocalStorage(true);
-         
-          const settingsApiKeyInput = document.getElementById("settingsApiKey");
-          if (settingsApiKeyInput) {
-            settingsApiKeyInput.value = getEffectiveOmdbApiKey();
-          }
-
-          const activeProfile = getActiveProfile();
-          if (activeProfile) {
-            applyThemeColor(activeProfile.color);
-          } else {
-            applyThemeColor("#00b0ff");
-          }
-          updateProfileUI();
-          populateGenreDropdowns();
-          renderLibrary();
-          renderWatched();
-          updateGlobalStats();
+        if (data && data.payload && Array.isArray(data.payload.profiles)) {
+          applyCloudPayloadToApp(data.payload, data.updated_at);
         } else {
-          // Brand new cloud account: start completely fresh with empty profiles
+          // Brand new email account with no saved cloud row yet
           appState = createFreshAppState();
           saveStateToLocalStorage(true);
           applyThemeColor("#00b0ff");
@@ -2830,13 +2915,32 @@
           updateGlobalStats();
           await syncToSupabase();
         }
+
+        if (badge) {
+          badge.className = "badge-sample-data live";
+          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${user.email})`;
+        }
+
+        subscribeToCloudUpdates(user);
       } catch (e) {
-        console.warn("Failed to load cloud state:", e);
+        console.error("Failed to load cloud state:", e);
+        if (badge) {
+          badge.className = "badge-sample-data";
+          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: #ff4d4d;"></i> Cloud Table Setup Needed`;
+        }
+        alert(
+          "Signed in as " + user.email + ", but cloud sync could not read the 'watchlists' table.\n\n" +
+          "Make sure you created the 'watchlists' table and RLS policy in your Supabase SQL Editor.\n\nError: " + (e.message || e)
+        );
       }
     }
 
     async function handleLogout() {
       if (supabaseClient) {
+        if (cloudRealtimeChannel) {
+          supabaseClient.removeChannel(cloudRealtimeChannel);
+          cloudRealtimeChannel = null;
+        }
         await supabaseClient.auth.signOut();
         localStorage.removeItem("rollTheCredits_state");
         window.location.reload();
@@ -2848,6 +2952,7 @@
       try {
         const { data: { user } } = await supabaseClient.auth.getUser();
         if (!user) return;
+        currentCloudUser = user;
 
         const badge = document.getElementById("dbStatusBadge");
         if (badge) {
@@ -2855,30 +2960,43 @@
           badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 8px;"></i> Syncing Cloud...`;
         }
 
+        const nowIso = new Date().toISOString();
+        lastCloudSyncTimestamp = nowIso;
+
         const { error } = await supabaseClient
           .from("watchlists")
-          .upsert({
-            user_id: user.id,
-            username: user.email,
-            payload: appState,
-            updated_at: new Date().toISOString()
-          });
+          .upsert(
+            {
+              user_id: user.id,
+              username: user.email,
+              payload: appState,
+              updated_at: nowIso
+            },
+            { onConflict: "user_id" }
+          );
 
         if (error) throw error;
 
         if (badge) {
           badge.className = "badge-sample-data live";
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
+          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced (${user.email})`;
         }
       } catch (e) {
         console.warn("Cloud sync failed:", e);
         const badge = document.getElementById("dbStatusBadge");
         if (badge) {
           badge.className = "badge-sample-data";
-          badge.innerHTML = `<i class="fa-solid fa-cloud-arrow-up" style="color: #ff4d4d;"></i> Saved Locally Only`;
+          badge.innerHTML = `<i class="fa-solid fa-cloud-arrow-up" style="color: #ff4d4d;"></i> Sync Error (Check DB Table)`;
         }
       }
     }
+
+    // Automatically pull latest cloud changes when returning to the browser tab or app on another device
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isCloudConnected && currentCloudUser) {
+        refreshFromSupabase();
+      }
+    });
 
     // Initialize UI on Load
     window.addEventListener("DOMContentLoaded", () => {
@@ -3420,7 +3538,8 @@
       if (!badge) return;
       badge.className = "badge-sample-data live";
       if (isCloudConnected) {
-        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> Cloud Synced`;
+        const label = currentCloudUser && currentCloudUser.email ? `Cloud Synced (${currentCloudUser.email})` : "Cloud Synced";
+        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274;"></i> ${label}`;
       } else {
         badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size: 6px; color: #23e274; filter: drop-shadow(0 0 4px #23e274);"></i> Local Storage Active`;
       }
