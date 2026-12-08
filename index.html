@@ -2888,6 +2888,12 @@
       if (error) throw error;
       if (data && data.payload) {
         appState.sharedHouseholdCode = cleanCode;
+        // Align any local profiles into the shared household name so both accounts see every profile
+        const targetHouseholdName = data.household_name || data.payload.household || "Main Household";
+        (appState.profiles || []).forEach(localProf => {
+          localProf.household = targetHouseholdName;
+        });
+
         mergeSharedHouseholdProfiles(data.payload);
         subscribeToSharedHouseholdUpdates(cleanCode);
         return data;
@@ -3113,7 +3119,23 @@
         if (appState.sharedHouseholdCode) {
           const activeProfile = getActiveProfile();
           const householdName = (activeProfile && activeProfile.household) ? activeProfile.household : "Main Household";
-          const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
+          const localHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
+
+          // Fetch latest remote household profiles first so concurrent joins/edits don't overwrite each other
+          let mergedHouseholdProfiles = [...localHouseholdProfiles];
+          const { data: existingHh } = await supabaseClient
+            .from("households")
+            .select("payload")
+            .eq("invite_code", appState.sharedHouseholdCode.toUpperCase())
+            .maybeSingle();
+
+          if (existingHh && existingHh.payload && Array.isArray(existingHh.payload.profiles)) {
+            existingHh.payload.profiles.forEach(remoteProf => {
+              if (!mergedHouseholdProfiles.some(lp => lp.id === remoteProf.id)) {
+                mergedHouseholdProfiles.push(remoteProf);
+              }
+            });
+          }
 
           const { error: hhError } = await supabaseClient
             .from("households")
@@ -3123,7 +3145,7 @@
                 household_name: householdName,
                 payload: {
                   household: householdName,
-                  profiles: householdProfiles
+                  profiles: mergedHouseholdProfiles
                 },
                 updated_at: nowIso
               },
@@ -3623,6 +3645,14 @@
 
           const row = await pullSharedHouseholdFromCloud(upperCode);
           if (row && row.household_name) {
+            // Tag profiles brought in from the remote household so we know which ones belong to this account if leaving later
+            const remoteIds = new Set((row.payload && Array.isArray(row.payload.profiles)) ? row.payload.profiles.map(p => p.id) : []);
+            appState.profiles.forEach(p => {
+              if (!remoteIds.has(p.id)) {
+                p.isLocalOwner = true;
+              }
+            });
+            // Push merged list (both host + invitee profiles) immediately so the host sees the invitee's profile too
             await syncToSupabase();
             return row.household_name;
           } else {
@@ -3631,44 +3661,107 @@
           }
         }
 
-        // 2. Fallback: Offline Base64 snapshot invite code
-        const decodedStr = decodeURIComponent(escape(atob(cleanCode)));
-        const payload = JSON.parse(decodedStr);
-        
-        if (payload && payload.household && Array.isArray(payload.profiles)) {
-          if (!appState.profiles) appState.profiles = [];
-          
-          payload.profiles.forEach(importedProfile => {
-            const idx = appState.profiles.findIndex(p => p.id === importedProfile.id);
-            if (idx !== -1) {
-              appState.profiles[idx] = importedProfile;
-            } else {
-              appState.profiles.push(importedProfile);
-            }
+        // 2. Fallback: Offline base64 snapshot invite code
+        const jsonStr = decodeURIComponent(escape(atob(cleanCode)));
+        const invitePayload = JSON.parse(jsonStr);
+        if (invitePayload && Array.isArray(invitePayload.profiles)) {
+          const targetHouseholdName = invitePayload.household || "Main Household";
+          (appState.profiles || []).forEach(localProf => {
+            localProf.household = targetHouseholdName;
+            localProf.isLocalOwner = true;
           });
-          
-          if (payload.profiles.length > 0) {
-            appState.activeProfileId = payload.profiles[0].id;
-          }
-
-          if (payload.sharedHouseholdCode) {
-            appState.sharedHouseholdCode = payload.sharedHouseholdCode;
-          }
-          
-          if (payload.omdbApiKey && payload.omdbApiKey.trim()) {
-            appState.omdbApiKey = payload.omdbApiKey.trim();
-          } else if (!appState.omdbApiKey) {
-            appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
-          }
-          
+          mergeSharedHouseholdProfiles(invitePayload);
           saveStateToLocalStorage();
-          updateHouseholdSyncBanner();
-          return payload.household;
+          return targetHouseholdName;
         }
         return null;
       } catch (e) {
-        console.error("Import failed", e);
+        console.error("Failed to import household from code:", e);
         return null;
+      }
+    }
+
+    async function leaveSharedHousehold() {
+      if (!appState.sharedHouseholdCode) return;
+
+      const codeToLeave = appState.sharedHouseholdCode;
+      const confirmed = confirm(
+        `Are you sure you want to leave shared household (${codeToLeave})?\n\n` +
+        `Other members' profiles will be removed from your account, while your own profile(s) and watchlists remain intact.`
+      );
+      if (!confirmed) return;
+
+      try {
+        if (householdRealtimeChannel && supabaseClient) {
+          supabaseClient.removeChannel(householdRealtimeChannel);
+          householdRealtimeChannel = null;
+        }
+
+        // Remove local-owned profiles from the shared household room in Supabase so the host sees they left
+        if (supabaseClient && isCloudConnected && currentCloudUser) {
+          const { data: existingHh } = await supabaseClient
+            .from("households")
+            .select("household_name, payload")
+            .eq("invite_code", codeToLeave.toUpperCase())
+            .maybeSingle();
+
+          const localOwnedIds = new Set(
+            appState.profiles.filter(p => p.isLocalOwner).map(p => p.id)
+          );
+
+          if (existingHh && existingHh.payload && Array.isArray(existingHh.payload.profiles) && localOwnedIds.size > 0) {
+            const remainingProfiles = existingHh.payload.profiles.filter(p => !localOwnedIds.has(p.id));
+            await supabaseClient
+              .from("households")
+              .upsert(
+                {
+                  invite_code: codeToLeave.toUpperCase(),
+                  household_name: existingHh.household_name || "Main Household",
+                  payload: {
+                    household: existingHh.household_name || "Main Household",
+                    profiles: remainingProfiles
+                  },
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "invite_code" }
+              );
+          }
+        }
+
+        // Keep local-owned profiles (or the currently active profile if none were flagged)
+        const keptProfiles = appState.profiles.filter(p => p.isLocalOwner);
+        if (keptProfiles.length > 0) {
+          appState.profiles = keptProfiles;
+        } else if (appState.profiles.length > 0) {
+          const active = getActiveProfile() || appState.profiles[0];
+          active.isLocalOwner = true;
+          appState.profiles = [active];
+        }
+
+        if (appState.profiles.length > 0 && !appState.profiles.some(p => p.id === appState.activeProfileId)) {
+          appState.activeProfileId = appState.profiles[0].id;
+        }
+
+        appState.sharedHouseholdCode = null;
+        saveStateToLocalStorage();
+
+        const activeProfile = getActiveProfile();
+        if (activeProfile) applyThemeColor(activeProfile.color);
+        updateHouseholdSyncBanner();
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        updateGlobalStats();
+        updateStorageStatusBadge();
+
+        alert(`You have left shared household (${codeToLeave}).`);
+      } catch (e) {
+        console.warn("Error while leaving shared household:", e);
+        appState.sharedHouseholdCode = null;
+        saveStateToLocalStorage();
+        updateHouseholdSyncBanner();
+        updateStorageStatusBadge();
       }
     }
 
@@ -3940,6 +4033,11 @@
             <button class="btn btn-secondary" onclick="switchView('settings'); setTimeout(() => triggerCreateInviteLink(), 100);">
               <i class="fa-solid fa-share-nodes"></i> Invite to Household
             </button>
+            ${appState.sharedHouseholdCode ? `
+              <button class="btn btn-secondary" onclick="leaveSharedHousehold()" style="color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35);">
+                <i class="fa-solid fa-link-slash"></i> Leave Household (${appState.sharedHouseholdCode})
+              </button>
+            ` : ''}
           </div>
         `;
       }
@@ -4213,6 +4311,7 @@
           household: householdVal,
           color: selectedFormColor,
           avatarSeed: currentFormAvatarSeed,
+          isLocalOwner: true,
           library: [],
           watched: [],
           favMovie1: favMovie1,
