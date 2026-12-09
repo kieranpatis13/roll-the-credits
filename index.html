@@ -6492,7 +6492,24 @@
       const spinning = document.getElementById("rouletteSpinning");
       const result = document.getElementById("rouletteResult");
 
-      const winner = pool[Math.floor(Math.random() * pool.length)];
+      let winner = pool[Math.floor(Math.random() * pool.length)];
+
+      // If the selected title belongs to a collection, always pick the oldest title in that collection
+      if (winner && winner.collection && winner.collection.trim() !== "") {
+        const colKey = winner.collection.trim().toLowerCase();
+        const collectionMatches = pool.filter(
+          item => item.collection && item.collection.trim().toLowerCase() === colKey
+        );
+        if (collectionMatches.length > 0) {
+          collectionMatches.sort((a, b) => {
+            const yearA = parseInt(String(a.year || "9999").slice(0, 4), 10) || 9999;
+            const yearB = parseInt(String(b.year || "9999").slice(0, 4), 10) || 9999;
+            if (yearA !== yearB) return yearA - yearB;
+            return (a.title || "").localeCompare(b.title || "");
+          });
+          winner = collectionMatches[0];
+        }
+      }
 
       spinning.style.display = "none";
       result.style.display = "flex";
