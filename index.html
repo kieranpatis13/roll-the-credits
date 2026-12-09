@@ -206,6 +206,8 @@
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65);
       text-align: center;
       position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
     }
     .supabase-auth-logo {
       font-size: 42px;
@@ -841,6 +843,305 @@
       align-items: center;
       gap: 8px;
     }
+
+    .roulette-result-badge {
+      background-color: var(--brand);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    /* Profile & Settings Containers */
+    .profile-container {
+      max-width: 600px;
+      margin: 24px auto;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .profile-avatar-large {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 auto 12px auto;
+      border: 2px solid transparent;
+      transition: var(--transition-smooth);
+    }
+
+    .profile-card {
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      width: 170px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-align: center;
+    }
+
+    .profile-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .profile-card-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .manage-profiles-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: rgba(0, 0, 0, 0.25);
+      transition: var(--transition-fast);
+    }
+
+    .manage-profiles-badge:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+
+    .color-swatch-list {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: var(--transition-fast);
+    }
+
+    .color-swatch.active {
+      border-color: #fff;
+      transform: scale(1.12);
+    }
+
+    .dropdown-item {
+      padding: 8px 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: var(--transition-fast);
+    }
+
+    .dropdown-item:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Modals & Overlays (CRITICAL: Fixed full-screen overlay) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      animation: zoomIn 0.25s ease;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-close-modal {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .btn-close-modal:hover {
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    /* Forms & Grids */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-grid-full {
+      grid-column: span 2;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .prefill-block {
+      background-color: rgba(0, 176, 255, 0.06);
+      border: 1px solid rgba(0, 176, 255, 0.25);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+
+    .prefill-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    /* Rating Stars */
+    .rating-container {
+      display: flex;
+      gap: 10px;
+      font-size: 28px;
+      color: var(--text-muted);
+    }
+
+    .star-icon {
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .star-icon.active,
+    .star-icon:hover {
+      color: #ffd700;
+      transform: scale(1.12);
+    }
+
+    /* Insights Stats & Charts */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .insights-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .insights-section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .bar-chart-row {
       margin-bottom: 12px;
     }
@@ -938,25 +1239,6 @@
       white-space: nowrap;
     }
 
-    .stats-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .badge-sample-data {
-      background-color: rgba(255, 165, 0, 0.15);
-      color: #ffa500;
-      border: 1px solid rgba(255, 165, 0, 0.3);
-      padding: 4px 10px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
     .badge-sample-data.live {
       background-color: rgba(0, 230, 118, 0.15);
       color: #00e676;
@@ -1052,6 +1334,8 @@
       gap: 24px;
       flex-wrap: wrap;
       margin: 32px 0;
+    }
+
     /* Profile Favourites Compact Grid */
     .fav-cards-grid {
       display: grid;
@@ -2395,6 +2679,7 @@
       imgEl.dataset.fallbackApplied = "true";
       imgEl.src = FALLBACK_POSTER_URL;
     }
+
     // Save state to Local Storage & Debounced Cloud Sync helper
     function saveStateToLocalStorage(skipSync = false, immediateSync = false) {
       try {
@@ -2542,18 +2827,6 @@
       }
     } catch (e) {
       console.warn("Local storage state load failed or restricted. Operating in memory-only mode.", e);
-    }
-
-    // Save state to Local Storage & Cloud helper
-    function saveStateToLocalStorage(skipSync = false, immediateSync = false) {
-      try {
-        localStorage.setItem("rollTheCredits_state", JSON.stringify(appState));
-        if (!skipSync) {
-          scheduleCloudSync(immediateSync);
-        }
-      } catch (e) {
-        console.warn("Could not save to LocalStorage.", e);
-      }
     }
 
     function updateGlobalStats() {
