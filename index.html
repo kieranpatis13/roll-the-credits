@@ -21,6 +21,15 @@
   
   <!-- Supabase JS Client Library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Global poster error fallback defined early so inline onerror handlers never throw ReferenceError
+    window.FALLBACK_POSTER_URL = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=400&auto=format&fit=crop";
+    window.handlePosterError = function(imgEl) {
+      if (!imgEl || imgEl.dataset.fallbackApplied === "true") return;
+      imgEl.dataset.fallbackApplied = "true";
+      imgEl.src = window.FALLBACK_POSTER_URL;
+    };
+  </script>
   
   <style>
     :root {
@@ -618,6 +627,18 @@
       background-color: rgba(0, 176, 255, 0.15);
       border-color: var(--accent);
       color: var(--accent);
+    }
+
+    .btn-card-action.btn-dismiss-suggested {
+      flex: 0 0 32px;
+      color: #ff6b6b;
+      border-color: rgba(255, 107, 107, 0.25);
+    }
+
+    .btn-card-action.btn-dismiss-suggested:hover {
+      background-color: rgba(229, 9, 20, 0.2);
+      border-color: #ff4d4d;
+      color: #ff4d4d;
     }
 
     /* Filters bar */
@@ -1880,11 +1901,21 @@
             </div>
 
             <!-- Genre Selection Tool under selectors -->
-            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px;">
-              <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> Genre limit:</span>
-              <select id="randomizerGenreSelect" class="form-select" style="background-color: var(--bg-base); min-width: 160px; border-color: var(--border-color);">
-                <option value="all">All Genres</option>
-              </select>
+            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-users" style="color: var(--accent);"></i> Watchlist:</span>
+                <select id="randomizerScopeSelect" class="form-select" style="background-color: var(--bg-base); min-width: 165px; border-color: var(--border-color);" onchange="selectRandomScope(this.value)">
+                  <option value="all">All Watchlists</option>
+                  <option value="household">Household (Shared)</option>
+                  <option value="private">Private (Just Me)</option>
+                </select>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> Genre limit:</span>
+                <select id="randomizerGenreSelect" class="form-select" style="background-color: var(--bg-base); min-width: 160px; border-color: var(--border-color);">
+                  <option value="all">All Genres</option>
+                </select>
+              </div>
             </div>
 
             <!-- Carousel Display Window -->
@@ -1923,14 +1954,19 @@
           <h2 class="section-headline">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
           </h2>
-          <button class="btn btn-secondary" onclick="renderSuggested()">
-            <i class="fa-solid fa-arrows-rotate"></i> Refresh Recommendations
-          </button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btnResetDismissedSuggestions" class="btn btn-secondary" onclick="resetDismissedSuggestions()" style="display: none; font-size: 12px;">
+              <i class="fa-solid fa-rotate-left"></i> Restore Removed (<span id="dismissedCountBadge">0</span>)
+            </button>
+            <button class="btn btn-secondary" onclick="renderSuggested()">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Recommendations
+            </button>
+          </div>
         </div>
 
         <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 24px; font-size: 13px; line-height: 1.5; color: var(--text-muted);">
           <i class="fa-solid fa-circle-info" style="color: var(--accent); margin-right: 6px;"></i>
-          Our personalized recommendation engine analyzes your watchlist, finished logs, and favorite genre ratings to predict what you'll love next. Configure an OMDb API Key in Settings to pull these suggestions live from millions of IMDb titles!
+          Our personalized recommendation engine analyzes your profile favourites, watchlist, and highest-rated logs to surface acclaimed picks you haven't seen yet. Click <strong>&times;</strong> on any card to remove it and load a fresh pick.
         </div>
 
         <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
@@ -1939,7 +1975,7 @@
         <div id="suggestedContainer" class="cards-grid size-compact" style="margin-bottom: 32px;"></div>
 
         <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular (Last 12 Months)
+          <i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular — Last 12 Months (2 TV Shows &amp; 2 Movies)
         </h3>
         <div id="newReleasesContainer" class="cards-grid size-compact"></div>
       </section>
@@ -2817,7 +2853,7 @@
         .replace(/'/g, "&#39;");
     }
 
-    const FALLBACK_POSTER_URL = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=400&auto=format&fit=crop";
+    const FALLBACK_POSTER_URL = window.FALLBACK_POSTER_URL;
 
     // Fallback Poster Generator helper
     function getPoster(url, title) {
@@ -2828,8 +2864,10 @@
     function handlePosterError(imgEl) {
       if (!imgEl || imgEl.dataset.fallbackApplied === "true") return;
       imgEl.dataset.fallbackApplied = "true";
+      imgEl.onerror = null;
       imgEl.src = FALLBACK_POSTER_URL;
     }
+    window.handlePosterError = handlePosterError;
 
     // Save state to Local Storage & Debounced Cloud Sync helper
     function saveStateToLocalStorage(skipSync = false, immediateSync = false) {
@@ -2945,11 +2983,15 @@
         sharedHouseholdCode: null,
         omdbApiKey: DEFAULT_OMDB_API_KEY,
         randomType: "all",
+        randomScope: "all",
         selectedRating: 5,
         pendingWatchedId: null,
         pendingWatchedFromSuggestedTitle: null,
         suggestedCurated: [],
+        suggestedCuratedPool: [],
         suggestedNewReleases: [],
+        suggestedNewReleasesPool: [],
+        dismissedSuggestions: [],
         viewSize: "standard",
         watchedViewSize: "standard",
         settingsLanguage: "en",
@@ -2970,6 +3012,15 @@
           appState = { ...createFreshAppState(), ...parsed };
           if (!Array.isArray(appState.profiles)) {
             appState.profiles = [];
+          }
+          if (!Array.isArray(appState.dismissedSuggestions)) {
+            appState.dismissedSuggestions = [];
+          }
+          if (!Array.isArray(appState.suggestedCuratedPool)) {
+            appState.suggestedCuratedPool = [];
+          }
+          if (!Array.isArray(appState.suggestedNewReleasesPool)) {
+            appState.suggestedNewReleasesPool = [];
           }
           if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
             appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
@@ -3188,6 +3239,15 @@
 
       if (!Array.isArray(appState.profiles)) {
         appState.profiles = [];
+      }
+      if (!Array.isArray(appState.dismissedSuggestions)) {
+        appState.dismissedSuggestions = [];
+      }
+      if (!Array.isArray(appState.suggestedCuratedPool)) {
+        appState.suggestedCuratedPool = [];
+      }
+      if (!Array.isArray(appState.suggestedNewReleasesPool)) {
+        appState.suggestedNewReleasesPool = [];
       }
       if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
         appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
@@ -3670,6 +3730,9 @@
       if (appState.settingsRollSpeed) {
         document.getElementById("settingsRollSpeed").value = appState.settingsRollSpeed;
       }
+      if (appState.randomScope && document.getElementById("randomizerScopeSelect")) {
+        document.getElementById("randomizerScopeSelect").value = appState.randomScope;
+      }
       const settingsApiKeyInput = document.getElementById("settingsApiKey");
       if (settingsApiKeyInput) {
         settingsApiKeyInput.value = getEffectiveOmdbApiKey();
@@ -4089,7 +4152,7 @@
       } else if (viewName === "watched") {
         renderWatched();
       } else if (viewName === "suggested") {
-        if (appState.suggestedCurated.length === 0 && appState.suggestedNewReleases.length === 0) {
+        if ((appState.suggestedCurated || []).length === 0 && (appState.suggestedNewReleases || []).length === 0) {
           renderSuggested();
         } else {
           renderSuggestedShelves();
@@ -4415,7 +4478,9 @@
           document.getElementById("settingsJoinInput").value = "";
 
           appState.suggestedCurated = [];
+          appState.suggestedCuratedPool = [];
           appState.suggestedNewReleases = [];
+          appState.suggestedNewReleasesPool = [];
 
           const activeProfile = getActiveProfile();
           if (activeProfile) applyThemeColor(activeProfile.color);
@@ -4592,7 +4657,9 @@
     function selectActiveProfile(id) {
       appState.activeProfileId = id;
       appState.suggestedCurated = [];
+      appState.suggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
+      appState.suggestedNewReleasesPool = [];
       saveStateToLocalStorage();
       
       const activeProfile = getActiveProfile();
@@ -4650,7 +4717,7 @@
         moviesContainer.innerHTML = moviesList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-film" style="color: ${p.color}; margin-right: 8px;"></i> ${title}</span>
-            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\'")}', 'movie')">
+            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'movie')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -4665,7 +4732,7 @@
         showsContainer.innerHTML = showsList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-tv" style="color: ${p.color}; margin-right: 8px;"></i> ${title}</span>
-            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\'")}', 'series')">
+            <button class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'series')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -4805,6 +4872,12 @@
         appState.profiles.push(newProfile);
         appState.activeProfileId = newProfile.id;
       }
+
+      // Clear cached suggestions so updated profile favourites immediately influence recommendations
+      appState.suggestedCurated = [];
+      appState.suggestedCuratedPool = [];
+      appState.suggestedNewReleases = [];
+      appState.suggestedNewReleasesPool = [];
 
       saveStateToLocalStorage();
       
@@ -5416,28 +5489,35 @@
       }
     }
 
-    function handleImdbSearchKeydown(e) {
+    function handleImdbSearchKeydown(event) {
       const dropdown = document.getElementById("imdbSearchDropdown");
       const isOpen = dropdown && dropdown.style.display === "block";
 
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
+      if (event.key === "ArrowDown") {
         if (isOpen && imdbSearchState.items.length > 0) {
+          event.preventDefault();
           highlightImdbOption(imdbSearchState.highlightedIndex + 1, true);
         }
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
+      } else if (event.key === "ArrowUp") {
         if (isOpen && imdbSearchState.items.length > 0) {
+          event.preventDefault();
           highlightImdbOption(imdbSearchState.highlightedIndex - 1, true);
         }
-      } else if (e.key === "Enter" && isOpen && imdbSearchState.highlightedIndex >= 0) {
-        e.preventDefault();
-        const chosen = imdbSearchState.items[imdbSearchState.highlightedIndex];
-        if (chosen) selectLiveOmdbPrefill(chosen.imdbID);
-      } else if (e.key === "Escape" && isOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        setImdbDropdownExpanded(false);
+      } else if (event.key === "Enter") {
+        if (isOpen && imdbSearchState.highlightedIndex >= 0 && imdbSearchState.items[imdbSearchState.highlightedIndex]) {
+          event.preventDefault();
+          selectLiveOmdbPrefill(imdbSearchState.items[imdbSearchState.highlightedIndex].imdbID);
+        } else {
+          event.preventDefault();
+          const val = document.getElementById("imdbSearchInput").value;
+          searchImdbDatabase(val, 1);
+        }
+      } else if (event.key === "Escape") {
+        if (isOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setImdbDropdownExpanded(false);
+        }
       }
     }
 
@@ -5451,11 +5531,12 @@
         imdbSearchAbortController.abort();
       }
 
-      const rawInput = String(query || "").trim();
+      const rawQuery = String(query || "").trim();
       const typeFilter = (document.getElementById("imdbSearchTypeFilter")?.value || "").trim();
-      const explicitYear = (document.getElementById("imdbSearchYearFilter")?.value || "").trim();
+      const yearInputVal = (document.getElementById("imdbSearchYearFilter")?.value || "").trim();
 
-      if (!rawInput) {
+      if (!rawQuery) {
+        imdbSearchState = { query: "", type: "", year: "", page: 1, totalResults: 0, items: [], highlightedIndex: -1 };
         setImdbDropdownExpanded(false);
         dropdown.innerHTML = "";
         if (statusEl) statusEl.textContent = "";
@@ -5467,203 +5548,176 @@
         imdbSearchAbortController = controller;
 
         try {
-          const directImdbId = extractImdbIdFromInput(rawInput);
-          if (directImdbId) {
-            const exact = await fetchOmdbCached(`i=${encodeURIComponent(directImdbId)}`, controller.signal);
-            if (exact && exact.Response === "True") {
-              imdbSearchState = {
-                query: rawInput,
-                type: typeFilter,
-                year: explicitYear,
-                page: 1,
-                totalResults: 1,
-                items: [exact],
-                highlightedIndex: 0
-              };
-              renderImdbSearchResultsDropdown();
-            } else {
-              dropdown.innerHTML = `<div style="padding: 12px 14px; font-size: 13px; color: var(--text-muted);">${escapeHTML(exact?.Error || `No title found for IMDb ID "${directImdbId}".`)}</div>`;
-              setImdbDropdownExpanded(true);
-              if (statusEl) statusEl.textContent = "0 matches";
-            }
-            return;
-          }
-
-          const parsedHint = parseTitleAndYearHint(rawInput);
-          const effectiveTitle = parsedHint.title;
-          const effectiveYear = explicitYear || parsedHint.year;
-
           if (page === 1) {
-            dropdown.innerHTML = `<div style="padding: 12px 14px; font-size: 13px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Searching OMDb database...</div>`;
+            dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Searching OMDb database...</div>`;
             setImdbDropdownExpanded(true);
             if (statusEl) statusEl.textContent = "Searching...";
           }
 
-          const params = [`s=${encodeURIComponent(effectiveTitle)}`, `page=${page}`];
-          if (typeFilter) params.push(`type=${encodeURIComponent(typeFilter)}`);
-          if (effectiveYear) params.push(`y=${encodeURIComponent(effectiveYear)}`);
-
-          let data = await fetchOmdbCached(params.join("&"), controller.signal);
-
-          // If broad multi-result search returns "Too many results." or fails for 1-2 char / short terms, fall back to exact title (`t=`) lookup
-          if ((!data || data.Response !== "True") && page === 1) {
-            const fallbackParams = [`t=${encodeURIComponent(effectiveTitle)}`];
-            if (typeFilter) fallbackParams.push(`type=${encodeURIComponent(typeFilter)}`);
-            if (effectiveYear) fallbackParams.push(`y=${encodeURIComponent(effectiveYear)}`);
-            const exactTitleData = await fetchOmdbCached(fallbackParams.join("&"), controller.signal);
-            if (exactTitleData && exactTitleData.Response === "True") {
-              data = {
-                Response: "True",
-                totalResults: "1",
-                Search: [exactTitleData]
+          // 1. Direct IMDb ID or URL lookup (e.g., "tt1375666" or "https://www.imdb.com/title/tt1375666/")
+          const directImdbId = extractImdbIdFromInput(rawQuery);
+          if (directImdbId) {
+            const exactData = await fetchOmdbCached(`i=${encodeURIComponent(directImdbId)}`, controller.signal);
+            if (exactData && exactData.Response === "True") {
+              imdbSearchState = {
+                query: rawQuery,
+                type: typeFilter,
+                year: yearInputVal,
+                page: 1,
+                totalResults: 1,
+                items: [exactData],
+                highlightedIndex: 0
               };
+              renderImdbSearchResultsDropdown();
+            } else {
+              imdbSearchState.items = [];
+              imdbSearchState.totalResults = 0;
+              if (statusEl) statusEl.textContent = "No match";
+              dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;">No OMDb entry found for ID <code>${escapeHTML(directImdbId)}</code>.</div>`;
+              setImdbDropdownExpanded(true);
             }
+            return;
           }
 
+          // 2. Parse optional trailing year in query (e.g. "Dune 2021") if Year filter isn't explicitly set
+          const parsed = parseTitleAndYearHint(rawQuery);
+          const effectiveTitle = parsed.title;
+          const effectiveYear = yearInputVal || parsed.year;
+
+          const queryParams = [`s=${encodeURIComponent(effectiveTitle)}`, `page=${page}`];
+          if (typeFilter) queryParams.push(`type=${encodeURIComponent(typeFilter)}`);
+          if (effectiveYear && /^\d{4}$/.test(effectiveYear)) queryParams.push(`y=${effectiveYear}`);
+
+          const data = await fetchOmdbCached(queryParams.join("&"), controller.signal);
+
           if (data && data.Response === "True" && Array.isArray(data.Search)) {
-            const total = parseInt(data.totalResults, 10) || data.Search.length;
-            const prevItems = (page > 1 && imdbSearchState.query === rawInput && imdbSearchState.type === typeFilter && imdbSearchState.year === effectiveYear)
+            const totalResults = parseInt(data.totalResults, 10) || data.Search.length;
+            const prevItems = (page > 1 && imdbSearchState.query === rawQuery && imdbSearchState.type === typeFilter && imdbSearchState.year === effectiveYear)
               ? imdbSearchState.items
               : [];
-
-            // Deduplicate by imdbID across paginated pages
-            const seenIds = new Set(prevItems.map(x => x.imdbID));
-            const mergedItems = [...prevItems];
-            data.Search.forEach(entry => {
-              if (!seenIds.has(entry.imdbID)) {
-                seenIds.add(entry.imdbID);
-                mergedItems.push(entry);
-              }
-            });
+            const seenIds = new Set(prevItems.map(i => i.imdbID));
+            const mergedItems = [...prevItems, ...data.Search.filter(i => !seenIds.has(i.imdbID))];
 
             imdbSearchState = {
-              query: rawInput,
+              query: rawQuery,
               type: typeFilter,
               year: effectiveYear,
               page,
-              totalResults: total,
+              totalResults,
               items: mergedItems,
               highlightedIndex: page === 1 ? 0 : imdbSearchState.highlightedIndex
             };
-
             renderImdbSearchResultsDropdown();
           } else {
-            const omdbError = data?.Error || `No results found for "${effectiveTitle}".`;
-            if (statusEl) statusEl.textContent = "0 matches";
-            dropdown.innerHTML = `
-              <div style="padding: 12px 14px; font-size: 13px; color: var(--text-muted); line-height: 1.45;">
-                <div style="color: var(--text-main); font-weight: 600; margin-bottom: 4px;">
-                  <i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> ${escapeHTML(omdbError)}
+            // Automatic fallback: if OMDb returns "Too many results." on short titles, retry exact title lookup (`t=`)
+            const exactParams = [`t=${encodeURIComponent(effectiveTitle)}`];
+            if (typeFilter) exactParams.push(`type=${encodeURIComponent(typeFilter)}`);
+            if (effectiveYear && /^\d{4}$/.test(effectiveYear)) exactParams.push(`y=${effectiveYear}`);
+            const exactFallback = await fetchOmdbCached(exactParams.join("&"), controller.signal);
+
+            if (exactFallback && exactFallback.Response === "True") {
+              imdbSearchState = {
+                query: rawQuery,
+                type: typeFilter,
+                year: effectiveYear,
+                page: 1,
+                totalResults: 1,
+                items: [exactFallback],
+                highlightedIndex: 0
+              };
+              renderImdbSearchResultsDropdown();
+            } else {
+              imdbSearchState.items = [];
+              imdbSearchState.totalResults = 0;
+              if (statusEl) statusEl.textContent = "0 matches";
+              const apiError = (data && data.Error) ? data.Error : "No matches found";
+              dropdown.innerHTML = `
+                <div style="padding: 12px; font-size: 12px; color: var(--text-muted); line-height: 1.5; text-align: center;">
+                  <strong>${escapeHTML(apiError)}</strong><br>
+                  Try adding the release year (e.g. <code>${escapeHTML(effectiveTitle)} 2024</code>), filtering by Type, or pasting an IMDb ID like <code>tt1375666</code>.
                 </div>
-                <div>Try including the release year (e.g. <code>${escapeHTML(effectiveTitle)} 2024</code>), clearing filters, or pasting an IMDb ID like <code>tt1375666</code>.</div>
-              </div>
-            `;
-            setImdbDropdownExpanded(true);
+              `;
+              setImdbDropdownExpanded(true);
+            }
           }
         } catch (err) {
           if (err.name === "AbortError") return;
-          console.error("OMDb API Search Error:", err);
-          if (statusEl) statusEl.textContent = "Network error";
-          dropdown.innerHTML = `<div style="padding: 12px 14px; font-size: 13px; color: #ff4d4d;">Error connecting to OMDb API. Please check your internet connection or API key in Settings.</div>`;
+          if (statusEl) statusEl.textContent = "Connection error";
+          dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: #ff6b6b; text-align: center;">Connection error reaching OMDb API. Check your key in Settings or fill manually below.</div>`;
           setImdbDropdownExpanded(true);
         }
-      }, page > 1 ? 0 : 220);
+      }, page > 1 ? 0 : 250);
     }
 
     async function selectLiveOmdbPrefill(imdbID) {
       const dropdown = document.getElementById("imdbSearchDropdown");
-      const searchInput = document.getElementById("imdbSearchInput");
       const statusEl = document.getElementById("imdbSearchLiveStatus");
-      if (dropdown) {
-        dropdown.innerHTML = `<div style="padding: 12px 14px; font-size: 13px; color: var(--accent); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading full title details...</div>`;
-      }
-      if (statusEl) statusEl.textContent = "Fetching full metadata...";
+      dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading full title metadata...</div>`;
+      if (statusEl) statusEl.textContent = "Loading details...";
 
       try {
         const data = await fetchOmdbCached(`i=${encodeURIComponent(imdbID)}&plot=full`);
 
         if (data && data.Response === "True") {
-          const isTvShow = (data.Type === "series");
-          const mappedType = isTvShow ? "TV Show" : "Movie";
-          
-          let mappedLength = "";
-          if (isTvShow) {
-            mappedLength = data.totalSeasons && data.totalSeasons !== "N/A" ? `${data.totalSeasons} Seasons` : "1 Season";
-          } else {
-            mappedLength = data.Runtime && data.Runtime !== "N/A" ? `${data.Runtime.replace(" min", "")} mins` : "120 mins";
+          const isSeries = (data.Type === "series");
+          const mappedType = isSeries ? "TV Show" : "Movie";
+          const mappedYear = (data.Year || "").substring(0, 4) || new Date().getFullYear();
+
+          let mappedLength = data.Runtime && data.Runtime !== "N/A" ? data.Runtime : (isSeries ? "1 Season" : "120 mins");
+          if (isSeries) {
+            const totalS = parseInt(data.totalSeasons);
+            if (!isNaN(totalS) && totalS > 0) {
+              mappedLength = `${totalS} ${totalS === 1 ? 'Season' : 'Seasons'}`;
+            } else {
+              mappedLength = "1 Season";
+            }
           }
 
-          let mappedAge = "U";
-          const rated = (data.Rated || "").toUpperCase();
-          if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("NC-17")) {
-            mappedAge = "18";
-          } else if (rated.includes("15") || rated.includes("TV-14")) {
-            mappedAge = "15";
-          } else if (rated.includes("PG-13") || rated.includes("12")) {
-            mappedAge = "12A";
-          } else if (rated.includes("PG") || rated.includes("TV-PG")) {
-            mappedAge = "PG";
-          }
-
-          let mappedYear = "";
-          if (data.Year && data.Year !== "N/A") {
-            const yearMatch = data.Year.match(/\d{4}/);
-            if (yearMatch) mappedYear = yearMatch[0];
-          }
+          let mappedAge = "12A";
+          const rawRated = data.Rated || "";
+          if (rawRated === "G" || rawRated === "TV-G" || rawRated === "TV-Y") mappedAge = "U";
+          else if (rawRated === "PG" || rawRated === "TV-PG") mappedAge = "PG";
+          else if (rawRated === "PG-13" || rawRated === "TV-14") mappedAge = "12A";
+          else if (rawRated === "R" || rawRated === "TV-MA") mappedAge = "15";
+          else if (rawRated === "NC-17") mappedAge = "18";
 
           const mappedGenres = data.Genre && data.Genre !== "N/A" ? data.Genre : "Drama";
-          const mappedDesc = data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.";
+          const mappedDesc = data.Plot && data.Plot !== "N/A" ? data.Plot : "Plot details retrieved from OMDb.";
           const mappedPoster = data.Poster && data.Poster !== "N/A" ? data.Poster : "";
-          const protocol = "https:" + "//";
-          const mappedImdb = `${protocol}www.imdb.com/title/${data.imdbID}/`;
+          const mappedImdb = `https://www.imdb.com/title/${data.imdbID}/`;
 
-          const item = {
-            title: data.Title,
-            type: mappedType,
-            year: mappedYear,
-            length: mappedLength,
-            age: mappedAge,
-            genres: mappedGenres,
-            imdb: mappedImdb,
-            desc: mappedDesc,
-            poster: mappedPoster,
-            platforms: autoDetectPlatforms(data.Title, mappedGenres)
-          };
+          document.getElementById("mediaInputTitle").value = data.Title;
+          document.getElementById("mediaInputType").value = mappedType;
+          toggleTypeFormLabels();
 
-          selectImdbPrefill(item);
-          if (statusEl) statusEl.textContent = "Prefilled!";
-          showToast(`Prefilled "${data.Title}" from IMDb`, "success");
+          document.getElementById("mediaInputYear").value = mappedYear;
+          document.getElementById("mediaInputLength").value = mappedLength;
+          document.getElementById("mediaInputAge").value = mappedAge;
+          document.getElementById("mediaInputGenres").value = mappedGenres;
+          document.getElementById("mediaInputImdb").value = mappedImdb;
+          document.getElementById("mediaInputDesc").value = mappedDesc;
+          document.getElementById("mediaInputPoster").value = mappedPoster;
+
+          const detectedPlats = autoDetectPlatforms(data.Title, mappedGenres);
+          const checkboxes = document.querySelectorAll('input[name="platformOption"]');
+          checkboxes.forEach(cb => {
+            cb.checked = detectedPlats.includes(cb.value);
+          });
+
+          const prefillInstr = document.getElementById("prefillInstructions");
+          if (prefillInstr) {
+            prefillInstr.innerHTML = `<span style="color: #00e676; font-weight: 700;"><i class="fa-solid fa-check-circle"></i> Prefilled "${escapeHTML(data.Title)}"!</span> Verify details below and click <strong>Save to Library</strong>.`;
+          }
+          if (statusEl) statusEl.textContent = "Prefilled ✓";
+          showToast(`Prefilled "${data.Title}" from OMDb`, "success");
         } else {
-          if (statusEl) statusEl.textContent = "";
-          showToast("Failed to fetch full details for this title.", "error");
+          if (statusEl) statusEl.textContent = "Load failed";
+          showToast("Could not retrieve full details for that title.", "error");
         }
       } catch (err) {
-        console.error("OMDb Detail Fetch Error:", err);
-        if (statusEl) statusEl.textContent = "";
-        showToast("Error fetching details from OMDb API.", "error");
-      } finally {
-        if (searchInput) searchInput.value = "";
-        setImdbDropdownExpanded(false);
+        if (statusEl) statusEl.textContent = "Load error";
+        showToast("Error retrieving details from OMDb.", "error");
       }
-    }
-
-    function selectImdbPrefill(item) {
-      document.getElementById("mediaInputTitle").value = item.title;
-      document.getElementById("mediaInputType").value = item.type;
-      toggleTypeFormLabels();
-      document.getElementById("mediaInputYear").value = item.year;
-      document.getElementById("mediaInputLength").value = item.length;
-      document.getElementById("mediaInputAge").value = item.age;
-      document.getElementById("mediaInputGenres").value = item.genres;
-      document.getElementById("mediaInputImdb").value = item.imdb;
-      document.getElementById("mediaInputDesc").value = item.desc;
-      document.getElementById("mediaInputPoster").value = item.poster;
-
-      const checkboxes = document.querySelectorAll('input[name="platformOption"]');
-      const detectedPlatforms = item.platforms || autoDetectPlatforms(item.title, item.genres);
-      checkboxes.forEach(cb => {
-        cb.checked = detectedPlatforms.includes(cb.value);
-      });
 
       document.getElementById("imdbSearchInput").value = "";
       setImdbDropdownExpanded(false);
@@ -5671,7 +5725,6 @@
 
     function submitAddMediaForm(e) {
       e.preventDefault();
-
       const activeProfile = getActiveProfile();
       if (!activeProfile) {
         alert("Please create a profile first before adding media!");
@@ -5685,40 +5738,47 @@
       const year = document.getElementById("mediaInputYear").value.trim();
       const length = document.getElementById("mediaInputLength").value.trim();
       const age = document.getElementById("mediaInputAge").value;
-      const genres = document.getElementById("mediaInputGenres").value.split(",").map(g => g.trim()).filter(g => g !== "");
+      const genresInput = document.getElementById("mediaInputGenres").value.trim();
       const imdb = document.getElementById("mediaInputImdb").value.trim();
       const desc = document.getElementById("mediaInputDesc").value.trim();
       const poster = document.getElementById("mediaInputPoster").value.trim();
-      const scope = document.getElementById("mediaInputScope").value || "household";
+      const scope = document.getElementById("mediaInputScope").value;
       const collection = document.getElementById("mediaInputCollection").value.trim();
-      const checkedPlatforms = Array.from(document.querySelectorAll('input[name="platformOption"]:checked')).map(cb => cb.value);
+
+      const selectedPlatforms = [];
+      document.querySelectorAll('input[name="platformOption"]:checked').forEach(cb => {
+        selectedPlatforms.push(cb.value);
+      });
+
+      const genresList = genresInput.split(",").map(g => g.trim()).filter(g => g.length > 0);
 
       if (appState.editingMediaId) {
-        let updated = false;
-        appState.profiles.forEach(profile => {
-          const libIdx = (profile.library || []).findIndex(i => i.id === appState.editingMediaId);
-          if (libIdx !== -1) {
-            profile.library[libIdx] = {
-              ...profile.library[libIdx],
-              title, type, year, length, age, genres, imdb, desc, poster,
-              platforms: checkedPlatforms,
-              scope,
-              collection: collection || undefined
-            };
-            updated = true;
+        let foundItem = null;
+        for (const prof of appState.profiles) {
+          let item = (prof.library || []).find(i => i.id === appState.editingMediaId);
+          if (!item) {
+            item = (prof.watched || []).find(i => i.id === appState.editingMediaId);
           }
-          const watchIdx = (profile.watched || []).findIndex(i => i.id === appState.editingMediaId);
-          if (watchIdx !== -1) {
-            profile.watched[watchIdx] = {
-              ...profile.watched[watchIdx],
-              title, type, year, length, age, genres, imdb, desc, poster,
-              platforms: checkedPlatforms,
-              scope,
-              collection: collection || undefined
-            };
-            updated = true;
+          if (item) {
+            foundItem = item;
+            break;
           }
-        });
+        }
+
+        if (foundItem) {
+          foundItem.title = title;
+          foundItem.type = type;
+          foundItem.year = year;
+          foundItem.length = length;
+          foundItem.age = age;
+          foundItem.genres = genresList;
+          foundItem.imdb = imdb;
+          foundItem.desc = desc;
+          foundItem.poster = poster;
+          foundItem.scope = scope;
+          foundItem.collection = collection;
+          foundItem.platforms = selectedPlatforms;
+        }
         appState.editingMediaId = null;
       } else {
         const newMedia = {
@@ -5728,23 +5788,21 @@
           year,
           length,
           age,
-          genres,
+          genres: genresList,
           imdb,
           desc,
           poster,
-          platforms: checkedPlatforms,
           scope,
-          collection: collection || undefined,
+          collection,
+          platforms: selectedPlatforms,
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
 
-        if (!activeProfile.library) activeProfile.library = [];
         activeProfile.library.unshift(newMedia);
       }
 
       saveStateToLocalStorage();
-      
       populateGenreDropdowns();
       renderLibrary();
       renderWatched();
@@ -5752,147 +5810,140 @@
       closeAddMediaModal();
     }
 
-    // Delete & Move Media Functions
+    // --- DELETION CONFIRMATION ---
+    let pendingDeleteId = null;
+    let pendingDeleteSource = null;
+
     function requestDeleteFromLibrary(id) {
-      let itemTitle = "this title";
-      appState.profiles.forEach(p => {
-        const found = (p.library || []).find(i => i.id === id);
-        if (found) itemTitle = found.title;
-      });
-      openDeleteConfirmModal(itemTitle, () => deleteFromLibrary(id));
+      let targetItem = null;
+      for (const prof of appState.profiles) {
+        const item = (prof.library || []).find(i => i.id === id);
+        if (item) {
+          targetItem = item;
+          break;
+        }
+      }
+      if (!targetItem) return;
+
+      pendingDeleteId = id;
+      pendingDeleteSource = "library";
+      document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
+      document.getElementById("btnConfirmDeleteAction").onclick = executeConfirmDelete;
+      document.getElementById("confirmDeleteModal").classList.add("open");
     }
 
     function requestDeleteFromWatched(id) {
-      let itemTitle = "this title";
-      appState.profiles.forEach(p => {
-        const found = (p.watched || []).find(i => i.id === id);
-        if (found) itemTitle = found.title;
-      });
-      openDeleteConfirmModal(itemTitle, () => deleteFromWatched(id));
-    }
+      let targetItem = null;
+      for (const prof of appState.profiles) {
+        const item = (prof.watched || []).find(i => i.id === id);
+        if (item) {
+          targetItem = item;
+          break;
+        }
+      }
+      if (!targetItem) return;
 
-    function openDeleteConfirmModal(titleName, onConfirmCallback) {
-      const modal = document.getElementById("confirmDeleteModal");
-      const titleEl = document.getElementById("deleteConfirmTitleName");
-      const confirmBtn = document.getElementById("btnConfirmDeleteAction");
-      if (!modal || !titleEl || !confirmBtn) return;
-
-      titleEl.innerText = `"${titleName}"`;
-      confirmBtn.onclick = () => {
-        closeDeleteConfirmModal();
-        if (typeof onConfirmCallback === "function") onConfirmCallback();
-      };
-      modal.classList.add("open");
+      pendingDeleteId = id;
+      pendingDeleteSource = "watched";
+      document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
+      document.getElementById("btnConfirmDeleteAction").onclick = executeConfirmDelete;
+      document.getElementById("confirmDeleteModal").classList.add("open");
     }
 
     function closeDeleteConfirmModal() {
-      const modal = document.getElementById("confirmDeleteModal");
-      if (modal) modal.classList.remove("open");
+      document.getElementById("confirmDeleteModal").classList.remove("open");
+      pendingDeleteId = null;
+      pendingDeleteSource = null;
     }
 
-    function deleteFromLibrary(id) {
-      appState.profiles.forEach(profile => {
-        if (profile.library) {
-          profile.library = profile.library.filter(item => item.id !== id);
-        }
-      });
-      saveStateToLocalStorage();
-      populateGenreDropdowns();
-      renderLibrary();
-      updateGlobalStats();
-      showToast("Title removed from library.", "info");
-    }
+    function executeConfirmDelete() {
+      if (!pendingDeleteId) return;
 
-    function deleteFromWatched(id) {
-      appState.profiles.forEach(profile => {
-        if (profile.watched) {
-          profile.watched = profile.watched.filter(item => item.id !== id);
-        }
-      });
-      saveStateToLocalStorage();
-      populateGenreDropdowns();
-      renderWatched();
-      updateGlobalStats();
-      showToast("Title removed from watched log.", "info");
-    }
-
-    function moveWatchedBackToLibrary(id) {
-      let movedItem = null;
-      let targetProfile = null;
-
-      appState.profiles.forEach(profile => {
-        if (profile.watched) {
-          const itemIndex = profile.watched.findIndex(item => item.id === id);
-          if (itemIndex !== -1) {
-            movedItem = { ...profile.watched[itemIndex] };
-            targetProfile = profile;
-            profile.watched.splice(itemIndex, 1);
+      if (pendingDeleteSource === "library") {
+        appState.profiles.forEach(prof => {
+          if (prof.library) {
+            prof.library = prof.library.filter(item => item.id !== pendingDeleteId);
           }
-        }
-      });
+        });
+        saveStateToLocalStorage();
+        populateGenreDropdowns();
+        renderLibrary();
+        updateGlobalStats();
+      } else if (pendingDeleteSource === "watched") {
+        appState.profiles.forEach(prof => {
+          if (prof.watched) {
+            prof.watched = prof.watched.filter(item => item.id !== pendingDeleteId);
+          }
+        });
+        saveStateToLocalStorage();
+        populateGenreDropdowns();
+        renderWatched();
+        updateGlobalStats();
+      }
 
-      if (!movedItem || !targetProfile) return;
-
-      delete movedItem.rating;
-      delete movedItem.watchedDate;
-      delete movedItem.watchedByProfileId;
-      delete movedItem.watchedByProfileName;
-
-      if (!targetProfile.library) targetProfile.library = [];
-      targetProfile.library.unshift(movedItem);
-
-      saveStateToLocalStorage();
-      renderLibrary();
-      renderWatched();
-      updateGlobalStats();
+      closeDeleteConfirmModal();
     }
 
-    // Modal Rate Media Control
+    // Rating & Moving to Watched
     function openRateModal(id) {
-      const item = getHouseholdLibrary().find(i => i.id === id);
+      let item = null;
+      for (const prof of appState.profiles) {
+        const found = (prof.library || []).find(i => i.id === id);
+        if (found) {
+          item = found;
+          break;
+        }
+      }
       if (!item) return;
 
       appState.pendingWatchedId = id;
       appState.pendingWatchedFromSuggestedTitle = null;
       appState.selectedRating = 5;
-      
       document.getElementById("rateTitleHeadline").innerText = item.title;
       document.getElementById("rateInputScope").value = item.scope || "household";
-      updateStarDisplay();
+      updateStarVisuals(5);
       document.getElementById("rateMediaModal").classList.add("open");
     }
 
-    function openRateModalFromSuggested(itemTitle) {
-      const allSuggestions = [...(appState.suggestedCurated || []), ...(appState.suggestedNewReleases || [])];
-      const item = allSuggestions.find(i => i.title === itemTitle);
+    function openRateModalFromSuggested(title) {
+      const allSugs = [
+        ...(appState.suggestedCurated || []),
+        ...(appState.suggestedCuratedPool || []),
+        ...(appState.suggestedNewReleases || []),
+        ...(appState.suggestedNewReleasesPool || [])
+      ];
+      const item = allSugs.find(i => i.title === title);
       if (!item) return;
 
       appState.pendingWatchedId = null;
-      appState.pendingWatchedFromSuggestedTitle = item.title;
+      appState.pendingWatchedFromSuggestedTitle = title;
       appState.selectedRating = 5;
-      
       document.getElementById("rateTitleHeadline").innerText = item.title;
       document.getElementById("rateInputScope").value = "household";
-      updateStarDisplay();
+      updateStarVisuals(5);
       document.getElementById("rateMediaModal").classList.add("open");
     }
 
     function closeRateModal() {
-      if (appState.pendingWatchedId !== null || appState.pendingWatchedFromSuggestedTitle !== null) {
-        finalizeMarkAsWatched(0);
+      if (appState.pendingWatchedId) {
+        completeMoveToWatched(appState.pendingWatchedId, 0);
+      } else if (appState.pendingWatchedFromSuggestedTitle) {
+        completeSuggestedToWatched(appState.pendingWatchedFromSuggestedTitle, 0);
       }
       document.getElementById("rateMediaModal").classList.remove("open");
+      appState.pendingWatchedId = null;
+      appState.pendingWatchedFromSuggestedTitle = null;
     }
 
-    function setStarRating(val) {
-      appState.selectedRating = val;
-      updateStarDisplay();
+    function setStarRating(rating) {
+      appState.selectedRating = rating;
+      updateStarVisuals(rating);
     }
 
-    function updateStarDisplay() {
-      document.querySelectorAll(".star-icon").forEach(star => {
+    function updateStarVisuals(rating) {
+      document.querySelectorAll("#starContainer .star-icon").forEach(star => {
         const val = parseInt(star.dataset.value);
-        if (val <= appState.selectedRating) {
+        if (val <= rating) {
           star.classList.add("active");
         } else {
           star.classList.remove("active");
@@ -5901,145 +5952,157 @@
     }
 
     function confirmMarkAsWatched() {
-      const rating = appState.selectedRating;
-      finalizeMarkAsWatched(rating);
+      if (appState.pendingWatchedId) {
+        completeMoveToWatched(appState.pendingWatchedId, appState.selectedRating);
+      } else if (appState.pendingWatchedFromSuggestedTitle) {
+        completeSuggestedToWatched(appState.pendingWatchedFromSuggestedTitle, appState.selectedRating);
+      }
       document.getElementById("rateMediaModal").classList.remove("open");
+      appState.pendingWatchedId = null;
+      appState.pendingWatchedFromSuggestedTitle = null;
     }
 
-    function finalizeMarkAsWatched(ratingVal) {
+    function completeSuggestedToWatched(title, ratingValue) {
       const activeProfile = getActiveProfile();
       if (!activeProfile) return;
 
-      const watchedScope = document.getElementById("rateInputScope").value || "household";
+      const allSugs = [
+        ...(appState.suggestedCurated || []),
+        ...(appState.suggestedCuratedPool || []),
+        ...(appState.suggestedNewReleases || []),
+        ...(appState.suggestedNewReleasesPool || [])
+      ];
+      const item = allSugs.find(i => i.title === title);
+      if (!item) return;
 
-      if (appState.pendingWatchedFromSuggestedTitle !== null) {
-        const titleToFind = appState.pendingWatchedFromSuggestedTitle;
-        appState.pendingWatchedFromSuggestedTitle = null;
+      const selectedScope = document.getElementById("rateInputScope")
+        ? document.getElementById("rateInputScope").value
+        : "household";
 
-        const allSuggestions = [...(appState.suggestedCurated || []), ...(appState.suggestedNewReleases || [])];
-        const suggItem = allSuggestions.find(i => i.title === titleToFind);
+      const watchedItem = {
+        id: Date.now(),
+        title: item.title,
+        type: item.type,
+        year: item.year,
+        length: item.length,
+        age: item.age,
+        genres: Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim()),
+        imdb: item.imdb,
+        desc: item.desc,
+        poster: item.poster,
+        platforms: item.platforms || autoDetectPlatforms(item.title, Array.isArray(item.genres) ? item.genres.join(", ") : item.genres),
+        rating: ratingValue,
+        scope: selectedScope,
+        watchedByProfileId: activeProfile.id,
+        watchedByProfileName: activeProfile.name
+      };
 
-        if (suggItem) {
-          const watchedItem = {
-            ...suggItem,
-            id: Date.now(),
-            rating: ratingVal,
-            watchedDate: new Date().toLocaleDateString(),
-            scope: watchedScope,
-            watchedByProfileId: activeProfile.id,
-            watchedByProfileName: activeProfile.name
-          };
-
-          if (!activeProfile.watched) activeProfile.watched = [];
-          activeProfile.watched.unshift(watchedItem);
-        }
-      } else {
-        const id = appState.pendingWatchedId;
-        appState.pendingWatchedId = null;
-
-        let item = null;
-        let ownerProfile = null;
-
-        appState.profiles.forEach(profile => {
-          if (profile.library) {
-            const idx = profile.library.findIndex(i => i.id === id);
-            if (idx !== -1) {
-              item = profile.library[idx];
-              ownerProfile = profile;
-            }
-          }
-        });
-
-        if (!item) return;
-
-        if (ownerProfile && ownerProfile.library) {
-          ownerProfile.library = ownerProfile.library.filter(i => i.id !== id);
-        }
-
-        const watchedItem = {
-          ...item,
-          rating: ratingVal,
-          watchedDate: new Date().toLocaleDateString(),
-          scope: watchedScope,
-          watchedByProfileId: activeProfile.id,
-          watchedByProfileName: activeProfile.name
-        };
-
-        if (!activeProfile.watched) activeProfile.watched = [];
-        activeProfile.watched.unshift(watchedItem);
-      }
+      activeProfile.watched.unshift(watchedItem);
+      replaceSuggestedCard(title, "both");
 
       saveStateToLocalStorage();
       populateGenreDropdowns();
+      renderWatched();
+      renderSuggestedShelves();
+      updateGlobalStats();
+      showToast(`Logged "${item.title}" as Watched!`, "success");
+    }
+
+    function completeMoveToWatched(id, ratingValue) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      let targetItem = null;
+      let ownerProfile = null;
+      
+      for (const prof of appState.profiles) {
+        const found = (prof.library || []).find(i => i.id === id);
+        if (found) {
+          targetItem = found;
+          ownerProfile = prof;
+          break;
+        }
+      }
+
+      if (!targetItem || !ownerProfile) return;
+
+      const selectedScope = document.getElementById("rateInputScope") ? document.getElementById("rateInputScope").value : (targetItem.scope || "household");
+
+      ownerProfile.library = ownerProfile.library.filter(item => item.id !== id);
+      
+      const watchedItem = { 
+        ...targetItem, 
+        rating: ratingValue,
+        scope: selectedScope,
+        watchedByProfileId: activeProfile.id,
+        watchedByProfileName: activeProfile.name
+      };
+      
+      activeProfile.watched.unshift(watchedItem);
+
+      saveStateToLocalStorage();
       renderLibrary();
       renderWatched();
       updateGlobalStats();
-      showToast("Marked as watched!", "success");
     }
 
     function updateWatchedRating(id, newRating) {
-      appState.profiles.forEach(profile => {
-        if (profile.watched) {
-          const item = profile.watched.find(i => i.id === id);
-          if (item) {
-            item.rating = newRating;
-          }
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+      
+      let item = null;
+      for (const prof of appState.profiles) {
+        const found = (prof.watched || []).find(i => i.id === id);
+        if (found) {
+          item = found;
+          break;
         }
-      });
+      }
+      if (!item) return;
+
+      item.rating = newRating;
       saveStateToLocalStorage();
       renderWatched();
     }
 
-    // Modal Media Info Detail View
-    function showInfoModal(item, isWatched, isReadOnly = false) {
-      if (item.isCollection) {
-        const titleEl = document.getElementById("infoTitle");
-        titleEl.innerHTML = `<i class="fa-solid fa-layer-group" style="color: var(--accent);"></i> ${item.title}`;
-        
-        document.getElementById("infoPoster").src = getPoster(item.poster, item.title);
-        document.getElementById("infoType").innerText = "Collection";
-        document.getElementById("infoAge").innerText = item.age;
-        document.getElementById("infoYear").innerText = item.year;
-        
-        document.getElementById("infoLengthLabel").innerText = "Collection Size";
-        document.getElementById("infoLength").innerText = `${item.items.length} Titles`;
-        
-        document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
-        document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="color: var(--text-muted); font-size: 13px;">No platforms specified</span>';
-        document.getElementById("infoAddedBy").innerText = item.addedByProfileName || 'Profile Owner';
-        
-        const descEl = document.getElementById("infoDesc");
-        const sortedItems = [...item.items].sort((a, b) => parseInt(a.year) - parseInt(b.year));
-        
-        descEl.innerHTML = `
-          <div style="margin-bottom: 12px; font-size: 13px; color: var(--text-muted);">
-            Select any title below to view details, mark as watched, or edit:
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; padding-right: 4px;">
-            ${sortedItems.map(subItem => `
-              <div style="display: flex; justify-content: space-between; align-items: center; background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px 12px; transition: var(--transition-fast); cursor: pointer;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border-color)'" onclick="event.stopPropagation(); showInfoModal(${JSON.stringify(subItem).replace(/"/g, '&quot;')}, ${isWatched})">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <img src="${getPoster(subItem.poster, subItem.title)}" alt="${subItem.title}" style="width: 32px; height: 48px; object-fit: cover; border-radius: 3px;">
-                  <div>
-                    <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">${subItem.title}</div>
-                    <div style="font-size: 11px; color: var(--text-muted);">${subItem.year} &bull; ${subItem.length}</div>
-                  </div>
-                </div>
-                <i class="fa-solid fa-chevron-right" style="font-size: 11px; color: var(--text-muted);"></i>
-              </div>
-            `).join("")}
-          </div>
-        `;
+    function moveWatchedBackToLibrary(id) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
 
-        document.getElementById("infoSeasonsTrackerSection").style.display = "none";
-        document.getElementById("infoRatingSection").style.display = "none";
-        document.getElementById("infoHouseholdRatingSection").style.display = "none";
-        document.getElementById("infoImdbLink").style.display = "none";
-        document.getElementById("infoEditBtn").style.display = "none";
-        document.getElementById("infoMoveToLibraryBtn").style.display = "none";
-        document.getElementById("infoActionBtn").style.display = "none";
+      let targetItem = null;
+      let ownerProfile = null;
 
-        document.getElementById("infoMediaModal").classList.add("open");
+      for (const prof of appState.profiles) {
+        const found = (prof.watched || []).find(i => i.id === id);
+        if (found) {
+          targetItem = found;
+          ownerProfile = prof;
+          break;
+        }
+      }
+      if (!targetItem || !ownerProfile) return;
+
+      ownerProfile.watched = ownerProfile.watched.filter(i => i.id !== id);
+
+      const libItem = { 
+        ...targetItem,
+        addedByProfileId: targetItem.addedByProfileId || activeProfile.id,
+        addedByProfileName: targetItem.addedByProfileName || activeProfile.name
+      };
+      delete libItem.rating;
+
+      activeProfile.library.unshift(libItem);
+
+      saveStateToLocalStorage();
+      renderLibrary();
+      renderWatched();
+      updateGlobalStats();
+    }
+
+    // Detail Modal
+    function showInfoModal(item, isWatched, isFavorite = false) {
+      if (item && item.isCollection) {
+        showCollectionModal(item);
         return;
       }
 
@@ -6048,93 +6111,89 @@
       document.getElementById("infoType").innerText = item.type;
       document.getElementById("infoAge").innerText = item.age;
       document.getElementById("infoYear").innerText = item.year;
-
-      const lengthLabel = document.getElementById("infoLengthLabel");
-      if (item.type === "TV Show") {
-        lengthLabel.innerText = "Season Count";
-      } else {
-        lengthLabel.innerText = "Duration";
-      }
       document.getElementById("infoLength").innerText = item.length;
+      document.getElementById("infoLengthLabel").innerText = item.type === "TV Show" ? "Seasons" : "Duration";
       document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
-      document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="color: var(--text-muted); font-size: 13px;">No platforms specified</span>';
-      document.getElementById("infoAddedBy").innerText = item.addedByProfileName || 'Profile Owner';
       document.getElementById("infoDesc").innerText = item.desc;
+      document.getElementById("infoImdbLink").href = item.imdb;
 
-      const imdbLink = document.getElementById("infoImdbLink");
-      if (item.imdb && item.imdb.trim() !== "") {
-        imdbLink.style.display = "inline-flex";
-        imdbLink.href = item.imdb;
-      } else {
-        imdbLink.style.display = "none";
+      const addedByEl = document.getElementById("infoAddedBy");
+      if (addedByEl) {
+        addedByEl.innerText = item.addedByProfileName || item.watchedByProfileName || "Profile Owner";
       }
 
-      const editBtn = document.getElementById("infoEditBtn");
-      if (isReadOnly) {
-        editBtn.style.display = "none";
-      } else {
-        editBtn.style.display = "inline-flex";
-        editBtn.onclick = () => {
-          closeInfoModal();
-          openEditMediaModal(item);
-        };
+      const platformsContainer = document.getElementById("infoPlatformsList");
+      if (platformsContainer) {
+        if (item.platforms && item.platforms.length > 0) {
+          platformsContainer.innerHTML = getPlatformBadgesHTML(item.platforms);
+        } else {
+          platformsContainer.innerHTML = `<span style="font-size: 13px; color: var(--text-muted); font-style: italic;">No platforms configured</span>`;
+        }
       }
 
       const seasonsSec = document.getElementById("infoSeasonsTrackerSection");
-      const seasonsChecklist = document.getElementById("infoSeasonsChecklist");
-      if (item.type === "TV Show" && !isReadOnly) {
-        const match = item.length ? item.length.match(/(\d+)/) : null;
-        const seasonCount = match ? parseInt(match[1]) : 1;
-        
-        if (seasonCount >= 1) {
-          seasonsSec.style.display = "block";
-          let watchedSeasons = item.watchedSeasons || [];
-          
-          let html = "";
-          for (let s = 1; s <= seasonCount; s++) {
-            const isChecked = watchedSeasons.includes(s) ? "checked" : "";
-            html += `
-              <label class="checkbox-label" style="font-size: 12px;">
-                <input type="checkbox" ${isChecked} onchange="toggleSeasonWatched(${item.id}, ${s}, this.checked)"> Season ${s}
-              </label>
-            `;
-          }
-          seasonsChecklist.innerHTML = html;
-        } else {
-          seasonsSec.style.display = "none";
+      const seasonsList = document.getElementById("infoSeasonsChecklist");
+      if (item.type === "TV Show") {
+        seasonsSec.style.display = "block";
+        let numSeasons = 1;
+        const match = (item.length || "").match(/(\d+)/);
+        if (match) {
+          numSeasons = parseInt(match[1]);
         }
+        if (numSeasons > 30) numSeasons = 30;
+        if (numSeasons < 1) numSeasons = 1;
+
+        const watchedSeasons = item.watchedSeasons || [];
+        let checkHTML = "";
+        for (let i = 1; i <= numSeasons; i++) {
+          const isChecked = watchedSeasons.includes(i);
+          checkHTML += `
+            <label class="checkbox-label" style="font-size: 12px;">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSeasonWatched(${item.id}, ${i}, this.checked)"> Season ${i}
+            </label>
+          `;
+        }
+        seasonsList.innerHTML = checkHTML;
       } else {
         seasonsSec.style.display = "none";
       }
 
       const ratingSec = document.getElementById("infoRatingSection");
+      const ratingStars = document.getElementById("infoRatingStars");
       const actionBtn = document.getElementById("infoActionBtn");
-      const moveBackBtn = document.getElementById("infoMoveToLibraryBtn");
+      const moveLibBtn = document.getElementById("infoMoveToLibraryBtn");
 
-      if (isReadOnly) {
-        ratingSec.style.display = "none";
-        actionBtn.style.display = "none";
-        moveBackBtn.style.display = "none";
-        
-        const householdSec = document.getElementById("infoHouseholdRatingSection");
-        householdSec.style.display = "none";
-      } else if (isWatched) {
-        ratingSec.style.display = "block";
-        let starsHtml = "";
-        for (let i = 1; i <= 5; i++) {
-          const starCls = i <= (item.rating || 0) ? "fa-solid" : "fa-regular";
-          starsHtml += `<i class="${starCls} fa-star" style="margin-right: 4px; cursor: pointer;" onclick="updateWatchedRating(${item.id}, ${i}); showInfoModal(getHouseholdWatched().find(w => w.id === ${item.id}), true);" title="Rate ${i} Stars"></i>`;
+      const editBtn = document.getElementById("infoEditBtn");
+      if (editBtn) {
+        if (isFavorite) {
+          editBtn.style.display = "none";
+        } else {
+          editBtn.style.display = "inline-flex";
+          editBtn.onclick = () => {
+            closeInfoModal();
+            openEditMediaModal(item);
+          };
         }
-        document.getElementById("infoRatingStars").innerHTML = starsHtml;
+      }
 
-        moveBackBtn.style.display = "inline-flex";
-        moveBackBtn.onclick = () => {
-          moveWatchedBackToLibrary(item.id);
-          closeInfoModal();
-        };
+      if (isWatched) {
+        ratingSec.style.display = "block";
+        let starHtml = "";
+        const lim = item.rating || 0;
+        for (let s = 1; s <= 5; s++) {
+          starHtml += `<i class="${s <= lim ? 'fa-solid' : 'fa-regular'} fa-star" style="margin-right: 4px;"></i>`;
+        }
+        ratingStars.innerHTML = starHtml;
 
-        actionBtn.style.display = "inline-flex";
-        actionBtn.innerText = "Delete from Watched";
+        if (moveLibBtn) {
+          moveLibBtn.style.display = "inline-flex";
+          moveLibBtn.onclick = () => {
+            closeInfoModal();
+            moveWatchedBackToLibrary(item.id);
+          };
+        }
+
+        actionBtn.innerText = "Remove from Watched";
         actionBtn.className = "btn btn-secondary";
         actionBtn.onclick = () => {
           closeInfoModal();
@@ -6142,516 +6201,257 @@
         };
       } else {
         ratingSec.style.display = "none";
-        moveBackBtn.style.display = "none";
-        actionBtn.style.display = "inline-flex";
-        actionBtn.innerText = "Mark Watched";
-        actionBtn.className = "btn btn-primary";
-        actionBtn.onclick = () => {
-          closeInfoModal();
-          openRateModal(item.id);
-        };
+        if (moveLibBtn) {
+          moveLibBtn.style.display = "none";
+        }
+        if (isFavorite) {
+          actionBtn.innerText = "Add to Library";
+          actionBtn.className = "btn btn-primary";
+          actionBtn.onclick = () => {
+            closeInfoModal();
+            addSuggestedToLibrary(item);
+          };
+        } else {
+          actionBtn.innerText = "Mark Watched";
+          actionBtn.className = "btn btn-primary";
+          actionBtn.onclick = () => {
+            closeInfoModal();
+            openRateModal(item.id);
+          };
+        }
       }
 
-      if (!isReadOnly) {
-        const householdSec = document.getElementById("infoHouseholdRatingSection");
-        const householdListEl = document.getElementById("infoHouseholdRatingsList");
-        const householdValEl = document.getElementById("infoHouseholdRatingValue");
+      const hhRatingSec = document.getElementById("infoHouseholdRatingSection");
+      const hhRatingVal = document.getElementById("infoHouseholdRatingValue");
+      const hhRatingsList = document.getElementById("infoHouseholdRatingsList");
+      if (hhRatingSec && hhRatingVal && hhRatingsList) {
         const activeProfile = getActiveProfile();
-        
-        if (householdSec && householdValEl && householdListEl && activeProfile) {
-          const householdName = activeProfile.household || "Main Household";
-          const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
-          
-          const profileRatingsList = [];
-          householdProfiles.forEach(p => {
-            const match = (p.watched || []).find(w => w.title.toLowerCase() === item.title.toLowerCase());
-            if (match && match.rating && match.rating > 0) {
-              profileRatingsList.push({
-                profileId: p.id,
-                profileName: p.name,
-                color: p.color,
-                rating: match.rating
-              });
-            }
-          });
+        const householdName = activeProfile ? (activeProfile.household || "Main Household") : "Main Household";
+        let sum = 0;
+        let count = 0;
+        let listHTML = "";
 
-          if (profileRatingsList.length > 0) {
-            householdSec.style.display = "block";
-            
-            householdListEl.innerHTML = profileRatingsList.map(pr => {
-              let stars = "";
+        appState.profiles.forEach(p => {
+          if ((p.household || "Main Household") === householdName) {
+            const match = (p.watched || []).find(w => w.title.toLowerCase() === item.title.toLowerCase());
+            if (match && match.rating > 0) {
+              sum += match.rating;
+              count++;
+              let pStars = "";
               for (let s = 1; s <= 5; s++) {
-                const cls = s <= pr.rating ? "fa-solid" : "fa-regular";
-                stars += `<i class="${cls} fa-star" style="font-size: 11px; margin-right: 2px;"></i>`;
+                pStars += `<i class="${s <= match.rating ? 'fa-solid' : 'fa-regular'} fa-star" style="font-size: 11px;"></i>`;
               }
-              return `
+              listHTML += `
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-                  <span style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-main);">
-                    <span style="width: 16px; height: 16px; border-radius: 50%; background-color: ${pr.color}; color: #fff; font-size: 9px; display: inline-flex; align-items: center; justify-content: center;">${pr.profileName.charAt(0).toUpperCase()}</span>
-                    ${pr.profileName}
-                  </span>
-                  <span style="color: #ffd700;">${stars}</span>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <span class="profile-avatar-circle" style="width: 18px; height: 18px; font-size: 9px; background-color: ${p.color}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff;">${p.name.charAt(0).toUpperCase()}</span>
+                    <span style="color: var(--text-main); font-weight: 600;">${p.name}</span>
+                  </div>
+                  <div style="color: #ffd700;">${pStars} <span style="color: var(--text-muted); font-size: 10px;">(${match.rating}/5)</span></div>
                 </div>
               `;
-            }).join("");
-
-            const sum = profileRatingsList.reduce((acc, r) => acc + r.rating, 0);
-            const avg = (sum / profileRatingsList.length).toFixed(1);
-            
-            let avgStars = "";
-            const fullStars = Math.round(sum / profileRatingsList.length);
-            for (let s = 1; s <= 5; s++) {
-              const cls = s <= fullStars ? "fa-solid" : "fa-regular";
-              avgStars += `<i class="${cls} fa-star" style="margin-right: 2px;"></i>`;
             }
-            
-            householdValEl.innerHTML = `
-              <span style="font-weight: 800; color: var(--text-main); font-size: 14px;">Average: ${avg} / 5.0</span>
-              <span>${avgStars}</span>
-              <span style="color: var(--text-muted); font-size: 11px;">(${profileRatingsList.length} ${profileRatingsList.length === 1 ? 'review' : 'reviews'})</span>
-            `;
-          } else {
-            householdSec.style.display = "none";
           }
+        });
+
+        if (count > 0) {
+          hhRatingsList.style.display = "flex";
+          hhRatingsList.innerHTML = listHTML;
+          const avg = (sum / count).toFixed(1);
+          hhRatingVal.innerHTML = `<i class="fa-solid fa-star"></i> <strong>${avg} / 5</strong> <span style="font-size: 11px; color: var(--text-muted);">(across ${count} member${count > 1 ? 's' : ''})</span>`;
+        } else {
+          hhRatingsList.style.display = "none";
+          hhRatingVal.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">Not yet rated by household members</span>`;
         }
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
     }
 
-    function toggleSeasonWatched(mediaId, seasonNum, isChecked) {
-      let updatedItem = null;
-      appState.profiles.forEach(profile => {
-        const libItem = (profile.library || []).find(i => i.id === mediaId);
-        if (libItem) {
-          if (!libItem.watchedSeasons) libItem.watchedSeasons = [];
-          if (isChecked) {
-            if (!libItem.watchedSeasons.includes(seasonNum)) libItem.watchedSeasons.push(seasonNum);
-          } else {
-            libItem.watchedSeasons = libItem.watchedSeasons.filter(s => s !== seasonNum);
-          }
-          updatedItem = libItem;
+    function showCollectionModal(colObj) {
+      document.getElementById("infoTitle").innerText = colObj.title;
+      document.getElementById("infoPoster").src = getPoster(colObj.poster, colObj.title);
+      document.getElementById("infoType").innerText = "Collection";
+      document.getElementById("infoAge").innerText = colObj.age;
+      document.getElementById("infoYear").innerText = colObj.year;
+      document.getElementById("infoLength").innerText = `${colObj.items.length} Titles`;
+      document.getElementById("infoLengthLabel").innerText = "Items";
+      document.getElementById("infoGenres").innerText = Array.isArray(colObj.genres) ? colObj.genres.join(", ") : colObj.genres;
+      document.getElementById("infoAddedBy").innerText = colObj.addedByProfileName || "Household";
+
+      const platformsContainer = document.getElementById("infoPlatformsList");
+      if (platformsContainer) {
+        if (colObj.platforms && colObj.platforms.length > 0) {
+          platformsContainer.innerHTML = getPlatformBadgesHTML(colObj.platforms);
+        } else {
+          platformsContainer.innerHTML = `<span style="font-size: 13px; color: var(--text-muted); font-style: italic;">No platforms configured</span>`;
         }
-        const watchItem = (profile.watched || []).find(i => i.id === mediaId);
-        if (watchItem) {
-          if (!watchItem.watchedSeasons) watchItem.watchedSeasons = [];
-          if (isChecked) {
-            if (!watchItem.watchedSeasons.includes(seasonNum)) watchItem.watchedSeasons.push(seasonNum);
-          } else {
-            watchItem.watchedSeasons = watchItem.watchedSeasons.filter(s => s !== seasonNum);
-          }
-          updatedItem = watchItem;
-        }
+      }
+
+      const descEl = document.getElementById("infoDesc");
+      let listHtml = `
+        <div style="margin-bottom: 10px; font-weight: bold; font-size: 12px; text-transform: uppercase; color: var(--accent);">Titles in this Collection:</div>
+        <div style="display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto;">
+      `;
+      colObj.items.forEach(subItem => {
+        listHtml += `
+          <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">${subItem.title} <span style="font-weight: normal; color: var(--text-muted);">(${subItem.year})</span></div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${subItem.type} • ${subItem.length}</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn" style="padding: 4px 8px; font-size: 11px; background-color: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.1);" onclick='showInfoModal(${JSON.stringify(subItem).replace(/'/g, "&#39;")}, false)'>
+                Details
+              </button>
+              <button class="btn btn-primary" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); openRateModal(${subItem.id})">
+                <i class="fa-solid fa-check"></i> Watched
+              </button>
+            </div>
+          </div>
+        `;
       });
+      listHtml += `</div>`;
+      descEl.innerHTML = listHtml;
+
+      document.getElementById("infoSeasonsTrackerSection").style.display = "none";
+      document.getElementById("infoRatingSection").style.display = "none";
+      document.getElementById("infoHouseholdRatingSection").style.display = "none";
+      document.getElementById("infoImdbLink").style.display = "none";
+      document.getElementById("infoMoveToLibraryBtn").style.display = "none";
+      document.getElementById("infoEditBtn").style.display = "none";
+      document.getElementById("infoActionBtn").style.display = "none";
+
+      document.getElementById("infoMediaModal").classList.add("open");
+    }
+
+    function toggleSeasonWatched(id, seasonNum, isChecked) {
+      let targetItem = null;
+      for (const prof of appState.profiles) {
+        let item = (prof.library || []).find(i => i.id === id);
+        if (!item) item = (prof.watched || []).find(i => i.id === id);
+        if (item) {
+          targetItem = item;
+          break;
+        }
+      }
+      if (!targetItem) return;
+
+      if (!targetItem.watchedSeasons) targetItem.watchedSeasons = [];
+      if (isChecked) {
+        if (!targetItem.watchedSeasons.includes(seasonNum)) {
+          targetItem.watchedSeasons.push(seasonNum);
+        }
+      } else {
+        targetItem.watchedSeasons = targetItem.watchedSeasons.filter(s => s !== seasonNum);
+      }
+
       saveStateToLocalStorage();
     }
 
     function closeInfoModal() {
       document.getElementById("infoMediaModal").classList.remove("open");
+      document.getElementById("infoImdbLink").style.display = "inline-flex";
+      document.getElementById("infoEditBtn").style.display = "inline-flex";
+      document.getElementById("infoActionBtn").style.display = "inline-flex";
+      document.getElementById("infoHouseholdRatingSection").style.display = "block";
     }
 
-    // Randomizer Engine
+    // Randomizer Engine Logic
     function selectRandomType(type) {
       appState.randomType = type;
 
-      document.querySelectorAll(".selector-option").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".selector-option").forEach(opt => {
+        opt.classList.remove("active");
+      });
       document.getElementById(`option-random-${type}`).classList.add("active");
     }
 
-    let isRolling = false;
+    function selectRandomScope(scope) {
+      appState.randomScope = scope;
+      saveStateToLocalStorage();
+    }
+
     function triggerRandomization() {
-      if (isRolling) return;
-
-      const selectedGenre = document.getElementById("randomizerGenreSelect").value;
-
-      const available = getHouseholdLibrary().filter(item => {
-        const matchesType = (appState.randomType === "all" || item.type === appState.randomType);
-        
-        let itemGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-        const matchesGenre = (selectedGenre === "all" || itemGenres.includes(selectedGenre));
-
-        return matchesType && matchesGenre;
-      });
-
       const placeholder = document.getElementById("roulettePlaceholder");
       const spinning = document.getElementById("rouletteSpinning");
-      const resultCard = document.getElementById("rouletteResult");
+      const result = document.getElementById("rouletteResult");
 
-      if (available.length === 0) {
-        placeholder.style.display = "block";
-        spinning.style.display = "none";
-        resultCard.style.display = "none";
-        
-        let errorMsg = `No titles found`;
-        if (appState.randomType !== "all") errorMsg += ` of type "${appState.randomType}"`;
-        if (selectedGenre !== "all") errorMsg += ` in genre "${selectedGenre}"`;
-        placeholder.innerText = `${errorMsg}! Add more in Library.`;
-        return;
-      }
-
-      isRolling = true;
-      placeholder.style.display = "none";
-      resultCard.style.display = "none";
-      spinning.style.display = "block";
-
-      const rollSpeed = appState.settingsRollSpeed || "cinematic";
-
-      const displayWinner = () => {
-        const winner = available[Math.floor(Math.random() * available.length)];
-
-        spinning.style.display = "none";
-        resultCard.style.display = "flex";
-        resultCard.onclick = () => showInfoModal(winner, false);
-        resultCard.style.cursor = "pointer";
-
-        const watchBtn = document.getElementById("btnRouletteMarkWatched");
-        if (watchBtn) {
-          watchBtn.onclick = (e) => {
-            e.stopPropagation();
-            openRateModal(winner.id);
-          };
-        }
-
-        document.getElementById("resultPoster").src = getPoster(winner.poster, winner.title);
-        document.getElementById("resultTitle").innerText = winner.title;
-        document.getElementById("resultType").innerText = winner.type;
-        document.getElementById("resultDuration").innerText = winner.length;
-        document.getElementById("resultGenre").innerText = Array.isArray(winner.genres) ? winner.genres.join(", ") : winner.genres;
-
-        isRolling = false;
-      };
-
-      if (rollSpeed === "instant") {
-        displayWinner();
-      } else {
-        let count = 0;
-        const maxRolls = 18;
-        const interval = setInterval(() => {
-          const randomCandidate = available[Math.floor(Math.random() * available.length)];
-          spinning.innerText = randomCandidate.title;
-
-          count++;
-          if (count >= maxRolls) {
-            clearInterval(interval);
-            displayWinner();
-          }
-        }, 80);
-      }
-    }
-
-    // --- SUGGESTED ENGINE ---
-    async function renderSuggested() {
-      const suggestedContainer = document.getElementById("suggestedContainer");
-      const newReleasesContainer = document.getElementById("newReleasesContainer");
-      
-      if (!suggestedContainer || !newReleasesContainer) return;
-
-      suggestedContainer.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--text-muted);">
-          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 32px; color: var(--accent); margin-bottom: 12px;"></i>
-          <div style="font-size: 15px; font-weight: 700; color: var(--text-main);">Discovering Live IMDb Recommendations...</div>
-          <div style="font-size: 12px; margin-top: 4px;">Querying OMDb databases based on your household's taste profile</div>
-        </div>
-      `;
-      newReleasesContainer.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--text-muted);">
-          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 32px; color: var(--brand); margin-bottom: 12px;"></i>
-          <div style="font-size: 15px; font-weight: 700; color: var(--text-main);">Fetching New Releases...</div>
-          <div style="font-size: 12px; margin-top: 4px;">Pulling popular trending movies &amp; series from the last 12 months</div>
-        </div>
-      `;
-
-      const householdLib = getHouseholdLibrary();
-      const householdWatched = getHouseholdWatched();
-      const existingTitles = new Set([...householdLib, ...householdWatched].map(i => i.title.toLowerCase()));
-
-      const genreWeights = {};
-      householdWatched.forEach(item => {
-        const rating = item.rating || 3;
-        const weight = rating >= 4 ? rating * 2 : rating;
-        const genres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-        genres.forEach(g => {
-          genreWeights[g] = (genreWeights[g] || 0) + weight;
-        });
-      });
-
-      householdLib.forEach(item => {
-        const genres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-        genres.forEach(g => {
-          genreWeights[g] = (genreWeights[g] || 0) + 1.5;
-        });
-      });
-
-      let sortedGenres = Object.keys(genreWeights).sort((a, b) => genreWeights[b] - genreWeights[a]);
-      if (sortedGenres.length === 0) {
-        sortedGenres = ["Sci-Fi", "Action", "Drama", "Thriller", "Comedy"];
-      }
-
-      const topGenre1 = sortedGenres[0] || "Sci-Fi";
-      const topGenre2 = sortedGenres[1] || "Action";
-      const topGenre3 = sortedGenres[2] || "Drama";
-
-      const genreKeywords = {
-        "Sci-Fi": ["Dune", "Matrix", "Blade Runner", "Star Wars", "Alien", "Ex Machina", "Arrival", "Gravity", "Terminator", "Black Mirror", "Westworld", "Foundation", "Silo"],
-        "Action": ["John Wick", "Mad Max", "Mission Impossible", "Top Gun", "Die Hard", "Gladiator", "Batman", "Extraction", "The Boys", "Reacher", "Jack Ryan"],
-        "Drama": ["Oppenheimer", "Shawshank", "Godfather", "Parasite", "Whiplash", "Succession", "Crown", "Breaking Bad", "Better Call Saul", "Chernobyl", "The Bear"],
-        "Thriller": ["Se7en", "Gone Girl", "Prisoners", "Zodiac", "Shutter Island", "Silence of the Lambs", "Mindhunter", "Severance", "True Detective", "Fargo"],
-        "Comedy": ["Superbad", "Grand Budapest", "Knives Out", "Palm Springs", "Game Night", "Ted Lasso", "The Office", "Brooklyn Nine-Nine", "Parks and Recreation", "Fleabag"],
-        "Crime": ["Goodfellas", "Pulp Fiction", "Departed", "Heat", "No Country", "Sopranos", "Peaky Blinders", "Narcos", "Ozark", "Sherlock"],
-        "Adventure": ["Indiana Jones", "Jurassic Park", "Lord of the Rings", "Pirates", "Avatar", "Mandalorian", "Last of Us", "Witcher", "House of the Dragon"],
-        "Fantasy": ["Harry Potter", "Pan's Labyrinth", "Princess Bride", "Stardust", "Game of Thrones", "Stranger Things", "Shadow and Bone", "Sandman"],
-        "Animation": ["Spider-Verse", "Spirited Away", "Toy Story", "Inside Out", "Coco", "Arcane", "Attack on Titan", "Demon Slayer", "Invincible", "Rick and Morty"],
-        "Horror": ["Get Out", "Hereditary", "Quiet Place", "Shining", "Conjuring", "Haunting of Hill House", "Midnight Mass", "Walking Dead"]
-      };
-
-      const fetchOmdbItemDetails = async (imdbID) => {
-        try {
-          const data = await fetchOmdbCached(`i=${encodeURIComponent(imdbID)}&plot=short`);
-          if (data && data.Response === "True") {
-            const isTvShow = (data.Type === "series");
-            const mappedType = isTvShow ? "TV Show" : "Movie";
-            let mappedLength = isTvShow 
-              ? (data.totalSeasons && data.totalSeasons !== "N/A" ? `${data.totalSeasons} Seasons` : "1 Season")
-              : (data.Runtime && data.Runtime !== "N/A" ? `${data.Runtime.replace(" min", "")} mins` : "120 mins");
-
-            let mappedAge = "U";
-            const rated = (data.Rated || "").toUpperCase();
-            if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) mappedAge = "18";
-            else if (rated.includes("15") || rated.includes("TV-14")) mappedAge = "15";
-            else if (rated.includes("PG-13") || rated.includes("12")) mappedAge = "12A";
-            else if (rated.includes("PG") || rated.includes("TV-PG")) mappedAge = "PG";
-
-            let mappedYear = "2024";
-            if (data.Year && data.Year !== "N/A") {
-              const yearMatch = data.Year.match(/\d{4}/);
-              if (yearMatch) mappedYear = yearMatch[0];
-            }
-
-            const mappedGenres = data.Genre && data.Genre !== "N/A" ? data.Genre.split(",").map(g => g.trim()) : ["Drama"];
-            const mappedDesc = data.Plot && data.Plot !== "N/A" ? data.Plot : "A critically acclaimed title recommended based on your household profile.";
-            const mappedPoster = data.Poster && data.Poster !== "N/A" ? data.Poster : "";
-            const protocol = "https:" + "//";
-            const mappedImdb = `${protocol}www.imdb.com/title/${data.imdbID}/`;
-
-            return {
-              title: data.Title,
-              type: mappedType,
-              year: mappedYear,
-              length: mappedLength,
-              age: mappedAge,
-              genres: mappedGenres,
-              imdb: mappedImdb,
-              desc: mappedDesc,
-              poster: mappedPoster,
-              platforms: autoDetectPlatforms(data.Title, mappedGenres.join(", "))
-            };
-          }
-        } catch (err) {
-          console.warn("OMDb item detail fetch failed:", err);
-        }
-        return null;
-      };
-
-      const fetchOmdbCandidatesByType = async (searchKeywords, mediaType, desiredCount) => {
-        const results = [];
-        const seenTitles = new Set(existingTitles);
-
-        const shuffledKeywords = [...searchKeywords].sort(() => 0.5 - Math.random());
-
-        for (const kw of shuffledKeywords) {
-          if (results.length >= desiredCount) break;
-          try {
-            const data = await fetchOmdbCached(`s=${encodeURIComponent(kw)}&type=${mediaType}`);
-            if (data && data.Response === "True" && data.Search) {
-              const shuffledSearch = [...data.Search].sort(() => 0.5 - Math.random());
-              for (const item of shuffledSearch) {
-                if (results.length >= desiredCount) break;
-                if (seenTitles.has(item.Title.toLowerCase())) continue;
-                seenTitles.add(item.Title.toLowerCase());
-
-                const detailed = await fetchOmdbItemDetails(item.imdbID);
-                if (detailed && detailed.poster) {
-                  results.push(detailed);
-                }
-              }
-            }
-          } catch (e) {
-            console.warn("OMDb search error:", e);
-          }
-        }
-        return results;
-      };
-
-      const kwPool1 = genreKeywords[topGenre1] || ["Inception", "Interstellar", "Breaking Bad", "Stranger Things"];
-      const kwPool2 = genreKeywords[topGenre2] || ["Dune", "Dark Knight", "Succession", "The Last of Us"];
-      const combinedPool = [...kwPool1, ...kwPool2];
-
-      const [curatedShows, curatedMovies] = await Promise.all([
-        fetchOmdbCandidatesByType(combinedPool, "series", 2),
-        fetchOmdbCandidatesByType(combinedPool, "movie", 2)
-      ]);
-
-      const curatedResults = [...curatedShows, ...curatedMovies];
-
-      const currentYear = new Date().getFullYear();
-      const lastYear = currentYear - 1;
-      const newReleaseKeywords = [
-        "Dune", "Deadpool", "Inside Out", "Gladiator", "Wicked", "Alien", "Furiosa", "Beetlejuice", "Venom", "Joker",
-        "Fallout", "Shogun", "Penguin", "House of the Dragon", "Bridgerton", "Boys", "Ripley", "Baby Reindeer", "3 Body Problem", "Arcane"
-      ];
-
-      const fetchRecentReleases = async () => {
-        const recentResults = [];
-        const seenTitles = new Set([...existingTitles, ...curatedResults.map(c => c.title.toLowerCase())]);
-        const shuffledRecent = [...newReleaseKeywords].sort(() => 0.5 - Math.random());
-
-        for (const kw of shuffledRecent) {
-          if (recentResults.length >= 6) break;
-          try {
-            const data = await fetchOmdbCached(`s=${encodeURIComponent(kw)}&y=${currentYear}`);
-            let candidates = (data && data.Response === "True" && data.Search) ? data.Search : [];
-            
-            if (candidates.length === 0) {
-              const dataPrev = await fetchOmdbCached(`s=${encodeURIComponent(kw)}&y=${lastYear}`);
-              candidates = (dataPrev && dataPrev.Response === "True" && dataPrev.Search) ? dataPrev.Search : [];
-            }
-
-            for (const item of candidates) {
-              if (recentResults.length >= 6) break;
-              if (seenTitles.has(item.Title.toLowerCase())) continue;
-              seenTitles.add(item.Title.toLowerCase());
-
-              const detailed = await fetchOmdbItemDetails(item.imdbID);
-              if (detailed && detailed.poster) {
-                recentResults.push(detailed);
-              }
-            }
-          } catch (e) {
-            console.warn("OMDb new release search error:", e);
-          }
-        }
-        return recentResults;
-      };
-
-      const newReleasesResults = await fetchRecentReleases();
-
-      appState.suggestedCurated = curatedResults;
-      appState.suggestedNewReleases = newReleasesResults;
-      saveStateToLocalStorage();
-
-      renderSuggestedShelves();
-    }
-
-    function renderSuggestedShelves() {
-      const suggestedContainer = document.getElementById("suggestedContainer");
-      const newReleasesContainer = document.getElementById("newReleasesContainer");
-      if (!suggestedContainer || !newReleasesContainer) return;
-
-      const cardSize = appState.viewSize || "standard";
-      const curated = appState.suggestedCurated || [];
-      const newReleases = appState.suggestedNewReleases || [];
-
-      const renderShelf = (container, list, isCurated) => {
-        container.className = `cards-grid size-${cardSize}`;
-        container.innerHTML = "";
-
-        if (list.length === 0) {
-          container.innerHTML = `
-            <div class="empty-state" style="grid-column: 1 / -1;">
-              <i class="fa-solid fa-wand-magic-sparkles empty-state-icon"></i>
-              <h4 class="empty-state-title">No suggestions found</h4>
-              <p class="empty-state-text">Verify your OMDb API Key in Settings or click 'Refresh Recommendations' to pull live titles.</p>
-            </div>
-          `;
-          return;
-        }
-
-        const fragment = document.createDocumentFragment();
-        list.forEach(item => {
-          const card = document.createElement("div");
-          card.className = "media-card";
-          card.onclick = () => showInfoModal(item, false, true);
-
-          const escapedTitle = item.title.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-          const badgeHtml = isCurated
-            ? `<span style="background-color: rgba(0, 176, 255, 0.15); border: 1px solid rgba(0, 176, 255, 0.4); color: var(--accent); padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 9px; letter-spacing: 0.4px; text-transform: uppercase;">Top Match</span>`
-            : `<span style="background-color: rgba(229, 9, 20, 0.15); border: 1px solid rgba(229, 9, 20, 0.4); color: #ff4d4d; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 9px; letter-spacing: 0.4px; text-transform: uppercase;">New ${escapeHTML(item.year)}</span>`;
-
-          card.innerHTML = `
-            <div class="media-poster-wrapper">
-              <span class="media-badge-type">${escapeHTML(item.type)}</span>
-              <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
-            </div>
-            <div class="media-card-info">
-              <div>
-                <div class="media-title-row">
-                  <h4 class="media-title">${escapeHTML(item.title)}</h4>
-                </div>
-                <div class="media-meta-row">
-                  <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                  <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
-                </div>
-                <div class="media-genres">
-                  ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
-                </div>
-                ${getPlatformBadgesHTML(item.platforms)}
-                <div style="margin-top: 8px; display: flex; align-items: center; gap: 6px;">
-                  ${badgeHtml}
-                </div>
-              </div>
-              <div class="card-actions-overlay" onclick="event.stopPropagation()">
-                <button class="btn-card-action btn-primary" style="background-color: var(--brand); color: #fff; border: none;" onclick="addSuggestedToLibrary('${escapedTitle}')">
-                  <i class="fa-solid fa-plus"></i> Add to Library
-                </button>
-                <button class="btn-card-action" style="background-color: rgba(0, 176, 255, 0.12); border-color: rgba(0, 176, 255, 0.35); color: var(--accent);" onclick="openRateModalFromSuggested('${escapedTitle}')" title="Mark as Watched">
-                  <i class="fa-solid fa-circle-check"></i> Watched
-                </button>
-              </div>
-            </div>
-          `;
-          fragment.appendChild(card);
-        });
-        container.appendChild(fragment);
-      };
-
-      renderShelf(suggestedContainer, curated, true);
-      renderShelf(newReleasesContainer, newReleases, false);
-    }
-
-    function addSuggestedToLibrary(itemTitle) {
       const activeProfile = getActiveProfile();
       if (!activeProfile) {
-        alert("Please create a profile first before adding media!");
+        alert("Please create a profile first before using the Randomizer!");
         switchView("profile");
         return;
       }
 
-      const allSuggestions = [...(appState.suggestedCurated || []), ...(appState.suggestedNewReleases || [])];
-      const item = allSuggestions.find(i => i.title === itemTitle);
-      if (!item) return;
+      const genreSelected = document.getElementById("randomizerGenreSelect") ? document.getElementById("randomizerGenreSelect").value : "all";
+      const scopeSelected = document.getElementById("randomizerScopeSelect") ? document.getElementById("randomizerScopeSelect").value : (appState.randomScope || "all");
 
-      const newMedia = {
-        ...item,
-        id: Date.now(),
-        scope: "household",
-        addedByProfileId: activeProfile.id,
-        addedByProfileName: activeProfile.name
-      };
+      let pool = getHouseholdLibrary().filter(item => {
+        const matchesType = (appState.randomType === "all" || item.type === appState.randomType);
+        
+        let itemGenres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+        const matchesGenre = (genreSelected === "all" || itemGenres.includes(genreSelected));
 
-      if (!activeProfile.library) activeProfile.library = [];
-      activeProfile.library.unshift(newMedia);
+        const itemScope = item.scope || "household";
+        const matchesScope = (scopeSelected === "all" || itemScope === scopeSelected);
+        
+        return matchesType && matchesGenre && matchesScope;
+      });
 
-      saveStateToLocalStorage();
-      populateGenreDropdowns();
-      renderLibrary();
-      updateGlobalStats();
+      if (pool.length === 0) {
+        placeholder.style.display = "block";
+        placeholder.innerText = "No titles available for that selection!";
+        spinning.style.display = "none";
+        result.style.display = "none";
+        return;
+      }
 
-      appState.suggestedCurated = (appState.suggestedCurated || []).filter(i => i.title !== itemTitle);
-      appState.suggestedNewReleases = (appState.suggestedNewReleases || []).filter(i => i.title !== itemTitle);
-      renderSuggestedShelves();
+      placeholder.style.display = "none";
+      result.style.display = "none";
+      spinning.style.display = "block";
 
-      showToast(`"${item.title}" added to library!`, "success");
+      let counter = 0;
+      const rollSpeed = appState.settingsRollSpeed || "cinematic";
+      const maxSpins = rollSpeed === "instant" ? 1 : 20;
+
+      const interval = setInterval(() => {
+        const randomIndex = Math.floor(Math.random() * pool.length);
+        spinning.innerText = pool[randomIndex].title;
+        counter++;
+
+        if (counter >= maxSpins) {
+          clearInterval(interval);
+          finalizeRandomChoice(pool);
+        }
+      }, rollSpeed === "instant" ? 10 : 80);
+    }
+
+    function finalizeRandomChoice(pool) {
+      const spinning = document.getElementById("rouletteSpinning");
+      const result = document.getElementById("rouletteResult");
+
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+
+      spinning.style.display = "none";
+      result.style.display = "flex";
+
+      document.getElementById("resultPoster").src = getPoster(winner.poster, winner.title);
+      document.getElementById("resultTitle").innerText = winner.title;
+      document.getElementById("resultType").innerText = winner.type;
+      document.getElementById("resultDuration").innerText = winner.length;
+      document.getElementById("resultGenre").innerText = Array.isArray(winner.genres) ? winner.genres[0] : winner.genres;
+
+      const markWatchedBtn = document.getElementById("btnRouletteMarkWatched");
+      if (markWatchedBtn) {
+        markWatchedBtn.onclick = (e) => {
+          e.stopPropagation();
+          openRateModal(winner.id);
+        };
+      }
+
+      result.style.cursor = "pointer";
+      result.onclick = () => showInfoModal(winner, false);
     }
 
     // --- INSIGHTS ENGINE ---
@@ -6661,176 +6461,6 @@
       renderInsights();
     }
 
-    function computeHouseholdDebateInsights(activeProfile, householdProfiles, watchedList, libraryList) {
-      // 1. Biggest Critic vs Softest Touch
-      const profileRatingStats = [];
-      householdProfiles.forEach(p => {
-        const ratedItems = (p.watched || []).filter(w => w.rating && w.rating > 0);
-        if (ratedItems.length > 0) {
-          const sum = ratedItems.reduce((acc, item) => acc + item.rating, 0);
-          profileRatingStats.push({
-            name: p.name,
-            avg: sum / ratedItems.length,
-            count: ratedItems.length
-          });
-        }
-      });
-
-      let criticValue = "No ratings yet";
-      let criticNote = "Rate watched titles to crown your household's toughest critic and softest touch.";
-      if (profileRatingStats.length >= 2) {
-        profileRatingStats.sort((a, b) => a.avg - b.avg);
-        const harshest = profileRatingStats[0];
-        const softest = profileRatingStats[profileRatingStats.length - 1];
-        criticValue = `${harshest.name} (${harshest.avg.toFixed(1)}★) vs ${softest.name} (${softest.avg.toFixed(1)}★)`;
-        criticNote = `${harshest.name} holds the toughest standards while ${softest.name} gives out the highest scores.`;
-      } else if (profileRatingStats.length === 1) {
-        const only = profileRatingStats[0];
-        criticValue = `${only.name} (${only.avg.toFixed(1)}★ avg)`;
-        criticNote = `Across ${only.count} rated ${only.count === 1 ? "title" : "titles"}. Add another member's ratings to compare!`;
-      }
-
-      // 2. Most Controversial Watch (biggest rating spread on the same title)
-      const ratingsByTitle = {};
-      householdProfiles.forEach(p => {
-        (p.watched || []).forEach(w => {
-          if (w.rating && w.rating > 0) {
-            const key = w.title.trim().toLowerCase();
-            if (!ratingsByTitle[key]) {
-              ratingsByTitle[key] = { title: w.title, entries: [] };
-            }
-            ratingsByTitle[key].entries.push({ name: p.name, rating: w.rating });
-          }
-        });
-      });
-
-      let controversialValue = "No split verdicts yet";
-      let controversialNote = "When multiple household members rate the same title, your biggest debate appears here.";
-      let maxSpread = -1;
-      let bestControversial = null;
-
-      Object.values(ratingsByTitle).forEach(group => {
-        if (group.entries.length >= 2) {
-          const sorted = [...group.entries].sort((a, b) => a.rating - b.rating);
-          const spread = sorted[sorted.length - 1].rating - sorted[0].rating;
-          if (spread > maxSpread) {
-            maxSpread = spread;
-            bestControversial = {
-              title: group.title,
-              low: sorted[0],
-              high: sorted[sorted.length - 1],
-              spread
-            };
-          }
-        }
-      });
-
-      if (bestControversial) {
-        if (bestControversial.spread === 0) {
-          controversialValue = `${bestControversial.title} (Unanimous ${bestControversial.high.rating}★)`;
-          controversialNote = "Total household harmony so far — everyone agreed on the exact same score!";
-        } else {
-          controversialValue = `${bestControversial.title} (${bestControversial.spread}★ gap)`;
-          controversialNote = `${bestControversial.high.name} gave it ${bestControversial.high.rating}★ while ${bestControversial.low.name} gave it ${bestControversial.low.rating}★.`;
-        }
-      }
-
-      // 3. Household Taste Twin Match (overlapping genres + profile favorites)
-      let matchValue = "Add another profile";
-      let matchNote = "Compare genre & favorite picks across household profiles to calculate your vibe compatibility.";
-      if (householdProfiles.length >= 2) {
-        const getProfileSignals = (p) => {
-          const set = new Set();
-          [...(p.library || []), ...(p.watched || [])].forEach(item => {
-            const genres = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
-            genres.forEach(g => { if (g) set.add(g.toLowerCase()); });
-          });
-          [p.favMovie1, p.favMovie2, p.favMovie3, p.favShow1, p.favShow2, p.favShow3].forEach(fav => {
-            if (fav && fav.trim()) set.add("fav:" + fav.trim().toLowerCase());
-          });
-          return set;
-        };
-
-        let bestPair = null;
-        let bestScore = -1;
-        for (let i = 0; i < householdProfiles.length; i++) {
-          for (let j = i + 1; j < householdProfiles.length; j++) {
-            const s1 = getProfileSignals(householdProfiles[i]);
-            const s2 = getProfileSignals(householdProfiles[j]);
-            const union = new Set([...s1, ...s2]);
-            let intersectionCount = 0;
-            s1.forEach(token => { if (s2.has(token)) intersectionCount++; });
-            const pct = union.size > 0 ? Math.round((intersectionCount / union.size) * 100) : 50;
-            if (pct > bestScore) {
-              bestScore = pct;
-              bestPair = { p1: householdProfiles[i].name, p2: householdProfiles[j].name, pct };
-            }
-          }
-        }
-
-        if (bestPair) {
-          matchValue = `${bestPair.p1} & ${bestPair.p2} (${bestPair.pct}%)`;
-          matchNote = bestPair.pct >= 65
-            ? "Certified watch-night soul mates — picking a movie together should be effortless!"
-            : "Different tastes keep movie night interesting — let the Randomizer settle the tie!";
-        }
-      }
-
-      // 4. Era & Runtime Personality (classic vs modern + binge vs feature film)
-      const allTracked = [...watchedList, ...libraryList];
-      let eraValue = "Not enough titles yet";
-      let eraNote = "Add or watch a few movies and shows to uncover your household's era & binge style.";
-
-      if (allTracked.length > 0) {
-        const years = allTracked
-          .map(i => parseInt(String(i.year || "").slice(0, 4), 10))
-          .filter(y => !isNaN(y) && y > 1900);
-        const avgYear = years.length > 0 ? Math.round(years.reduce((a, b) => a + b, 0) / years.length) : null;
-
-        const tvCount = allTracked.filter(i => i.type === "TV Show").length;
-        const movieCount = allTracked.filter(i => i.type === "Movie").length;
-        const formatLabel = tvCount > movieCount ? "Series Bingers" : (movieCount > tvCount ? "Cinema Lovers" : "Balanced Watchers");
-
-        let eraLabel = "Timeless Mix";
-        if (avgYear) {
-          if (avgYear >= 2020) eraLabel = `Modern Era (${avgYear} avg)`;
-          else if (avgYear >= 2010) eraLabel = `2010s Wave (${avgYear} avg)`;
-          else if (avgYear >= 2000) eraLabel = `2000s Nostalgia (${avgYear} avg)`;
-          else eraLabel = `Throwback Classics (${avgYear} avg)`;
-        }
-
-        eraValue = `${formatLabel} • ${eraLabel}`;
-        eraNote = `${movieCount} ${movieCount === 1 ? "movie" : "movies"} & ${tvCount} TV ${tvCount === 1 ? "show" : "shows"} tracked across your active scope.`;
-      }
-
-      return [
-        {
-          icon: "fa-scale-balanced",
-          label: "Biggest Critic vs Softest Touch",
-          value: criticValue,
-          note: criticNote
-        },
-        {
-          icon: "fa-fire-flame-curved",
-          label: "Most Controversial Watch",
-          value: controversialValue,
-          note: controversialNote
-        },
-        {
-          icon: "fa-heart-pulse",
-          label: "Household Vibe Match",
-          value: matchValue,
-          note: matchNote
-        },
-        {
-          icon: "fa-clock-rotate-left",
-          label: "Era & Binge Personality",
-          value: eraValue,
-          note: eraNote
-        }
-      ];
-    }
-
     function renderInsights() {
       const scope = appState.insightsScope || "household";
       const activeProfile = getActiveProfile();
@@ -6838,128 +6468,105 @@
       const btnMe = document.getElementById("btnInsightsScopeMe");
       const btnHouse = document.getElementById("btnInsightsScopeHouse");
       const headerTitle = document.getElementById("insightsHeaderTitle");
-      
-      if (btnMe && btnHouse) {
-        if (scope === "me") {
-          btnMe.style.backgroundColor = "var(--accent)";
-          btnMe.style.color = "#fff";
-          btnHouse.style.backgroundColor = "transparent";
-          btnHouse.style.color = "var(--text-muted)";
-          if (headerTitle && activeProfile) {
-            headerTitle.innerHTML = `<i class="fa-solid fa-chart-pie"></i> ${activeProfile.name}'s Insights`;
-          }
-        } else {
-          btnHouse.style.backgroundColor = "var(--accent)";
-          btnHouse.style.color = "#fff";
-          btnMe.style.backgroundColor = "transparent";
-          btnMe.style.color = "var(--text-muted)";
-          if (headerTitle) {
-            headerTitle.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
-          }
-        }
-      }
 
-      let watchedList = [];
-      let libraryList = [];
-      if (scope === "me" && activeProfile) {
-        watchedList = activeProfile.watched || [];
-        libraryList = activeProfile.library || [];
+      if (scope === "me") {
+        btnMe.style.backgroundColor = "var(--accent)";
+        btnMe.style.color = "#fff";
+        btnHouse.style.backgroundColor = "transparent";
+        btnHouse.style.color = "var(--text-muted)";
+        headerTitle.innerHTML = `<i class="fa-solid fa-user"></i> Personal Insights`;
       } else {
-        watchedList = getHouseholdWatched();
-        libraryList = getHouseholdLibrary();
+        btnHouse.style.backgroundColor = "var(--accent)";
+        btnHouse.style.color = "#fff";
+        btnMe.style.backgroundColor = "transparent";
+        btnMe.style.color = "var(--text-muted)";
+        headerTitle.innerHTML = `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
       }
-      const totalCount = watchedList.length;
 
-      document.getElementById("insightsTotalWatched").innerText = totalCount;
+      let items = [];
+      let householdName = activeProfile ? (activeProfile.household || "Main Household") : "Main Household";
 
-      let sumRatings = 0;
+      if (scope === "me") {
+        items = activeProfile && activeProfile.watched ? activeProfile.watched : [];
+      } else {
+        items = getHouseholdWatched();
+      }
+
+      const totalWatched = items.length;
+      document.getElementById("insightsTotalWatched").innerText = totalWatched;
+
+      let totalStars = 0;
       let ratedCount = 0;
-      const ratingTally = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-
-      watchedList.forEach(item => {
-        if (item.rating && item.rating > 0) {
-          sumRatings += item.rating;
+      items.forEach(i => {
+        if (i.rating && i.rating > 0) {
+          totalStars += i.rating;
           ratedCount++;
-          const r = Math.min(5, Math.max(1, Math.round(item.rating)));
-          ratingTally[r]++;
         }
       });
-
-      const avgRating = ratedCount > 0 ? (sumRatings / ratedCount).toFixed(1) : "0.0";
+      const avgRating = ratedCount > 0 ? (totalStars / ratedCount).toFixed(1) : "0.0";
       document.getElementById("insightsAvgRating").innerText = `${avgRating} ★`;
 
       const genreCounts = {};
-      watchedList.forEach(item => {
-        const genres = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-        genres.forEach(g => {
-          genreCounts[g] = (genreCounts[g] || 0) + 1;
+      items.forEach(i => {
+        const gList = Array.isArray(i.genres) ? i.genres : (i.genres || "").split(",").map(g => g.trim());
+        gList.forEach(g => {
+          if (g) {
+            genreCounts[g] = (genreCounts[g] || 0) + 1;
+          }
         });
       });
 
-      let topGenre = "-";
-      let maxGenreCount = 0;
-      Object.keys(genreCounts).forEach(g => {
-        if (genreCounts[g] > maxGenreCount) {
-          maxGenreCount = genreCounts[g];
-          topGenre = g;
-        }
-      });
+      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
+      const topGenre = sortedGenres.length > 0 ? sortedGenres[0][0] : "-";
       document.getElementById("insightsTopGenre").innerText = topGenre;
 
-      let crowdFav = "-";
-      let maxAvgRating = 0;
-
+      const titleRatings = {};
       if (scope === "me") {
-        watchedList.forEach(item => {
-          if (item.rating && item.rating > maxAvgRating) {
-            maxAvgRating = item.rating;
-            crowdFav = item.title;
+        items.forEach(i => {
+          if (i.rating && i.rating > 0) {
+            titleRatings[i.title] = { sum: i.rating, count: 1 };
           }
         });
       } else {
-        const titleRatings = {};
-        if (activeProfile) {
-          const householdName = activeProfile.household || "Main Household";
-          const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
-          
-          householdProfiles.forEach(p => {
-            (p.watched || []).forEach(w => {
-              if (w.rating && w.rating > 0) {
-                const key = w.title.toLowerCase();
-                if (!titleRatings[key]) {
-                  titleRatings[key] = { title: w.title, sum: 0, count: 0 };
-                }
-                titleRatings[key].sum += w.rating;
-                titleRatings[key].count++;
+        appState.profiles.forEach(p => {
+          if ((p.household || "Main Household") === householdName) {
+            (p.watched || []).forEach(i => {
+              const itemScope = i.scope || "household";
+              if ((itemScope === "household" || (activeProfile && p.id === activeProfile.id)) && i.rating && i.rating > 0) {
+                if (!titleRatings[i.title]) titleRatings[i.title] = { sum: 0, count: 0 };
+                titleRatings[i.title].sum += i.rating;
+                titleRatings[i.title].count += 1;
               }
             });
-          });
-        }
-        
-        Object.values(titleRatings).forEach(tr => {
-          const avg = tr.sum / tr.count;
-          if (avg > maxAvgRating) {
-            maxAvgRating = avg;
-            crowdFav = `${tr.title} (${avg.toFixed(1)}★)`;
           }
         });
       }
-      document.getElementById("insightsCrowdFavorite").innerText = crowdFav;
 
-      const genreContainer = document.getElementById("insightsGenreDistribution");
-      const sortedGenres = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a]);
+      let bestTitle = "-";
+      let bestScore = -1;
+      Object.entries(titleRatings).forEach(([title, stats]) => {
+        const avg = stats.sum / stats.count;
+        const score = avg + (stats.count * 0.2);
+        if (score > bestScore) {
+          bestScore = score;
+          bestTitle = title;
+        }
+      });
+      document.getElementById("insightsCrowdFavorite").innerText = bestTitle;
 
+      const genreDistEl = document.getElementById("insightsGenreDistribution");
       if (sortedGenres.length === 0) {
-        genreContainer.innerHTML = `<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">Watch and log titles to generate genre insights!</div>`;
+        genreDistEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted); font-style: italic; text-align: center; padding: 20px;">Watch and log titles to view genre trends!</div>`;
       } else {
-        genreContainer.innerHTML = sortedGenres.slice(0, 6).map(g => {
-          const count = genreCounts[g];
-          const pct = Math.round((count / totalCount) * 100);
+        const top5 = sortedGenres.slice(0, 5);
+        const maxCount = top5[0][1];
+        genreDistEl.innerHTML = top5.map(([genre, count]) => {
+          const pct = Math.round((count / maxCount) * 100);
           return `
             <div class="bar-chart-row">
               <div class="bar-chart-label-row">
-                <span>${g}</span>
-                <span style="color: var(--text-muted);">${count} (${pct}%)</span>
+                <span>${genre}</span>
+                <span style="color: var(--text-muted);">${count} title${count > 1 ? 's' : ''}</span>
               </div>
               <div class="bar-chart-track">
                 <div class="bar-chart-fill" style="width: ${pct}%;"></div>
@@ -6969,18 +6576,25 @@
         }).join("");
       }
 
-      const ratingContainer = document.getElementById("insightsRatingBreakdown");
+      const ratingBreakEl = document.getElementById("insightsRatingBreakdown");
       if (ratedCount === 0) {
-        ratingContainer.innerHTML = `<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">Rate your watched movies &amp; shows to view distribution!</div>`;
+        ratingBreakEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted); font-style: italic; text-align: center; padding: 20px;">Rate your watched titles to see score distributions!</div>`;
       } else {
-        let html = "";
-        for (let r = 5; r >= 1; r--) {
-          const count = ratingTally[r];
+        const starBuckets = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+        items.forEach(i => {
+          if (i.rating && starBuckets[i.rating] !== undefined) {
+            starBuckets[i.rating]++;
+          }
+        });
+
+        let rHtml = "";
+        for (let s = 5; s >= 1; s--) {
+          const count = starBuckets[s];
           const pct = Math.round((count / ratedCount) * 100);
-          html += `
+          rHtml += `
             <div class="bar-chart-row">
               <div class="bar-chart-label-row">
-                <span style="color: #ffd700;">${r} ★</span>
+                <span style="color: #ffd700;">${s} ★</span>
                 <span style="color: var(--text-muted);">${count} (${pct}%)</span>
               </div>
               <div class="bar-chart-track">
@@ -6989,28 +6603,866 @@
             </div>
           `;
         }
-        ratingContainer.innerHTML = html;
+        ratingBreakEl.innerHTML = rHtml;
       }
 
-      // Render Household Debate & Vibe Check Cards
-      const debateGrid = document.getElementById("householdDebateCardsGrid");
-      if (debateGrid) {
-        const householdName = (activeProfile && activeProfile.household) ? activeProfile.household : "Main Household";
-        const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
-        const debateCards = computeHouseholdDebateInsights(activeProfile, householdProfiles, watchedList, libraryList);
-        debateGrid.innerHTML = debateCards.map(card => `
-          <div class="debate-card">
-            <div class="debate-card-label">
-              <i class="fa-solid ${card.icon}"></i>
-              <span>${escapeHTML(card.label)}</span>
-            </div>
-            <div class="debate-card-value">${escapeHTML(card.value)}</div>
-            <div class="debate-card-note">${escapeHTML(card.note)}</div>
-          </div>
-        `).join("");
+      renderHouseholdDebateInsights(householdName, scope, activeProfile);
+    }
+
+    function renderHouseholdDebateInsights(householdName, scope, activeProfile) {
+      const section = document.getElementById("householdDebateInsightsSection");
+      const grid = document.getElementById("householdDebateCardsGrid");
+      if (!section || !grid) return;
+
+      const allHouseholdProfiles = (appState.profiles || []).filter(
+        p => (p.household || "Main Household") === householdName
+      );
+      const profilesToScan = (scope === "me" && activeProfile)
+        ? [activeProfile]
+        : allHouseholdProfiles;
+
+      const headerTitle = section.querySelector(".insights-section-header h3");
+      const headerSub = section.querySelector(".insights-section-header p");
+      if (headerTitle && headerSub) {
+        if (scope === "me") {
+          headerTitle.innerHTML = `<i class="fa-solid fa-fire-flame-curved" style="color: var(--accent);"></i> Personal Vibe &amp; Watch Habits`;
+          headerSub.innerText = "Quick highlights from your watchlist, ratings, and profile picks.";
+        } else {
+          headerTitle.innerHTML = `<i class="fa-solid fa-comments" style="color: var(--accent);"></i> Household Debate &amp; Vibe Check`;
+          headerSub.innerText = "Fun talking points from your shared household profiles, ratings, and library.";
+        }
+      }
+
+      const cards = [];
+
+      // 1. Biggest Household Debate (or Harsher / Generous Rater if 1 member)
+      const ratingsByTitle = {};
+      profilesToScan.forEach(p => {
+        (p.watched || []).forEach(w => {
+          const itemScope = w.scope || "household";
+          if (itemScope !== "household" && (!activeProfile || p.id !== activeProfile.id)) return;
+          if (!w.rating || w.rating <= 0) return;
+          const key = (w.title || "").trim().toLowerCase();
+          if (!key) return;
+          if (!ratingsByTitle[key]) {
+            ratingsByTitle[key] = { title: w.title, entries: [] };
+          }
+          ratingsByTitle[key].entries.push({ name: p.name, rating: w.rating });
+        });
+      });
+
+      let biggestDebate = null;
+      Object.values(ratingsByTitle).forEach(group => {
+        if (group.entries.length >= 2) {
+          const sorted = [...group.entries].sort((a, b) => b.rating - a.rating);
+          const spread = sorted[0].rating - sorted[sorted.length - 1].rating;
+          if (!biggestDebate || spread > biggestDebate.spread) {
+            biggestDebate = {
+              title: group.title,
+              spread,
+              high: sorted[0],
+              low: sorted[sorted.length - 1]
+            };
+          }
+        }
+      });
+
+      if (biggestDebate && biggestDebate.spread > 0) {
+        cards.push({
+          icon: "fa-bolt",
+          label: "Biggest Household Debate",
+          value: biggestDebate.title,
+          note: `${biggestDebate.high.name} gave it ${biggestDebate.high.rating}★ vs ${biggestDebate.low.name}'s ${biggestDebate.low.rating}★ (${biggestDebate.spread}-star split).`
+        });
+      } else if (biggestDebate && biggestDebate.spread === 0) {
+        cards.push({
+          icon: "fa-handshake",
+          label: "Total Household Consensus",
+          value: biggestDebate.title,
+          note: `Everyone agreed with a matching ${biggestDebate.high.rating}★ rating — zero arguments!`
+        });
+      } else {
+        // Fallback: Toughest Critic vs Generous Fan
+        const memberStats = profilesToScan.map(p => {
+          const rated = (p.watched || []).filter(w => w.rating && w.rating > 0);
+          const avg = rated.length ? (rated.reduce((s, w) => s + w.rating, 0) / rated.length) : null;
+          return { name: p.name, count: rated.length, avg };
+        }).filter(m => m.avg !== null);
+
+        if (memberStats.length >= 2) {
+          memberStats.sort((a, b) => a.avg - b.avg);
+          cards.push({
+            icon: "fa-gavel",
+            label: "Toughest Critic",
+            value: memberStats[0].name,
+            note: `Averages ${memberStats[0].avg.toFixed(1)}★ compared to ${memberStats[memberStats.length - 1].name}'s ${memberStats[memberStats.length - 1].avg.toFixed(1)}★.`
+          });
+        } else {
+          cards.push({
+            icon: "fa-bolt",
+            label: "Biggest Household Debate",
+            value: "No Clashes Yet",
+            note: "Rate the same movie or show on two profiles to uncover your biggest taste split."
+          });
+        }
+      }
+
+      // 2. Shared Favourites / Profile Vibe Match
+      const favMap = {};
+      profilesToScan.forEach(p => {
+        const favs = [p.favMovie1, p.favMovie2, p.favMovie3, p.favShow1, p.favShow2, p.favShow3]
+          .map(f => (f || "").trim())
+          .filter(Boolean);
+        favs.forEach(title => {
+          const key = title.toLowerCase();
+          if (!favMap[key]) favMap[key] = { title, members: [] };
+          if (!favMap[key].members.includes(p.name)) {
+            favMap[key].members.push(p.name);
+          }
+        });
+      });
+
+      const sharedFavs = Object.values(favMap).filter(f => f.members.length >= 2);
+      if (sharedFavs.length > 0) {
+        sharedFavs.sort((a, b) => b.members.length - a.members.length);
+        const topShared = sharedFavs[0];
+        cards.push({
+          icon: "fa-heart",
+          label: "Shared All-Time Favourite",
+          value: topShared.title,
+          note: `Named in the top favourites by ${topShared.members.join(" & ")}!`
+        });
+      } else {
+        const totalFavs = Object.keys(favMap).length;
+        cards.push({
+          icon: "fa-masks-theater",
+          label: "Taste Overlap Check",
+          value: totalFavs > 0 ? `${totalFavs} Unique Favourites` : "Set Your Top 3 Picks",
+          note: totalFavs > 0
+            ? "Zero duplicate picks across profiles — everyone brings a distinct vibe to movie night."
+            : "Add Top 3 Movies & TV Shows on your Profile tab to see where household tastes overlap."
+        });
+      }
+
+      // 3. Movie vs TV Show Split
+      const combinedItems = [];
+      profilesToScan.forEach(p => {
+        (p.library || []).forEach(i => combinedItems.push(i));
+        (p.watched || []).forEach(i => combinedItems.push(i));
+      });
+      const movieCount = combinedItems.filter(i => i.type === "Movie").length;
+      const showCount = combinedItems.filter(i => i.type === "TV Show").length;
+      const totalFormat = movieCount + showCount;
+
+      if (totalFormat > 0) {
+        const moviePct = Math.round((movieCount / totalFormat) * 100);
+        const showPct = 100 - moviePct;
+        let vibeTitle = "Balanced Bingers";
+        if (moviePct >= 65) vibeTitle = `Movie Buffs (${moviePct}% Films)`;
+        else if (showPct >= 65) vibeTitle = `Series Bingers (${showPct}% Shows)`;
+        else vibeTitle = `${moviePct}% Movies / ${showPct}% TV`;
+
+        cards.push({
+          icon: "fa-film",
+          label: "Format Showdown",
+          value: vibeTitle,
+          note: `${movieCount} movie${movieCount === 1 ? "" : "s"} vs ${showCount} TV show${showCount === 1 ? "" : "s"} across your library and watched vault.`
+        });
+      } else {
+        cards.push({
+          icon: "fa-film",
+          label: "Format Showdown",
+          value: "Queue Something Up",
+          note: "Add movies or TV shows to see whether your household leans toward films or series."
+        });
+      }
+
+      // 4. Library Backlog vs Watched Ratio (or Top Streaming Platform)
+      const libItems = scope === "me" && activeProfile
+        ? (activeProfile.library || [])
+        : getHouseholdLibrary();
+      const watchedItems = scope === "me" && activeProfile
+        ? (activeProfile.watched || [])
+        : getHouseholdWatched();
+
+      const platformCounts = {};
+      [...libItems, ...watchedItems].forEach(i => {
+        (i.platforms || []).forEach(pl => {
+          platformCounts[pl] = (platformCounts[pl] || 0) + 1;
+        });
+      });
+      const sortedPlatforms = Object.entries(platformCounts).sort((a, b) => b[1] - a[1]);
+
+      if (sortedPlatforms.length > 0) {
+        const [topPlat, platCount] = sortedPlatforms[0];
+        cards.push({
+          icon: "fa-tv",
+          label: "Go-To Streaming Service",
+          value: topPlat,
+          note: `${platCount} title${platCount === 1 ? "" : "s"} queued or watched on ${topPlat}${libItems.length > 0 ? ` • ${libItems.length} still waiting in Library` : ""}.`
+        });
+      } else {
+        cards.push({
+          icon: "fa-hourglass-half",
+          label: "Watchlist Momentum",
+          value: `${libItems.length} Queued • ${watchedItems.length} Done`,
+          note: libItems.length > watchedItems.length
+            ? "Your watchlist is growing faster than you watch — hit the Randomizer tonight!"
+            : "Great pace! You're keeping right on top of your watchlist."
+        });
+      }
+
+      grid.innerHTML = cards.map(c => `
+        <div class="debate-card">
+          <div class="debate-card-label"><i class="fa-solid ${c.icon}"></i> ${escapeHTML(c.label)}</div>
+          <div class="debate-card-value">${escapeHTML(c.value)}</div>
+          <div class="debate-card-note">${escapeHTML(c.note)}</div>
+        </div>
+      `).join("");
+    }
+
+    // --- SUGGESTIONS ENGINE ---
+    const CURATED_CANDIDATE_TITLES = [
+      // Acclaimed TV Shows
+      { title: "Severance", type: "series" },
+      { title: "Silo", type: "series" },
+      { title: "Shogun", type: "series" },
+      { title: "The Bear", type: "series" },
+      { title: "True Detective", type: "series" },
+      { title: "Dark", type: "series" },
+      { title: "Chernobyl", type: "series" },
+      { title: "Andor", type: "series" },
+      { title: "The Last of Us", type: "series" },
+      { title: "Slow Horses", type: "series" },
+      { title: "Fallout", type: "series" },
+      { title: "Ted Lasso", type: "series" },
+      { title: "Succession", type: "series" },
+      { title: "The White Lotus", type: "series" },
+      { title: "Fargo", type: "series" },
+      { title: "Better Call Saul", type: "series" },
+      { title: "Mr. Robot", type: "series" },
+      { title: "Arcane", type: "series" },
+      { title: "Mindhunter", type: "series" },
+      { title: "Black Mirror", type: "series" },
+      { title: "The Boys", type: "series" },
+      { title: "Invincible", type: "series" },
+      { title: "3 Body Problem", type: "series" },
+      { title: "Ripley", type: "series" },
+      // Acclaimed Movies
+      { title: "Dune: Part Two", type: "movie" },
+      { title: "Oppenheimer", type: "movie" },
+      { title: "Poor Things", type: "movie" },
+      { title: "The Holdovers", type: "movie" },
+      { title: "Past Lives", type: "movie" },
+      { title: "Anatomy of a Fall", type: "movie" },
+      { title: "Interstellar", type: "movie" },
+      { title: "Parasite", type: "movie" },
+      { title: "Arrival", type: "movie" },
+      { title: "Blade Runner 2049", type: "movie" },
+      { title: "Knives Out", type: "movie" },
+      { title: "Prisoners", type: "movie" },
+      { title: "Whiplash", type: "movie" },
+      { title: "Everything Everywhere All at Once", type: "movie" },
+      { title: "Ex Machina", type: "movie" },
+      { title: "Mad Max: Fury Road", type: "movie" },
+      { title: "Get Out", type: "movie" },
+      { title: "The Prestige", type: "movie" },
+      { title: "Spider-Man: Across the Spider-Verse", type: "movie" },
+      { title: "Sicario", type: "movie" },
+      { title: "Nightcrawler", type: "movie" },
+      { title: "The Banshees of Inisherin", type: "movie" },
+      { title: "Top Gun: Maverick", type: "movie" },
+      { title: "Children of Men", type: "movie" }
+    ];
+
+    const POPULAR_RELEASES_CANDIDATES = [
+      // Fallback seed titles in case dynamic OMDb discovery yields fewer than 4 matches
+      { title: "Project Hail Mary", type: "movie" },
+      { title: "The Odyssey", type: "movie" },
+      { title: "Avatar: Fire and Ash", type: "movie" },
+      { title: "Marty Supreme", type: "movie" },
+      { title: "Dune: Part Three", type: "movie" },
+      { title: "The Mandalorian and Grogu", type: "movie" },
+      { title: "Spider-Man: Brand New Day", type: "movie" },
+      { title: "A Knight of the Seven Kingdoms", type: "series" },
+      { title: "The Pitt", type: "series" },
+      { title: "Pluribus", type: "series" },
+      { title: "Alien: Earth", type: "series" },
+      { title: "Daredevil: Born Again", type: "series" }
+    ];
+
+    function getRollingTwelveMonthWindow() {
+      const now = new Date();
+      const twelveMonthsAgo = new Date(now);
+      twelveMonthsAgo.setFullYear(now.getFullYear() - 1);
+
+      const years = [];
+      for (let y = twelveMonthsAgo.getFullYear(); y <= now.getFullYear(); y++) {
+        years.push(y);
+      }
+
+      return { now, twelveMonthsAgo, years };
+    }
+
+    function isReleasedInPrevious12Months(omdbData) {
+      const { now, twelveMonthsAgo } = getRollingTwelveMonthWindow();
+
+      // 1. Strict check on exact OMDb Released date (e.g., "20 Mar 2026" or "19 Dec 2025")
+      if (omdbData.Released && omdbData.Released !== "N/A") {
+        const parsedRelease = new Date(omdbData.Released);
+        if (!isNaN(parsedRelease.getTime())) {
+          return parsedRelease >= twelveMonthsAgo && parsedRelease <= now;
+        }
+      }
+
+      // 2. Fallback to release/active years (supports ongoing series ranges like "2023–2026" or "2025–")
+      const yearStr = String(omdbData.Year || "").trim();
+      const minAllowedYear = twelveMonthsAgo.getFullYear();
+      const maxAllowedYear = now.getFullYear();
+
+      if (/\d{4}\s*[–-]\s*$/.test(yearStr)) {
+        const startYear = parseInt(yearStr.slice(0, 4), 10);
+        return !isNaN(startYear) && startYear >= (minAllowedYear - 2) && startYear <= maxAllowedYear;
+      }
+
+      const yearMatches = yearStr.match(/\d{4}/g);
+      if (yearMatches && yearMatches.length > 0) {
+        const latestYear = parseInt(yearMatches[yearMatches.length - 1], 10);
+        return latestYear >= minAllowedYear && latestYear <= maxAllowedYear;
+      }
+
+      return false;
+    }
+
+    async function discoverDynamicRecentCandidates(excludedTitles, topPreferredGenres = []) {
+      const { years } = getRollingTwelveMonthWindow();
+      const baseKeywords = [
+        "star", "night", "dark", "last", "blood", "love", "world", "king",
+        "house", "man", "dead", "war", "city", "secret", "game", "life",
+        "black", "time", "shadow", "girl", "boy", "lost", "fire", "ice"
+      ];
+
+      // Mix user's preferred genre keywords with popular discovery terms
+      const genreKeywords = topPreferredGenres
+        .map(g => g.toLowerCase().split(/[\s-]+/)[0])
+        .filter(w => w.length >= 3);
+
+      const shuffledBase = [...baseKeywords].sort(() => 0.5 - Math.random()).slice(0, 5);
+      const keywords = Array.from(new Set([...genreKeywords, ...shuffledBase])).slice(0, 6);
+
+      const searchTasks = [];
+      for (const year of years) {
+        for (const kw of keywords) {
+          searchTasks.push({ keyword: kw, year, type: "movie" });
+          searchTasks.push({ keyword: kw, year, type: "series" });
+        }
+      }
+
+      // Run a randomized subset of dynamic year-bounded OMDb searches in parallel
+      const selectedTasks = searchTasks.sort(() => 0.5 - Math.random()).slice(0, 14);
+      const discoveredMap = new Map();
+
+      await Promise.all(
+        selectedTasks.map(async (task) => {
+          try {
+            const data = await fetchOmdbCached(
+              `s=${encodeURIComponent(task.keyword)}&type=${task.type}&y=${task.year}&page=1`
+            );
+            if (data && data.Response === "True" && Array.isArray(data.Search)) {
+              data.Search.forEach(item => {
+                const titleKey = (item.Title || "").trim().toLowerCase();
+                if (
+                  titleKey &&
+                  item.Poster &&
+                  item.Poster !== "N/A" &&
+                  !excludedTitles.has(titleKey) &&
+                  !discoveredMap.has(titleKey)
+                ) {
+                  discoveredMap.set(titleKey, {
+                    title: item.Title,
+                    type: item.Type === "series" ? "series" : "movie",
+                    imdbID: item.imdbID
+                  });
+                }
+              });
+            }
+          } catch (e) {
+            // Ignore individual search errors
+          }
+        })
+      );
+
+      const allDiscovered = Array.from(discoveredMap.values());
+      const shows = allDiscovered.filter(c => c.type === "series").sort(() => 0.5 - Math.random()).slice(0, 12);
+      const movies = allDiscovered.filter(c => c.type === "movie").sort(() => 0.5 - Math.random()).slice(0, 12);
+
+      // Include fallback seed candidates in case dynamic search returns fewer matches
+      const fallbackShows = POPULAR_RELEASES_CANDIDATES
+        .filter(c => c.type === "series" && !excludedTitles.has(c.title.toLowerCase()) && !discoveredMap.has(c.title.toLowerCase()))
+        .sort(() => 0.5 - Math.random())
+        .slice(0, 4);
+      const fallbackMovies = POPULAR_RELEASES_CANDIDATES
+        .filter(c => c.type === "movie" && !excludedTitles.has(c.title.toLowerCase()) && !discoveredMap.has(c.title.toLowerCase()))
+        .sort(() => 0.5 - Math.random())
+        .slice(0, 4);
+
+      return [...shows, ...fallbackShows, ...movies, ...fallbackMovies];
+    }
+
+    function getExcludedTitleSet() {
+      const excluded = new Set();
+      getHouseholdLibrary().forEach(i => {
+        if (i && i.title) excluded.add(i.title.trim().toLowerCase());
+      });
+      getHouseholdWatched().forEach(i => {
+        if (i && i.title) excluded.add(i.title.trim().toLowerCase());
+      });
+      (appState.dismissedSuggestions || []).forEach(t => {
+        if (t && t.trim()) excluded.add(t.trim().toLowerCase());
+      });
+
+      return excluded;
+    }
+
+    function selectBalancedFour(candidates) {
+      const shows = candidates.filter(c => c.type === "TV Show").slice(0, 2);
+      const movies = candidates.filter(c => c.type === "Movie").slice(0, 2);
+      const selected = [...shows, ...movies];
+
+      if (selected.length < 4) {
+        const selectedTitles = new Set(selected.map(s => s.title.toLowerCase()));
+        for (const item of candidates) {
+          if (selected.length >= 4) break;
+          if (!selectedTitles.has(item.title.toLowerCase())) {
+            selected.push(item);
+            selectedTitles.add(item.title.toLowerCase());
+          }
+        }
+      }
+      return selected.slice(0, 4);
+    }
+
+    function updateDismissedSuggestionsControls() {
+      const btn = document.getElementById("btnResetDismissedSuggestions");
+      const badge = document.getElementById("dismissedCountBadge");
+      const count = (appState.dismissedSuggestions || []).length;
+      if (btn && badge) {
+        badge.innerText = count;
+        btn.style.display = count > 0 ? "inline-flex" : "none";
       }
     }
 
+    function dismissSuggestedTitle(title, shelfType = "both") {
+      if (!title) return;
+      if (!Array.isArray(appState.dismissedSuggestions)) {
+        appState.dismissedSuggestions = [];
+      }
+      const norm = title.trim().toLowerCase();
+      if (!appState.dismissedSuggestions.some(t => t.toLowerCase() === norm)) {
+        appState.dismissedSuggestions.push(title.trim());
+      }
+
+      replaceSuggestedCard(title, shelfType);
+      saveStateToLocalStorage();
+      renderSuggestedShelves();
+      showToast(`Removed "${title}" from suggestions`, "info");
+    }
+
+    function replaceSuggestedCard(title, shelfType = "both") {
+      const excluded = getExcludedTitleSet();
+      excluded.add(title.trim().toLowerCase());
+
+      if (shelfType === "curated" || shelfType === "both") {
+        const idx = (appState.suggestedCurated || []).findIndex(i => i.title === title);
+        const removedItem = idx !== -1 ? appState.suggestedCurated[idx] : null;
+        if (idx !== -1) {
+          appState.suggestedCurated.splice(idx, 1);
+        }
+        const activeTitles = new Set((appState.suggestedCurated || []).map(i => i.title.toLowerCase()));
+        const pool = (appState.suggestedCuratedPool || []).filter(
+          p => !excluded.has(p.title.toLowerCase()) && !activeTitles.has(p.title.toLowerCase())
+        );
+        const sameTypeReplacement = removedItem
+          ? pool.find(p => p.type === removedItem.type)
+          : null;
+        const replacement = sameTypeReplacement || pool[0];
+        if (replacement && (appState.suggestedCurated || []).length < 4) {
+          appState.suggestedCurated.splice(idx !== -1 ? idx : appState.suggestedCurated.length, 0, replacement);
+        }
+      }
+
+      if (shelfType === "trending" || shelfType === "both") {
+        const idx = (appState.suggestedNewReleases || []).findIndex(i => i.title === title);
+        const removedItem = idx !== -1 ? appState.suggestedNewReleases[idx] : null;
+        if (idx !== -1) {
+          appState.suggestedNewReleases.splice(idx, 1);
+        }
+        const activeTitles = new Set((appState.suggestedNewReleases || []).map(i => i.title.toLowerCase()));
+        const pool = (appState.suggestedNewReleasesPool || []).filter(
+          p => !excluded.has(p.title.toLowerCase()) && !activeTitles.has(p.title.toLowerCase())
+        );
+        const sameTypeReplacement = removedItem
+          ? pool.find(p => p.type === removedItem.type)
+          : null;
+        const replacement = sameTypeReplacement || pool[0];
+        if (replacement && (appState.suggestedNewReleases || []).length < 4) {
+          appState.suggestedNewReleases.splice(idx !== -1 ? idx : appState.suggestedNewReleases.length, 0, replacement);
+        }
+      }
+    }
+
+    function resetDismissedSuggestions() {
+      appState.dismissedSuggestions = [];
+      saveStateToLocalStorage();
+      updateDismissedSuggestionsControls();
+      renderSuggested();
+      showToast("Restored dismissed suggestions", "success");
+    }
+
+    async function renderSuggested() {
+      const container = document.getElementById("suggestedContainer");
+      const newReleasesContainer = document.getElementById("newReleasesContainer");
+
+      updateDismissedSuggestionsControls();
+
+      container.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--text-muted);">
+          <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: var(--accent); margin-bottom: 12px;"></i>
+          <p style="font-size: 14px; font-weight: 600;">Analyzing your profile favourites, ratings &amp; library to curate top picks...</p>
+        </div>
+      `;
+      if (newReleasesContainer) {
+        newReleasesContainer.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--text-muted);">
+            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: var(--brand); margin-bottom: 12px;"></i>
+            <p style="font-size: 14px; font-weight: 600;">Finding trending &amp; critically acclaimed titles...</p>
+          </div>
+        `;
+      }
+
+      const activeProfile = getActiveProfile();
+      const watched = getHouseholdWatched();
+      const library = getHouseholdLibrary();
+      const excludedTitles = getExcludedTitleSet();
+
+      // Build weighted genre affinity profile from:
+      // 1. High-rated watched titles (4-5 stars)
+      // 2. Profile Top 3 Movies & Top 3 TV Shows
+      // 3. Current library titles
+      const genreWeights = {};
+      const favoriteTitles = activeProfile
+        ? [
+            activeProfile.favMovie1,
+            activeProfile.favMovie2,
+            activeProfile.favMovie3,
+            activeProfile.favShow1,
+            activeProfile.favShow2,
+            activeProfile.favShow3
+          ].filter(Boolean)
+        : [];
+
+      watched.forEach(i => {
+        const weight = (i.rating && i.rating >= 4) ? (i.rating === 5 ? 3 : 2) : (i.rating && i.rating <= 2 ? -1 : 1);
+        const gList = Array.isArray(i.genres) ? i.genres : (i.genres || "").split(",").map(g => g.trim());
+        gList.forEach(g => {
+          if (g) genreWeights[g] = (genreWeights[g] || 0) + weight;
+        });
+      });
+
+      library.forEach(i => {
+        const gList = Array.isArray(i.genres) ? i.genres : (i.genres || "").split(",").map(g => g.trim());
+        gList.forEach(g => {
+          if (g) genreWeights[g] = (genreWeights[g] || 0) + 1;
+        });
+      });
+
+      // Enrich genre weights from the user's explicit Profile Favourites
+      if (favoriteTitles.length > 0) {
+        const favMetaList = await Promise.all(
+          favoriteTitles.slice(0, 6).map(async (favTitle) => {
+            try {
+              return await fetchOmdbCached(`t=${encodeURIComponent(favTitle)}`);
+            } catch (e) {
+              return null;
+            }
+          })
+        );
+        favMetaList.forEach(meta => {
+          if (meta && meta.Response === "True" && meta.Genre && meta.Genre !== "N/A") {
+            meta.Genre.split(",").map(g => g.trim()).forEach(g => {
+              if (g) genreWeights[g] = (genreWeights[g] || 0) + 3;
+            });
+          }
+        });
+      }
+
+      const topPreferredGenres = Object.entries(genreWeights)
+        .filter(([, score]) => score > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([g]) => g);
+
+      // Prepare larger candidate batches (8 TV shows + 8 Movies) so we can filter out low-IMDb picks and keep a rich backup pool for removals
+      const curatedShowsPool = CURATED_CANDIDATE_TITLES
+        .filter(c => c.type === "series" && !excludedTitles.has(c.title.toLowerCase()))
+        .sort(() => 0.5 - Math.random())
+        .slice(0, 8);
+      const curatedMoviesPool = CURATED_CANDIDATE_TITLES
+        .filter(c => c.type === "movie" && !excludedTitles.has(c.title.toLowerCase()))
+        .sort(() => 0.5 - Math.random())
+        .slice(0, 8);
+      const curatedToFetch = [...curatedShowsPool, ...curatedMoviesPool];
+
+      const trendingToFetch = await discoverDynamicRecentCandidates(excludedTitles, topPreferredGenres);
+
+      try {
+        const [curatedRaw, trendingRaw] = await Promise.all([
+          fetchOmdbForCandidates(curatedToFetch, genreWeights, topPreferredGenres, "curated"),
+          fetchOmdbForCandidates(trendingToFetch, genreWeights, topPreferredGenres, "trending")
+        ]);
+
+        // Sort curated strictly by personalized taste + IMDb quality score
+        curatedRaw.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+        // Sort trending by release recency + IMDb score
+        trendingRaw.sort((a, b) => (b.trendScore || 0) - (a.trendScore || 0));
+
+        const selectedCurated = selectBalancedFour(curatedRaw);
+        const selectedCuratedTitles = new Set(selectedCurated.map(i => i.title.toLowerCase()));
+        const remainingCuratedPool = curatedRaw.filter(i => !selectedCuratedTitles.has(i.title.toLowerCase()));
+
+        // Ensure Trending does not duplicate anything already shown in Curated
+        const trendingWithoutCurated = trendingRaw.filter(i => !selectedCuratedTitles.has(i.title.toLowerCase()));
+        const selectedTrending = selectBalancedFour(trendingWithoutCurated);
+        const selectedTrendingTitles = new Set(selectedTrending.map(i => i.title.toLowerCase()));
+        const remainingTrendingPool = trendingWithoutCurated.filter(i => !selectedTrendingTitles.has(i.title.toLowerCase()));
+
+        appState.suggestedCurated = selectedCurated;
+        appState.suggestedCuratedPool = remainingCuratedPool;
+        appState.suggestedNewReleases = selectedTrending;
+        appState.suggestedNewReleasesPool = remainingTrendingPool;
+        saveStateToLocalStorage();
+
+        renderSuggestedShelves();
+      } catch (err) {
+        console.warn("OMDb recommendations fetch failed", err);
+        container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 40px;">Could not load recommendations at this time. Please check your internet connection or OMDb API key in Settings.</div>`;
+      }
+    }
+
+    async function fetchOmdbForCandidates(candidates, genreWeights = {}, topPreferredGenres = [], shelfMode = "curated") {
+      const protocol = "https:" + "//";
+      const results = await Promise.all(
+        candidates.map(async (c) => {
+          try {
+            const lookupQuery = c.imdbID
+              ? `i=${encodeURIComponent(c.imdbID)}`
+              : `t=${encodeURIComponent(c.title)}&type=${c.type}`;
+            const data = await fetchOmdbCached(lookupQuery);
+
+            if (data && data.Response === "True") {
+              const imdbRating = parseFloat(data.imdbRating);
+              const imdbVotes = parseInt(String(data.imdbVotes || "0").replace(/,/g, ""), 10) || 0;
+
+              // Quality & popularity gate: skip low-rated or obscure titles
+              if (!isNaN(imdbRating) && imdbRating < (shelfMode === "trending" ? 6.5 : 6.8)) {
+                return null;
+              }
+              if (shelfMode === "trending" && imdbVotes > 0 && imdbVotes < 1500) {
+                return null;
+              }
+
+              // Strict 12-month release window filter for Trending & Popular
+              if (shelfMode === "trending" && !isReleasedInPrevious12Months(data)) {
+                return null;
+              }
+
+              let age = "U";
+              const rated = (data.Rated || "").toUpperCase();
+              if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
+              else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
+              else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
+              else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
+
+              const genresStr = data.Genre && data.Genre !== "N/A" ? data.Genre : "Drama";
+              const itemGenres = genresStr.split(",").map(g => g.trim());
+
+              let genreOverlapScore = 0;
+              let matchedTopGenre = "";
+              itemGenres.forEach(g => {
+                if (genreWeights[g]) {
+                  genreOverlapScore += genreWeights[g];
+                  if (!matchedTopGenre && topPreferredGenres.includes(g)) {
+                    matchedTopGenre = g;
+                  }
+                }
+              });
+
+              const validImdb = !isNaN(imdbRating) ? imdbRating : 7.5;
+              const releaseYear = parseInt((data.Year || "2020").substring(0, 4), 10) || 2020;
+              const popularityBoost = imdbVotes > 0 ? Math.min(Math.log10(imdbVotes), 6) * 0.6 : 0;
+
+              let matchReason = "";
+              if (shelfMode === "curated") {
+                if (matchedTopGenre) {
+                  matchReason = `Matches your ${matchedTopGenre} taste`;
+                } else if (validImdb >= 8.2) {
+                  matchReason = `Critically acclaimed (${validImdb.toFixed(1)} IMDb)`;
+                } else {
+                  matchReason = `Top pick for your profile`;
+                }
+              } else {
+                const releasedLabel = (data.Released && data.Released !== "N/A") ? data.Released : releaseYear;
+                matchReason = `Released ${releasedLabel}`;
+              }
+
+              return {
+                title: data.Title,
+                type: data.Type === "series" ? "TV Show" : "Movie",
+                year: data.Year,
+                length: data.Type === "series" ? (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season") : (data.Runtime || "120 mins"),
+                age: age,
+                genres: genresStr,
+                desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
+                poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
+                imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`,
+                imdbRating: !isNaN(imdbRating) ? imdbRating.toFixed(1) : null,
+                matchReason,
+                matchScore: (genreOverlapScore * 2.5) + validImdb,
+                trendScore: validImdb + popularityBoost + (genreOverlapScore * 0.5)
+              };
+            }
+          } catch (e) {
+            return null;
+          }
+          return null;
+        })
+      );
+
+      return results.filter(Boolean);
+    }
+
+    function renderSuggestedShelves() {
+      const container = document.getElementById("suggestedContainer");
+      const newReleasesContainer = document.getElementById("newReleasesContainer");
+      updateDismissedSuggestionsControls();
+
+      if (container) {
+        container.className = "cards-grid size-compact";
+        if (!appState.suggestedCurated || appState.suggestedCurated.length === 0) {
+          container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 24px;">No more curated picks right now — click <strong>Refresh Recommendations</strong> or <strong>Restore Removed</strong> above!</div>`;
+        } else {
+          container.innerHTML = appState.suggestedCurated.map(item => createSuggestedCardHTML(item, "curated")).join("");
+        }
+      }
+
+      if (newReleasesContainer) {
+        newReleasesContainer.className = "cards-grid size-compact";
+        if (!appState.suggestedNewReleases || appState.suggestedNewReleases.length === 0) {
+          newReleasesContainer.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 24px;">No more trending picks right now — click <strong>Refresh Recommendations</strong> or <strong>Restore Removed</strong> above!</div>`;
+        } else {
+          newReleasesContainer.innerHTML = appState.suggestedNewReleases.map(item => createSuggestedCardHTML(item, "trending")).join("");
+        }
+      }
+    }
+
+    function createSuggestedCardHTML(item, shelfType = "curated") {
+      const escapedTitle = item.title.replace(/'/g, "\\'");
+      const reasonBadge = item.matchReason
+        ? `<div style="font-size: 10px; font-weight: 700; color: var(--accent); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+             <i class="fa-solid fa-sparkles" style="font-size: 9px; margin-right: 3px;"></i>${escapeHTML(item.matchReason)}
+           </div>`
+        : "";
+      const imdbPill = item.imdbRating
+        ? `<div class="media-rating-overlay" title="IMDb Rating">${escapeHTML(item.imdbRating)} <i class="fa-solid fa-star"></i></div>`
+        : "";
+
+      return `
+        <div class="media-card" onclick='showInfoModal(${JSON.stringify(item).replace(/'/g, "&#39;")}, false, true)'>
+          <div class="media-poster-wrapper">
+            <span class="media-badge-type">${escapeHTML(item.type)}</span>
+            <span class="media-badge-age">${escapeHTML(item.age)}</span>
+            ${imdbPill}
+            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+          </div>
+          <div class="media-card-info">
+            <div>
+              ${reasonBadge}
+              <div class="media-title-row">
+                <h4 class="media-title">${escapeHTML(item.title)}</h4>
+              </div>
+              <div class="media-meta-row">
+                <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
+                <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
+              </div>
+              <div class="media-genres">${escapeHTML(item.genres)}</div>
+            </div>
+            <div class="card-actions-overlay" onclick="event.stopPropagation()">
+              <button class="btn-card-action" onclick='addSuggestedToLibrary(${JSON.stringify(item).replace(/'/g, "&#39;")})' title="Add to Library">
+                <i class="fa-solid fa-plus"></i> Add
+              </button>
+              <button class="btn-card-action btn-mark-watched" onclick="openRateModalFromSuggested('${escapedTitle}')" title="Mark Watched">
+                <i class="fa-solid fa-check"></i> Watched
+              </button>
+              <button class="btn-card-action btn-dismiss-suggested" onclick="dismissSuggestedTitle('${escapedTitle}', '${shelfType}')" title="Remove suggestion">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addSuggestedToLibrary(item) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        alert("Please select or create a profile first!");
+        return;
+      }
+
+      const detectedPlats = autoDetectPlatforms(item.title, item.genres);
+
+      const newMedia = {
+        id: Date.now(),
+        title: item.title,
+        type: item.type,
+        year: item.year,
+        length: item.length,
+        age: item.age,
+        genres: Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim()),
+        imdb: item.imdb,
+        desc: item.desc,
+        poster: item.poster,
+        platforms: detectedPlats,
+        addedByProfileId: activeProfile.id,
+        addedByProfileName: activeProfile.name
+      };
+
+      activeProfile.library.unshift(newMedia);
+      replaceSuggestedCard(item.title, "both");
+
+      saveStateToLocalStorage();
+      populateGenreDropdowns();
+      renderLibrary();
+      renderSuggestedShelves();
+      updateGlobalStats();
+
+      showToast(`"${item.title}" added to your Library!`, "success");
+    }
+
+    function triggerAddSuggestedByTitle(title) {
+      const allSugs = [
+        ...(appState.suggestedCurated || []),
+        ...(appState.suggestedCuratedPool || []),
+        ...(appState.suggestedNewReleases || []),
+        ...(appState.suggestedNewReleasesPool || [])
+      ];
+      const item = allSugs.find(i => i.title === title);
+      if (item) addSuggestedToLibrary(item);
+    }
+
+    function triggerRemoveSuggestedByTitle(title, shelfType = "both") {
+      dismissSuggestedTitle(title, shelfType);
+    }
   </script>
 </body>
 </html>
