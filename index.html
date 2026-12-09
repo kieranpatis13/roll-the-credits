@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Roll the Credits - What to Watch Companion</title>
+  <meta name="description" content="Roll the Credits is a personalized streaming watchlist, household movie & TV show tracker, and randomizer companion to help you decide what to watch next.">
+  <link rel="canonical" href="https://rollthecredits.co.uk/">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+  <meta property="og:title" content="Roll the Credits - What to Watch Companion">
+  <meta property="og:description" content="Track movies and TV shows across streaming platforms, sync watchlists with your household, and spin the randomizer to pick what to watch next.">
+  <meta property="og:url" content="https://rollthecredits.co.uk/">
+  <meta property="og:type" content="website">
 
   <!-- Custom Roll the Credits Clapperboard Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1115'/%3E%3Cpath d='M12 28h40v22a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V28z' fill='%23e50914'/%3E%3Cpath d='M11 22l39-10 3 9-39 10-3-9z' fill='%23e50914'/%3E%3Cpath d='M18 20l5-1 3 8-5 1-3-8zm13-3l5-1 3 8-5 1-3-8zm13-3l5-1 3 8-5 1-3-8z' fill='%23ffffff'/%3E%3C/svg%3E">
@@ -2529,6 +2536,11 @@
 
   <!-- Core State, Supabase Cloud Sync & Logic Script -->
   <script>
+    // Automatically redirect HTTP visitors on custom domain to HTTPS
+    if (window.location.protocol === "http:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+      window.location.replace(window.location.href.replace(/^http:/, "https:"));
+    }
+
     // --- DEFAULT OMDB API KEY ---
     const DEFAULT_OMDB_API_KEY = "a1dfdf99";
 
