@@ -1111,20 +1111,54 @@
     /* Rating Stars */
     .rating-container {
       display: flex;
-      gap: 10px;
-      font-size: 28px;
+      gap: 4px;
+      font-size: 24px;
       color: var(--text-muted);
+      align-items: center;
+      flex-wrap: wrap;
     }
 
     .star-icon {
       cursor: pointer;
       transition: var(--transition-fast);
+      position: relative;
+      display: inline-block;
     }
 
     .star-icon.active,
     .star-icon:hover {
       color: #ffd700;
       transform: scale(1.12);
+    }
+
+    .half-star-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+
+    .half-star-wrapper:hover {
+      transform: scale(1.15);
+    }
+
+    .half-star-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      z-index: 3;
+    }
+
+    .half-star-zone.left {
+      left: 0;
+    }
+
+    .half-star-zone.right {
+      right: 0;
     }
 
     /* Insights Stats & Charts */
@@ -2583,23 +2617,23 @@
 
   <!-- MODAL: RATE MEDIA -->
   <div class="modal-overlay" id="rateMediaModal">
-    <div class="modal-card" style="max-width: 450px;">
+    <div class="modal-card" style="max-width: 500px;">
       <div class="modal-header">
         <h3 class="modal-title"><i class="fa-solid fa-star"></i> Rate Title</h3>
         <button class="btn-close-modal" onclick="closeRateModal()">&times;</button>
       </div>
       <div class="modal-body" style="text-align: center;">
         <h4 id="rateTitleHeadline" style="font-size: 18px; margin-bottom: 8px;">Title</h4>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-          Congratulations on finishing this! Give it a rating out of 5 stars before cataloging it as Watched.
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+          Congratulations on finishing this! Give it a rating out of 10 stars (tap left/right of a star for half-stars) before cataloging it as Watched.
         </p>
 
+        <div id="rateNumericPreview" style="font-size: 18px; font-weight: 800; color: #ffd700; margin-bottom: 10px; letter-spacing: 0.5px;">
+          10 / 10 ★
+        </div>
+
         <div class="rating-container" id="starContainer" style="display: flex; justify-content: center;">
-          <i class="fa-solid fa-star star-icon" data-value="1" onclick="setStarRating(1)"></i>
-          <i class="fa-solid fa-star star-icon" data-value="2" onclick="setStarRating(2)"></i>
-          <i class="fa-solid fa-star star-icon" data-value="3" onclick="setStarRating(3)"></i>
-          <i class="fa-solid fa-star star-icon" data-value="4" onclick="setStarRating(4)"></i>
-          <i class="fa-solid fa-star star-icon" data-value="5" onclick="setStarRating(5)"></i>
+          <!-- 10 interactive half-capable stars rendered dynamically -->
         </div>
 
         <div class="form-field" style="margin-top: 20px; text-align: left; max-width: 320px; margin-left: auto; margin-right: auto; margin-bottom: 12px;">
@@ -2984,7 +3018,7 @@
         omdbApiKey: DEFAULT_OMDB_API_KEY,
         randomType: "all",
         randomScope: "all",
-        selectedRating: 5,
+        selectedRating: 10,
         pendingWatchedId: null,
         pendingWatchedFromSuggestedTitle: null,
         suggestedCurated: [],
@@ -5241,18 +5275,15 @@
         card.className = "media-card";
         card.onclick = () => showInfoModal(item, true);
 
-        let starStr = "";
-        const limitRating = item.rating || 0;
-        for (let s = 1; s <= 5; s++) {
-          const starType = s <= limitRating ? "fa-solid" : "fa-regular";
-          starStr += `<i class="${starType} fa-star" onclick="event.stopPropagation(); updateWatchedRating(${item.id}, ${s})" style="cursor: pointer; margin-right: 2px;" title="Rate ${s} Stars"></i>`;
-        }
+        const limitRating = Number(item.rating) || 0;
+        const formattedRating = formatStarRatingValue(limitRating);
+        const starStr = buildInteractiveStarBarHTML(limitRating, (val) => `event.stopPropagation(); updateWatchedRating(${item.id}, ${val})`, "11px");
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
-            <div class="media-rating-overlay">${item.rating ? item.rating + ' <i class="fa-solid fa-star"></i>' : 'Unrated'}</div>
+            <div class="media-rating-overlay">${limitRating > 0 ? formattedRating + '/10 <i class="fa-solid fa-star"></i>' : 'Unrated'}</div>
             <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
@@ -5275,14 +5306,14 @@
                 }
               </div>
             </div>
-            <div class="card-actions-overlay" onclick="event.stopPropagation()">
-              <div style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 4px;">
+            <div class="card-actions-overlay" onclick="event.stopPropagation()" style="align-items: center; gap: 6px;">
+              <div style="font-size: 11px; color: #ffd700; display: flex; align-items: center; flex-wrap: wrap; gap: 1px; flex: 1; min-width: 0;">
                 ${starStr}
               </div>
-              <button class="btn-card-action" style="margin-left: auto; flex: 0 0 34px;" onclick="moveWatchedBackToLibrary(${item.id})" title="Move back to Library">
+              <button class="btn-card-action" style="margin-left: auto; flex: 0 0 30px;" onclick="moveWatchedBackToLibrary(${item.id})" title="Move back to Library">
                 <i class="fa-solid fa-rotate-left"></i>
               </button>
-              <button class="btn-card-action" style="flex: 0 0 34px;" onclick="requestDeleteFromWatched(${item.id})" title="Delete">
+              <button class="btn-card-action" style="flex: 0 0 30px;" onclick="requestDeleteFromWatched(${item.id})" title="Delete">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
@@ -5295,75 +5326,210 @@
 
     // Modal Add Media Control
     function openAddMediaModal() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        alert("Please create a profile first before adding media!");
+        switchView("profile");
+        return;
+      }
+
       appState.editingMediaId = null;
-      document.getElementById("addMediaForm").reset();
-      const imdbInput = document.getElementById("imdbSearchInput");
-      const imdbType = document.getElementById("imdbSearchTypeFilter");
-      const imdbYear = document.getElementById("imdbSearchYearFilter");
-      const imdbStatus = document.getElementById("imdbSearchLiveStatus");
-      if (imdbInput) imdbInput.value = "";
-      if (imdbType) imdbType.value = "";
-      if (imdbYear) imdbYear.value = "";
-      if (imdbStatus) imdbStatus.textContent = "";
-      setImdbDropdownExpanded(false);
-      
-      document.querySelector("#addMediaModal .modal-title").innerHTML = `<i class="fa-solid fa-film"></i> Add Title to Library`;
-      document.querySelector("#addMediaForm button[type='submit']").innerText = "Save to Library";
-      document.querySelector("#addMediaModal .prefill-block").style.display = "block";
+      const modalTitle = document.querySelector("#addMediaModal .modal-title");
+      if (modalTitle) {
+        modalTitle.innerHTML = `<i class="fa-solid fa-film"></i> Add Title to Library`;
+      }
+      const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
+      if (saveBtn) saveBtn.innerText = "Save to Library";
 
+      const form = document.getElementById("addMediaForm");
+      if (form) form.reset();
+
+      document.getElementById("mediaInputType").value = "Movie";
+      document.getElementById("mediaInputScope").value = "household";
+      updateAgeRatingOptions();
       toggleTypeFormLabels();
-      
-      const modalBody = document.querySelector("#addMediaModal .modal-body");
-      if (modalBody) modalBody.scrollTop = 0;
 
+      const searchInput = document.getElementById("imdbSearchInput");
+      if (searchInput) searchInput.value = "";
+      const typeFilter = document.getElementById("imdbSearchTypeFilter");
+      if (typeFilter) typeFilter.value = "";
+      const yearFilter = document.getElementById("imdbSearchYearFilter");
+      if (yearFilter) yearFilter.value = "";
+      const statusEl = document.getElementById("imdbSearchLiveStatus");
+      if (statusEl) statusEl.textContent = "";
+
+      setImdbDropdownExpanded(false);
+      updatePrefillInstructions();
       document.getElementById("addMediaModal").classList.add("open");
     }
 
     function openEditMediaModal(item) {
-      appState.editingMediaId = item.id;
-      
-      document.querySelector("#addMediaModal .modal-title").innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Title Details`;
-      document.querySelector("#addMediaForm button[type='submit']").innerText = "Update Details";
-      document.querySelector("#addMediaModal .prefill-block").style.display = "none";
+      if (!item) return;
 
-      document.getElementById("mediaInputTitle").value = item.title;
-      document.getElementById("mediaInputType").value = item.type;
+      appState.editingMediaId = item.id;
+      const modalTitle = document.querySelector("#addMediaModal .modal-title");
+      if (modalTitle) {
+        modalTitle.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Title Details`;
+      }
+      const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
+      if (saveBtn) saveBtn.innerText = "Update Title";
+
+      document.getElementById("mediaInputTitle").value = item.title || "";
+      document.getElementById("mediaInputType").value = item.type || "Movie";
       toggleTypeFormLabels();
-      document.getElementById("mediaInputYear").value = item.year;
-      document.getElementById("mediaInputLength").value = item.length;
-      document.getElementById("mediaInputAge").value = item.age;
-      document.getElementById("mediaInputGenres").value = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
-      document.getElementById("mediaInputImdb").value = item.imdb;
-      document.getElementById("mediaInputDesc").value = item.desc;
-      document.getElementById("mediaInputPoster").value = item.poster || "";
+
+      document.getElementById("mediaInputYear").value = item.year || "";
+      document.getElementById("mediaInputLength").value = item.length || "";
+      updateAgeRatingOptions();
+      if (item.age) {
+        document.getElementById("mediaInputAge").value = item.age;
+      }
       document.getElementById("mediaInputScope").value = item.scope || "household";
+      document.getElementById("mediaInputGenres").value = Array.isArray(item.genres)
+        ? item.genres.join(", ")
+        : (item.genres || "");
+      document.getElementById("mediaInputImdb").value = item.imdb || "";
+      document.getElementById("mediaInputDesc").value = item.desc || "";
+      document.getElementById("mediaInputPoster").value = item.poster || "";
       document.getElementById("mediaInputCollection").value = item.collection || "";
 
-      const checkboxes = document.querySelectorAll('input[name="platformOption"]');
-      checkboxes.forEach(cb => {
-        cb.checked = (item.platforms && item.platforms.includes(cb.value));
+      const platforms = Array.isArray(item.platforms) ? item.platforms : [];
+      document.querySelectorAll('input[name="platformOption"]').forEach(cb => {
+        cb.checked = platforms.includes(cb.value);
       });
 
-      const modalBody = document.querySelector("#addMediaModal .modal-body");
-      if (modalBody) modalBody.scrollTop = 0;
-
+      setImdbDropdownExpanded(false);
+      updatePrefillInstructions();
       document.getElementById("addMediaModal").classList.add("open");
     }
 
     function closeAddMediaModal() {
-      document.getElementById("addMediaModal").classList.remove("open");
+      appState.editingMediaId = null;
+      const modal = document.getElementById("addMediaModal");
+      if (modal) modal.classList.remove("open");
+      setImdbDropdownExpanded(false);
     }
 
     function toggleTypeFormLabels() {
-      const type = document.getElementById("mediaInputType").value;
+      const typeSelect = document.getElementById("mediaInputType");
       const lengthLabel = document.getElementById("mediaLengthLabel");
       const lengthInput = document.getElementById("mediaInputLength");
-      if (type === "TV Show") {
-        lengthLabel.innerText = "Season Count";
-        lengthInput.placeholder = "e.g. 4 Seasons";
+      if (!typeSelect || !lengthLabel || !lengthInput) return;
+
+      if (typeSelect.value === "TV Show") {
+        lengthLabel.innerText = "Seasons";
+        lengthInput.placeholder = "e.g. 3 Seasons";
       } else {
         lengthLabel.innerText = "Length (mins)";
         lengthInput.placeholder = "e.g. 148 mins";
+      }
+    }
+
+    // Rating & Moving to Watched (10-Star Scale with 0.5 Half-Star Support)
+    function formatStarRatingValue(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? String(num) : num.toFixed(1);
+    }
+
+    function getStarIconClass(rating, starIndex) {
+      if (rating >= starIndex) return "fa-solid fa-star";
+      if (rating >= starIndex - 0.5) return "fa-solid fa-star-half-stroke";
+      return "fa-regular fa-star";
+    }
+
+    function buildInteractiveStarBarHTML(currentRating, onClickTemplateFn, fontSize = "24px") {
+      let html = "";
+      for (let s = 1; s <= 10; s++) {
+        const halfVal = s - 0.5;
+        const fullVal = s;
+        const iconClass = getStarIconClass(currentRating, s);
+        const isLit = currentRating >= halfVal;
+        html += `
+          <span class="half-star-wrapper" style="font-size: ${fontSize}; color: ${isLit ? "#ffd700" : "var(--text-muted)"};" title="Rate ${formatStarRatingValue(halfVal)} or ${fullVal} / 10">
+            <span class="half-star-zone left" onclick="${onClickTemplateFn(halfVal)}" title="Rate ${formatStarRatingValue(halfVal)} / 10"></span>
+            <span class="half-star-zone right" onclick="${onClickTemplateFn(fullVal)}" title="Rate ${fullVal} / 10"></span>
+            <i class="${iconClass}"></i>
+          </span>
+        `;
+      }
+      return html;
+    }
+
+    function renderStaticStarIconsHTML(rating, fontSize = "14px") {
+      let html = "";
+      const num = Number(rating) || 0;
+      for (let s = 1; s <= 10; s++) {
+        const iconClass = getStarIconClass(num, s);
+        const isLit = num >= s - 0.5;
+        html += `<i class="${iconClass}" style="font-size: ${fontSize}; color: ${isLit ? "#ffd700" : "var(--text-muted)"}; margin-right: 2px;"></i>`;
+      }
+      return html;
+    }
+
+    function openRateModal(id) {
+      let item = null;
+      for (const prof of appState.profiles) {
+        const found = (prof.library || []).find(i => i.id === id);
+        if (found) {
+          item = found;
+          break;
+        }
+      }
+      if (!item) return;
+
+      appState.pendingWatchedId = id;
+      appState.pendingWatchedFromSuggestedTitle = null;
+      appState.selectedRating = 10;
+      document.getElementById("rateTitleHeadline").innerText = item.title;
+      document.getElementById("rateInputScope").value = item.scope || "household";
+      updateStarVisuals(10);
+      document.getElementById("rateMediaModal").classList.add("open");
+    }
+
+    function openRateModalFromSuggested(title) {
+      const allSugs = [
+        ...(appState.suggestedCurated || []),
+        ...(appState.suggestedCuratedPool || []),
+        ...(appState.suggestedNewReleases || []),
+        ...(appState.suggestedNewReleasesPool || [])
+      ];
+      const item = allSugs.find(i => i.title === title);
+      if (!item) return;
+
+      appState.pendingWatchedId = null;
+      appState.pendingWatchedFromSuggestedTitle = title;
+      appState.selectedRating = 10;
+      document.getElementById("rateTitleHeadline").innerText = item.title;
+      document.getElementById("rateInputScope").value = "household";
+      updateStarVisuals(10);
+      document.getElementById("rateMediaModal").classList.add("open");
+    }
+
+    function closeRateModal() {
+      if (appState.pendingWatchedId) {
+        completeMoveToWatched(appState.pendingWatchedId, 0);
+      } else if (appState.pendingWatchedFromSuggestedTitle) {
+        completeSuggestedToWatched(appState.pendingWatchedFromSuggestedTitle, 0);
+      }
+      document.getElementById("rateMediaModal").classList.remove("open");
+      appState.pendingWatchedId = null;
+      appState.pendingWatchedFromSuggestedTitle = null;
+    }
+
+    function setStarRating(rating) {
+      appState.selectedRating = Number(rating);
+      updateStarVisuals(appState.selectedRating);
+    }
+
+    function updateStarVisuals(rating) {
+      const container = document.getElementById("starContainer");
+      const preview = document.getElementById("rateNumericPreview");
+      const num = Number(rating) || 0;
+      if (preview) {
+        preview.innerText = num > 0 ? `${formatStarRatingValue(num)} / 10 ★` : "Unrated (0 / 10)";
+      }
+      if (container) {
+        container.innerHTML = buildInteractiveStarBarHTML(num, (val) => `setStarRating(${val})`, "24px");
       }
     }
 
@@ -5895,73 +6061,7 @@
       closeDeleteConfirmModal();
     }
 
-    // Rating & Moving to Watched
-    function openRateModal(id) {
-      let item = null;
-      for (const prof of appState.profiles) {
-        const found = (prof.library || []).find(i => i.id === id);
-        if (found) {
-          item = found;
-          break;
-        }
-      }
-      if (!item) return;
-
-      appState.pendingWatchedId = id;
-      appState.pendingWatchedFromSuggestedTitle = null;
-      appState.selectedRating = 5;
-      document.getElementById("rateTitleHeadline").innerText = item.title;
-      document.getElementById("rateInputScope").value = item.scope || "household";
-      updateStarVisuals(5);
-      document.getElementById("rateMediaModal").classList.add("open");
-    }
-
-    function openRateModalFromSuggested(title) {
-      const allSugs = [
-        ...(appState.suggestedCurated || []),
-        ...(appState.suggestedCuratedPool || []),
-        ...(appState.suggestedNewReleases || []),
-        ...(appState.suggestedNewReleasesPool || [])
-      ];
-      const item = allSugs.find(i => i.title === title);
-      if (!item) return;
-
-      appState.pendingWatchedId = null;
-      appState.pendingWatchedFromSuggestedTitle = title;
-      appState.selectedRating = 5;
-      document.getElementById("rateTitleHeadline").innerText = item.title;
-      document.getElementById("rateInputScope").value = "household";
-      updateStarVisuals(5);
-      document.getElementById("rateMediaModal").classList.add("open");
-    }
-
-    function closeRateModal() {
-      if (appState.pendingWatchedId) {
-        completeMoveToWatched(appState.pendingWatchedId, 0);
-      } else if (appState.pendingWatchedFromSuggestedTitle) {
-        completeSuggestedToWatched(appState.pendingWatchedFromSuggestedTitle, 0);
-      }
-      document.getElementById("rateMediaModal").classList.remove("open");
-      appState.pendingWatchedId = null;
-      appState.pendingWatchedFromSuggestedTitle = null;
-    }
-
-    function setStarRating(rating) {
-      appState.selectedRating = rating;
-      updateStarVisuals(rating);
-    }
-
-    function updateStarVisuals(rating) {
-      document.querySelectorAll("#starContainer .star-icon").forEach(star => {
-        const val = parseInt(star.dataset.value);
-        if (val <= rating) {
-          star.classList.add("active");
-        } else {
-          star.classList.remove("active");
-        }
-      });
-    }
-
+    // Rating & Moving to Watched (10-Star Scale helpers continued)
     function confirmMarkAsWatched() {
       if (appState.pendingWatchedId) {
         completeMoveToWatched(appState.pendingWatchedId, appState.selectedRating);
@@ -6189,12 +6289,10 @@
 
       if (isWatched) {
         ratingSec.style.display = "block";
-        let starHtml = "";
-        const lim = item.rating || 0;
-        for (let s = 1; s <= 5; s++) {
-          starHtml += `<i class="${s <= lim ? 'fa-solid' : 'fa-regular'} fa-star" style="margin-right: 4px;"></i>`;
-        }
-        ratingStars.innerHTML = starHtml;
+        const lim = Number(item.rating) || 0;
+        ratingStars.innerHTML = lim > 0
+          ? `${renderStaticStarIconsHTML(lim, "15px")} <span style="font-size: 13px; color: var(--text-muted); margin-left: 6px; font-weight: 700;">(${formatStarRatingValue(lim)}/10)</span>`
+          : `<span style="font-size: 13px; color: var(--text-muted); font-style: italic;">Unrated</span>`;
 
         if (moveLibBtn) {
           moveLibBtn.style.display = "inline-flex";
@@ -6246,19 +6344,16 @@
           if ((p.household || "Main Household") === householdName) {
             const match = (p.watched || []).find(w => w.title.toLowerCase() === item.title.toLowerCase());
             if (match && match.rating > 0) {
-              sum += match.rating;
+              sum += Number(match.rating);
               count++;
-              let pStars = "";
-              for (let s = 1; s <= 5; s++) {
-                pStars += `<i class="${s <= match.rating ? 'fa-solid' : 'fa-regular'} fa-star" style="font-size: 11px;"></i>`;
-              }
+              const pStars = renderStaticStarIconsHTML(match.rating, "10px");
               listHTML += `
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <span class="profile-avatar-circle" style="width: 18px; height: 18px; font-size: 9px; background-color: ${p.color}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff;">${p.name.charAt(0).toUpperCase()}</span>
-                    <span style="color: var(--text-main); font-weight: 600;">${p.name}</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                    <span class="profile-avatar-circle" style="width: 18px; height: 18px; font-size: 9px; background-color: ${p.color}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0;">${p.name.charAt(0).toUpperCase()}</span>
+                    <span style="color: var(--text-main); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(p.name)}</span>
                   </div>
-                  <div style="color: #ffd700;">${pStars} <span style="color: var(--text-muted); font-size: 10px;">(${match.rating}/5)</span></div>
+                  <div style="color: #ffd700; display: flex; align-items: center; flex-shrink: 0;">${pStars} <span style="color: var(--text-muted); font-size: 10px; margin-left: 4px;">(${formatStarRatingValue(match.rating)}/10)</span></div>
                 </div>
               `;
             }
@@ -6269,7 +6364,7 @@
           hhRatingsList.style.display = "flex";
           hhRatingsList.innerHTML = listHTML;
           const avg = (sum / count).toFixed(1);
-          hhRatingVal.innerHTML = `<i class="fa-solid fa-star"></i> <strong>${avg} / 5</strong> <span style="font-size: 11px; color: var(--text-muted);">(across ${count} member${count > 1 ? 's' : ''})</span>`;
+          hhRatingVal.innerHTML = `<i class="fa-solid fa-star"></i> <strong>${avg} / 10</strong> <span style="font-size: 11px; color: var(--text-muted);">(across ${count} member${count > 1 ? 's' : ''})</span>`;
         } else {
           hhRatingsList.style.display = "none";
           hhRatingVal.innerHTML = `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">Not yet rated by household members</span>`;
@@ -6658,21 +6753,29 @@
       if (ratedCount === 0) {
         ratingBreakEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted); font-style: italic; text-align: center; padding: 20px;">Rate your watched titles to see score distributions!</div>`;
       } else {
-        const starBuckets = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+        const starBuckets = {
+          "9–10": 0,
+          "7–8.5": 0,
+          "5–6.5": 0,
+          "3–4.5": 0,
+          "0.5–2.5": 0
+        };
         items.forEach(i => {
-          if (i.rating && starBuckets[i.rating] !== undefined) {
-            starBuckets[i.rating]++;
-          }
+          const r = Number(i.rating) || 0;
+          if (r >= 9) starBuckets["9–10"]++;
+          else if (r >= 7) starBuckets["7–8.5"]++;
+          else if (r >= 5) starBuckets["5–6.5"]++;
+          else if (r >= 3) starBuckets["3–4.5"]++;
+          else if (r > 0) starBuckets["0.5–2.5"]++;
         });
 
         let rHtml = "";
-        for (let s = 5; s >= 1; s--) {
-          const count = starBuckets[s];
+        Object.entries(starBuckets).forEach(([rangeLabel, count]) => {
           const pct = Math.round((count / ratedCount) * 100);
           rHtml += `
             <div class="bar-chart-row">
               <div class="bar-chart-label-row">
-                <span style="color: #ffd700;">${s} ★</span>
+                <span style="color: #ffd700;">${rangeLabel} ★</span>
                 <span style="color: var(--text-muted);">${count} (${pct}%)</span>
               </div>
               <div class="bar-chart-track">
@@ -6680,7 +6783,7 @@
               </div>
             </div>
           `;
-        }
+        });
         ratingBreakEl.innerHTML = rHtml;
       }
 
@@ -6750,14 +6853,14 @@
           icon: "fa-bolt",
           label: "Biggest Household Debate",
           value: biggestDebate.title,
-          note: `${biggestDebate.high.name} gave it ${biggestDebate.high.rating}★ vs ${biggestDebate.low.name}'s ${biggestDebate.low.rating}★ (${biggestDebate.spread}-star split).`
+          note: `${biggestDebate.high.name} gave it ${formatStarRatingValue(biggestDebate.high.rating)}/10 vs ${biggestDebate.low.name}'s ${formatStarRatingValue(biggestDebate.low.rating)}/10 (${formatStarRatingValue(biggestDebate.spread)}-star split).`
         });
       } else if (biggestDebate && biggestDebate.spread === 0) {
         cards.push({
           icon: "fa-handshake",
           label: "Total Household Consensus",
           value: biggestDebate.title,
-          note: `Everyone agreed with a matching ${biggestDebate.high.rating}★ rating — zero arguments!`
+          note: `Everyone agreed with a matching ${formatStarRatingValue(biggestDebate.high.rating)}/10 rating — zero arguments!`
         });
       } else {
         // Fallback: Toughest Critic vs Generous Fan
@@ -7240,7 +7343,8 @@
         : [];
 
       watched.forEach(i => {
-        const weight = (i.rating && i.rating >= 4) ? (i.rating === 5 ? 3 : 2) : (i.rating && i.rating <= 2 ? -1 : 1);
+        const ratingNum = Number(i.rating) || 0;
+        const weight = ratingNum >= 8 ? (ratingNum >= 9.5 ? 3 : 2) : (ratingNum > 0 && ratingNum <= 4 ? -1 : 1);
         const gList = Array.isArray(i.genres) ? i.genres : (i.genres || "").split(",").map(g => g.trim());
         gList.forEach(g => {
           if (g) genreWeights[g] = (genreWeights[g] || 0) + weight;
