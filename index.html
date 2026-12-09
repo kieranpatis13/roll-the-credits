@@ -1382,6 +1382,77 @@
       font-size: 10px;
     }
 
+    /* Household Debate & Vibe Check Insights Cards */
+    .insights-debate-section {
+      margin-top: 24px;
+    }
+
+    .insights-section-header {
+      margin-bottom: 12px;
+    }
+
+    .insights-section-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .insights-section-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .debate-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .debate-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: var(--transition-fast);
+    }
+
+    .debate-card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .debate-card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .debate-card-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .debate-card-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 768px) {
       .app-header {
@@ -1712,6 +1783,7 @@
         <div class="section-title-bar">
           <h2 class="section-headline">
             <i class="fa-solid fa-circle-check"></i> Watched
+            <span id="watchedFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
           </h2>
         </div>
 
@@ -1900,8 +1972,8 @@
             <div class="stat-label">Top Genre</div>
           </div>
           <div class="stat-box">
-            <div class="stat-number" id="insightsTotalMins">0m</div>
-            <div class="stat-label">Time Spent</div>
+            <div class="stat-number" id="insightsCrowdFavorite" style="font-size: 16px; line-height: 1.3; padding-top: 4px;">-</div>
+            <div class="stat-label">Crowd Favorite</div>
           </div>
         </div>
 
@@ -1921,6 +1993,15 @@
               <!-- populated dynamically -->
             </div>
           </div>
+        </div>
+
+        <!-- Household Debate & Vibe Check Cards -->
+        <div id="householdDebateInsightsSection" class="insights-debate-section">
+          <div class="insights-section-header">
+            <h3><i class="fa-solid fa-comments" style="color: var(--accent);"></i> Household Debate &amp; Vibe Check</h3>
+            <p>Fun talking points from your shared household profiles, ratings, and library.</p>
+          </div>
+          <div id="householdDebateCardsGrid" class="debate-cards-grid"></div>
         </div>
       </section>
 
@@ -4934,6 +5015,15 @@
         return matchesSearch && matchesType && matchesGenre && matchesScope;
       });
 
+      const watchedCountBadge = document.getElementById("watchedFilteredCountBadge");
+      if (watchedCountBadge) {
+        const totalWatchedCount = getHouseholdWatched().length;
+        const shownWatchedCount = filteredList.length;
+        watchedCountBadge.innerText = (shownWatchedCount === totalWatchedCount)
+          ? `${shownWatchedCount} Title${shownWatchedCount === 1 ? "" : "s"}`
+          : `${shownWatchedCount} of ${totalWatchedCount} Title${totalWatchedCount === 1 ? "" : "s"}`;
+      }
+
       const sortBy = document.getElementById("watchedSortBy") ? document.getElementById("watchedSortBy").value : "rating-desc";
       filteredList.sort((a, b) => {
         if (sortBy === "rating-desc") {
@@ -6424,6 +6514,201 @@
       }
     }
 
+    function computeHouseholdInsights(state) {
+      const activeProfile = getActiveProfile();
+      const householdName = (activeProfile && activeProfile.household) ? activeProfile.household : "Main Household";
+      const profiles = Array.isArray(state.profiles)
+        ? state.profiles.filter(p => (p.household || "Main Household") === householdName)
+        : [];
+      const watched = getHouseholdWatched();
+      const library = getHouseholdLibrary();
+
+      const byMember = new Map();
+      profiles.forEach(p => {
+        byMember.set(p.id, {
+          name: p.name || "Member",
+          count: 0,
+          ratingSum: 0,
+          ratedCount: 0,
+          genres: {},
+          movies: 0,
+          shows: 0
+        });
+      });
+
+      const genreCounts = {};
+      const titleRatings = new Map();
+
+      watched.forEach(item => {
+        const rating = Number(item.rating || 0);
+        const titleKey = String(item.title || "Untitled").trim();
+        if (rating > 0) {
+          if (!titleRatings.has(titleKey)) {
+            titleRatings.set(titleKey, { title: titleKey, sum: 0, count: 0 });
+          }
+          const tr = titleRatings.get(titleKey);
+          tr.sum += rating;
+          tr.count += 1;
+        }
+
+        const genres = Array.isArray(item.genres)
+          ? item.genres
+          : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
+
+        genres.forEach(g => {
+          genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+
+        const memberId = item.watchedByProfileId || item.watchedBy || item.profileId;
+        if (memberId && byMember.has(memberId)) {
+          const m = byMember.get(memberId);
+          m.count += 1;
+          if (item.type === "TV Show") m.shows += 1;
+          else m.movies += 1;
+
+          if (rating > 0) {
+            m.ratingSum += rating;
+            m.ratedCount += 1;
+          }
+          genres.forEach(g => {
+            m.genres[g] = (m.genres[g] || 0) + 1;
+          });
+        }
+      });
+
+      let crowdFavorite = null;
+      titleRatings.forEach(entry => {
+        const avg = entry.sum / entry.count;
+        if (
+          !crowdFavorite ||
+          avg > crowdFavorite.avg ||
+          (avg === crowdFavorite.avg && entry.count > crowdFavorite.count)
+        ) {
+          crowdFavorite = { title: entry.title, avg, count: entry.count };
+        }
+      });
+
+      const membersList = Array.from(byMember.values());
+      const bingeLeader = [...membersList].sort((a, b) => b.count - a.count)[0] || null;
+
+      let ratingVibeText = "Add ratings to compare taste";
+      let ratingVibeNote = "Rate titles after watching to see who is the toughest critic.";
+      const ratedMembers = membersList
+        .filter(m => m.ratedCount > 0)
+        .map(m => ({ ...m, avg: m.ratingSum / m.ratedCount }))
+        .sort((a, b) => b.avg - a.avg);
+
+      if (ratedMembers.length >= 2) {
+        const generous = ratedMembers[0];
+        const tough = ratedMembers[ratedMembers.length - 1];
+        ratingVibeText = `${generous.name} (${generous.avg.toFixed(1)}★) vs ${tough.name} (${tough.avg.toFixed(1)}★)`;
+        ratingVibeNote = `${generous.name} hands out the highest scores; ${tough.name} is the toughest critic.`;
+      } else if (ratedMembers.length === 1) {
+        ratingVibeText = `${ratedMembers[0].name}: ${ratedMembers[0].avg.toFixed(1)}★ avg`;
+        ratingVibeNote = "Invite or log ratings on another profile for a head-to-head comparison.";
+      }
+
+      let genreTugText = "Still discovering";
+      let genreTugNote = "Log a few more watches across profiles to compare top genres.";
+      const memberTopGenres = membersList
+        .map(m => {
+          const top = Object.entries(m.genres).sort((a, b) => b[1] - a[1])[0];
+          return top ? { name: m.name, genre: top[0], count: top[1] } : null;
+        })
+        .filter(Boolean);
+
+      if (memberTopGenres.length >= 2) {
+        const [first, second] = memberTopGenres;
+        genreTugText = first.genre === second.genre
+          ? `United on ${first.genre}`
+          : `${first.name}: ${first.genre} vs ${second.name}: ${second.genre}`;
+        genreTugNote = first.genre === second.genre
+          ? "Easy agreement on movie night!"
+          : "Time to negotiate who picks next.";
+      } else if (memberTopGenres.length === 1) {
+        genreTugText = `${memberTopGenres[0].name} loves ${memberTopGenres[0].genre}`;
+        genreTugNote = `${memberTopGenres[0].count} ${memberTopGenres[0].genre} title${memberTopGenres[0].count === 1 ? "" : "s"} logged.`;
+      }
+
+      const unwatchedTitles = library.filter(libItem =>
+        !watched.some(w => w.title && libItem.title && w.title.toLowerCase() === libItem.title.toLowerCase())
+      );
+
+      let movieVsShowText = "Balanced Queue";
+      let movieVsShowNote = "Mix of films and series in your watched history.";
+      const totalMovies = watched.filter(w => w.type !== "TV Show").length;
+      const totalShows = watched.filter(w => w.type === "TV Show").length;
+      if (totalMovies + totalShows > 0) {
+        movieVsShowText = `${totalMovies} Movie${totalMovies === 1 ? "" : "s"} vs ${totalShows} TV Show${totalShows === 1 ? "" : "s"}`;
+        movieVsShowNote = totalMovies > totalShows
+          ? "Movie-night household!"
+          : (totalShows > totalMovies ? "Series-binging household!" : "Dead heat between movies and TV.");
+      }
+
+      return [
+        {
+          icon: "fa-trophy",
+          label: "Crowd Favorite",
+          value: crowdFavorite ? `${crowdFavorite.title} (${crowdFavorite.avg.toFixed(1)}★)` : "No ratings yet",
+          note: crowdFavorite
+            ? `Highest household score${crowdFavorite.count > 1 ? ` across ${crowdFavorite.count} members` : ""}.`
+            : "Rate finished titles to crown a household winner."
+        },
+        {
+          icon: "fa-fire",
+          label: "Binge Champion",
+          value: bingeLeader && bingeLeader.count > 0 ? `${bingeLeader.name} (${bingeLeader.count})` : "Nobody yet",
+          note: bingeLeader && bingeLeader.count > 0
+            ? `Leading the household with ${bingeLeader.count} watched title${bingeLeader.count === 1 ? "" : "s"}.`
+            : "Mark titles as watched to claim the crown."
+        },
+        {
+          icon: "fa-scale-balanced",
+          label: "Critic Vibe Check",
+          value: ratingVibeText,
+          note: ratingVibeNote
+        },
+        {
+          icon: "fa-masks-theater",
+          label: "Genre Tug-of-War",
+          value: genreTugText,
+          note: genreTugNote
+        },
+        {
+          icon: "fa-film",
+          label: "Movies vs. Series",
+          value: movieVsShowText,
+          note: movieVsShowNote
+        },
+        {
+          icon: "fa-hourglass-half",
+          label: "Unwatched Backlog",
+          value: `${unwatchedTitles.length} waiting in Library`,
+          note: unwatchedTitles.length > 0
+            ? "Ready for the Randomizer whenever nobody can decide."
+            : "Your shared library queue is completely cleared!"
+        }
+      ];
+    }
+
+    function renderHouseholdDebateCards(currentState = appState) {
+      const grid = document.getElementById("householdDebateCardsGrid");
+      if (!grid) return;
+
+      const cards = computeHouseholdInsights(currentState);
+      grid.innerHTML = cards
+        .map(
+          item => `
+            <article class="debate-card">
+              <span class="debate-card-label"><i class="fa-solid ${escapeHTML(item.icon || "fa-sparkles")}"></i> ${escapeHTML(item.label)}</span>
+              <strong class="debate-card-value">${escapeHTML(item.value)}</strong>
+              ${item.note ? `<span class="debate-card-note">${escapeHTML(item.note)}</span>` : ""}
+            </article>
+          `
+        )
+        .join("");
+    }
+
     function renderInsights() {
       try {
         const activeProfile = getActiveProfile();
@@ -6434,7 +6719,7 @@
         const totalWatched = watchedList.length;
         let ratingSum = 0;
         let ratedCount = 0;
-        let totalMinutes = 0;
+        let crowdFavItem = null;
         const genreCounts = {};
         const ratingCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
 
@@ -6444,17 +6729,8 @@
             ratingSum += r;
             ratedCount++;
             ratingCounts[r] = (ratingCounts[r] || 0) + 1;
-          }
-
-          const lenStr = String(item.length || "");
-          if (item.type === "TV Show") {
-            const seasonsMatch = lenStr.match(/(\d+)/);
-            const seasons = seasonsMatch ? parseInt(seasonsMatch[1], 10) : 1;
-            totalMinutes += seasons * 240;
-          } else {
-            const minsMatch = lenStr.match(/(\d+)/);
-            if (minsMatch) {
-              totalMinutes += parseInt(minsMatch[1], 10);
+            if (!crowdFavItem || r > crowdFavItem.rating) {
+              crowdFavItem = { title: item.title || "Untitled", rating: r };
             }
           }
 
@@ -6477,19 +6753,17 @@
           }
         });
 
-        const formattedTime = totalMinutes >= 60
-          ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
-          : `${totalMinutes}m`;
-
         const elTotal = document.getElementById("insightsTotalWatched");
         const elAvg = document.getElementById("insightsAvgRating");
         const elTopGenre = document.getElementById("insightsTopGenre");
-        const elTime = document.getElementById("insightsTotalMins");
+        const elCrowdFav = document.getElementById("insightsCrowdFavorite");
 
         if (elTotal) elTotal.innerText = totalWatched;
         if (elAvg) elAvg.innerText = avgRatingText;
         if (elTopGenre) elTopGenre.innerText = topGenre;
-        if (elTime) elTime.innerText = formattedTime;
+        if (elCrowdFav) {
+          elCrowdFav.innerText = crowdFavItem ? `${crowdFavItem.title} (${crowdFavItem.rating}★)` : "-";
+        }
 
         const genreDistEl = document.getElementById("insightsGenreDistribution");
         if (genreDistEl) {
@@ -6503,7 +6777,7 @@
               return `
                 <div class="bar-chart-row">
                   <div class="bar-chart-label-row">
-                    <span>${genre}</span>
+                    <span>${escapeHTML(genre)}</span>
                     <span>${count}</span>
                   </div>
                   <div class="bar-chart-track">
@@ -6534,6 +6808,8 @@
             `;
           }).join("");
         }
+
+        renderHouseholdDebateCards(appState);
       } catch (e) {
         console.warn("Failed to render insights:", e);
       }
