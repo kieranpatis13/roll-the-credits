@@ -6333,7 +6333,10 @@
         (appState.suggestedCurated || []).forEach(i => excluded.add(i.title.toLowerCase()));
         (appState.suggestedNewReleases || []).forEach(i => excluded.add(i.title.toLowerCase()));
       }
-      return exclude    function isReleasedWithinLast12Months(data, referenceDate = new Date()) {
+      return excluded;
+    }
+
+    function isReleasedWithinLast12Months(data, referenceDate = new Date()) {
       if (!data) return false;
       const cutoffDate = new Date(referenceDate);
       cutoffDate.setFullYear(cutoffDate.getFullYear() - 1);
@@ -6783,9 +6786,6 @@
       }
 
       renderSuggestedShelves();
-    }
-
-);
     }
 
     function findSuggestedItem(title) {
