@@ -5047,7 +5047,18 @@
           }
           
           collectionsMap[colKey].items.push(item);
-          const years = collectionsMap[colKey].items.map(i => parseInt(i.year)).filter(y => !isNaN(y));
+          // Sort collection items chronologically by release year (oldest to newest)
+          collectionsMap[colKey].items.sort((a, b) => {
+            const yearA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
+            const yearB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
+            if (yearA !== yearB) return yearA - yearB;
+            return (a.title || "").localeCompare(b.title || "");
+          });
+          // Use the earliest release's poster as the primary collection cover
+          if (collectionsMap[colKey].items[0] && collectionsMap[colKey].items[0].poster) {
+            collectionsMap[colKey].poster = collectionsMap[colKey].items[0].poster;
+          }
+          const years = collectionsMap[colKey].items.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
           if (years.length > 0) {
             const minYear = Math.min(...years);
             const maxYear = Math.max(...years);
@@ -6269,12 +6280,20 @@
     }
 
     function showCollectionModal(colObj) {
+      // Ensure collection items are sorted chronologically by release date
+      const sortedItems = [...(colObj.items || [])].sort((a, b) => {
+        const yearA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
+        const yearB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
+        if (yearA !== yearB) return yearA - yearB;
+        return (a.title || "").localeCompare(b.title || "");
+      });
+
       document.getElementById("infoTitle").innerText = colObj.title;
-      document.getElementById("infoPoster").src = getPoster(colObj.poster, colObj.title);
+      document.getElementById("infoPoster").src = getPoster(sortedItems[0]?.poster || colObj.poster, colObj.title);
       document.getElementById("infoType").innerText = "Collection";
       document.getElementById("infoAge").innerText = colObj.age;
       document.getElementById("infoYear").innerText = colObj.year;
-      document.getElementById("infoLength").innerText = `${colObj.items.length} Titles`;
+      document.getElementById("infoLength").innerText = `${sortedItems.length} Titles`;
       document.getElementById("infoLengthLabel").innerText = "Items";
       document.getElementById("infoGenres").innerText = Array.isArray(colObj.genres) ? colObj.genres.join(", ") : colObj.genres;
       document.getElementById("infoAddedBy").innerText = colObj.addedByProfileName || "Household";
@@ -6290,23 +6309,65 @@
 
       const descEl = document.getElementById("infoDesc");
       let listHtml = `
-        <div style="margin-bottom: 10px; font-weight: bold; font-size: 12px; text-transform: uppercase; color: var(--accent);">Titles in this Collection:</div>
-        <div style="display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto;">
+        <div style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--accent);">
+            <i class="fa-solid fa-arrow-up-1-9" style="margin-right: 4px;"></i> Watch Order by Release Date
+          </span>
+          <span style="font-size: 11px; color: var(--text-muted);">Click a card for full info</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; max-height: 360px; overflow-y: auto; padding-right: 4px;">
       `;
-      colObj.items.forEach(subItem => {
+      sortedItems.forEach((subItem, idx) => {
+        const serializedItem = JSON.stringify(subItem).replace(/'/g, "&#39;");
         listHtml += `
-          <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">${subItem.title} <span style="font-weight: normal; color: var(--text-muted);">(${subItem.year})</span></div>
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${subItem.type} • ${subItem.length}</div>
+          <div
+            class="media-card"
+            onclick='showInfoModal(${serializedItem}, false)'
+            style="height: auto; min-height: 270px; cursor: pointer;"
+            title="View details for ${escapeHTML(subItem.title)}"
+          >
+            <div class="media-poster-wrapper" style="height: 165px; flex: 0 0 165px;">
+              <span class="media-badge-type">#${idx + 1} • ${escapeHTML(subItem.year)}</span>
+              <span class="media-badge-age">${escapeHTML(subItem.age)}</span>
+              <img
+                class="media-poster"
+                loading="lazy"
+                decoding="async"
+                onerror="handlePosterError(this)"
+                src="${getPoster(subItem.poster, subItem.title)}"
+                alt="${escapeHTML(subItem.title)}"
+              >
             </div>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn" style="padding: 4px 8px; font-size: 11px; background-color: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.1);" onclick='showInfoModal(${JSON.stringify(subItem).replace(/'/g, "&#39;")}, false)'>
-                Details
-              </button>
-              <button class="btn btn-primary" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); openRateModal(${subItem.id})">
-                <i class="fa-solid fa-check"></i> Watched
-              </button>
+            <div class="media-card-info" style="padding: 10px;">
+              <div>
+                <div class="media-title-row">
+                  <h4 class="media-title" style="font-size: 13px;">${escapeHTML(subItem.title)}</h4>
+                </div>
+                <div class="media-meta-row" style="font-size: 11px; margin-bottom: 4px;">
+                  <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(subItem.year)}</span>
+                  <span><i class="fa-solid fa-clock"></i> ${escapeHTML(subItem.length)}</span>
+                </div>
+                ${getPlatformBadgesHTML(subItem.platforms)}
+              </div>
+              <div class="card-actions-overlay" style="margin-top: 8px;" onclick="event.stopPropagation()">
+                <button
+                  type="button"
+                  class="btn-card-action btn-mark-watched"
+                  onclick="closeInfoModal(); openRateModal(${subItem.id})"
+                  title="Mark ${escapeHTML(subItem.title)} as Watched"
+                >
+                  <i class="fa-solid fa-check"></i> Watched
+                </button>
+                <button
+                  type="button"
+                  class="btn-card-action"
+                  style="flex: 0 0 30px;"
+                  onclick="closeInfoModal(); requestDeleteFromLibrary(${subItem.id})"
+                  title="Remove from Library"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
             </div>
           </div>
         `;
