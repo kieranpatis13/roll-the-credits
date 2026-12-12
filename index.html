@@ -1995,7 +1995,7 @@
         <i class="fa-solid fa-caret-down" style="font-size: 11px; color: var(--text-muted); margin-left: 2px;"></i>
         
         <!-- Dropdown Menu -->
-        <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 195px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
+        <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 210px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
           <div id="headerDropdownProfilesList">
             <!-- Other profiles listed here -->
           </div>
@@ -2675,8 +2675,8 @@
     <!-- Global Stats Footer Bar -->
     <footer class="stats-footer">
       <div class="stats-item">
-        <span class="badge-sample-data" id="dbStatusBadge" onclick="handleManualSyncClick()" style="cursor: pointer;" title="Click to sync with cloud now">
-          <i class="fa-solid fa-cloud-arrow-up" style="color: var(--text-muted);"></i> Local Storage Mode
+        <span class="badge-sample-data" id="dbStatusBadge" onclick="handleManualSyncClick()" style="cursor: pointer;" title="Click to switch storage mode or sync with cloud">
+          <i class="fa-solid fa-hard-drive" style="color: #ffa500;"></i> <span>Local Storage Mode</span>
         </span>
       </div>
       <div style="display: flex; gap: 16px;">
@@ -3141,7 +3141,13 @@
     let cloudSyncDebounceTimer = null;
     let hasPendingCloudSync = false;
 
-    // --- ACCOUNT-ISOLATED LOCAL STORAGE KEYS ---
+    // Single-flight authentication & initial cloud hydration locks
+    // Prevents concurrent getSession + onAuthStateChange calls and blocks cloud writes until remote data is pulled
+    let inFlightAuthUserId = null;
+    let inFlightAuthPromise = null;
+    let isCloudHydrated = false;
+
+    // --- STRICTLY ISOLATED STORAGE KEYS (LOCAL GUEST VS PER-EMAIL CLOUD ACCOUNT) ---
     const LEGACY_STORAGE_KEY = "rollTheCredits_state";
     const GUEST_STORAGE_KEY = "rollTheCredits_state_local_guest";
 
@@ -3150,7 +3156,7 @@
     }
 
     function getStorageKeyForCurrentSession() {
-      if (currentCloudUser && currentCloudUser.id) {
+      if (isCloudConnected && currentCloudUser && currentCloudUser.id) {
         return getStorageKeyForUserId(currentCloudUser.id);
       }
       return GUEST_STORAGE_KEY;
@@ -3171,7 +3177,6 @@
         merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       }
 
-      // Normalize profiles & clean up any legacy rating:0 placeholder entries on unrated members
       merged.profiles = merged.profiles.map(p => {
         const cleanWatched = Array.isArray(p.watched) ? p.watched : [];
         return {
@@ -3333,14 +3338,16 @@
     }
     window.handlePosterError = handlePosterError;
 
-    // Save state strictly to the active account's Local Storage key & trigger Debounced Cloud Sync
+    // Save state strictly to the active mode's storage bucket (Guest Local Storage OR Cloud Account Cache + Supabase)
     function saveStateToLocalStorage(skipSync = false, immediateSync = false) {
       try {
         appState.viewSize = "compact";
         appState.watchedViewSize = "compact";
         const targetKey = getStorageKeyForCurrentSession();
         localStorage.setItem(targetKey, JSON.stringify(appState));
-        if (!skipSync) {
+
+        // Only sync to Supabase when authenticated AND initial cloud hydration has finished
+        if (!skipSync && isCloudConnected && currentCloudUser && isCloudHydrated) {
           scheduleCloudSync(immediateSync);
         }
       } catch (e) {
@@ -3349,7 +3356,7 @@
     }
 
     function scheduleCloudSync(immediate = false) {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
       hasPendingCloudSync = true;
       clearTimeout(cloudSyncDebounceTimer);
       if (immediate) {
@@ -3370,7 +3377,7 @@
       }
       const badge = document.getElementById("dbStatusBadge");
       if (badge) {
-        badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin" style="color: var(--accent);"></i> Syncing Now...`;
+        badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin" style="color: var(--accent);"></i> <span>Syncing Now...</span>`;
       }
       if (hasPendingCloudSync) {
         clearTimeout(cloudSyncDebounceTimer);
@@ -3378,6 +3385,16 @@
         await syncToSupabase();
       }
       await refreshFromSupabase();
+      const activeProfile = getActiveProfile();
+      if (activeProfile) {
+        applyThemeColor(activeProfile.color);
+        updateProfileUI(true);
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      }
       showToast("Cloud library & household watched list synced!", "success");
     }
 
@@ -3495,9 +3512,6 @@
       return String(name || "Main Household").trim().toLowerCase();
     }
 
-    // Scoped Household Membership Check:
-    // Profiles belong to the same household ONLY when they share the exact same householdCode
-    // OR (when neither is linked via an invite code) share the exact same normalized household group name.
     function areProfilesInSameHousehold(profileA, profileB) {
       if (!profileA || !profileB) return false;
       if (profileA.id === profileB.id) return true;
@@ -3609,9 +3623,6 @@
       }
     }
 
-    // Dynamic Consolidated Household Watched View:
-    // Aggregates watched titles across household members, merges ratingsByProfile + individual watched entries,
-    // and shows every household member's live rating badge (or "Unrated") without polluting unrated profiles.
     function getConsolidatedHouseholdWatched() {
       const rawItems = getHouseholdWatched();
       const activeProfile = getActiveProfile();
@@ -3639,7 +3650,6 @@
           group.representative = item;
         }
 
-        // Pull embedded ratingsByProfile map if present on item
         if (item.ratingsByProfile && typeof item.ratingsByProfile === "object") {
           Object.entries(item.ratingsByProfile).forEach(([pidKey, rObj]) => {
             const pidNum = Number(pidKey) || pidKey;
@@ -3657,7 +3667,6 @@
           });
         }
 
-        // Also record the direct rating stored on this member's watched item
         const directRating = Number(item.rating) || 0;
         const ownerPidKey = String(item.watchedByProfileId);
         const existingDirect = group.ratingsByProfileId.get(ownerPidKey);
@@ -3673,7 +3682,6 @@
       });
 
       return Array.from(groupedMap.values()).map(group => {
-        // Build live member ratings list for every member in the household (or just active profile if private)
         const targetMembers = group.hasHouseholdScope
           ? householdMembers
           : (activeProfile ? [activeProfile] : []);
@@ -3787,9 +3795,12 @@
         }
 
         if (switcherArea) {
+          const modeLabel = (isCloudConnected && currentCloudUser)
+            ? `Cloud Account (${escapeHTML(currentCloudUser.email)})`
+            : "Local Storage Mode";
           switcherArea.innerHTML = `
             <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Welcome to Roll the Credits</h2>
-            <p class="randomizer-subtitle">Your one-stop shop when you don't know what to watch. Create a profile or join an invited household to begin!</p>
+            <p class="randomizer-subtitle">Currently in <strong>${modeLabel}</strong>. Create a profile or join an invited household to begin!</p>
             
             <div style="margin: 40px 0;">
               <div class="profile-avatar-large" style="background-color: var(--border-color); color: var(--text-muted); font-size: 40px; cursor: pointer; border-style: dashed; border-width: 2px;" onclick="openCreateProfileForm()">
@@ -3802,6 +3813,9 @@
               </button>
               <button class="btn btn-secondary" onclick="switchView('settings')">
                 <i class="fa-solid fa-right-to-bracket"></i> Join or Invite Household
+              </button>
+              <button class="btn btn-secondary" onclick="openSupabaseAuthOverlay()">
+                <i class="fa-solid fa-cloud"></i> ${isCloudConnected ? "Account & Storage Mode" : "Sign In for Cloud Sync"}
               </button>
             </div>
           `;
@@ -4125,7 +4139,6 @@
           }
         }
       } else {
-        // Keep new profile's watched array clean (no fake rating:0 placeholders; getConsolidatedHouseholdWatched dynamically lists all members)
         const newProfile = {
           id: Date.now(),
           name: nameVal,
@@ -4150,7 +4163,6 @@
         appState.activeProfileId = newProfile.id;
       }
 
-      // Clear cached suggestions so updated profile favourites immediately influence recommendations
       appState.suggestedCurated = [];
       appState.suggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
@@ -4627,8 +4639,6 @@
       container.appendChild(fragment);
     }
 
-    // Update/record the active profile's watched entry and ratingsByProfile map cleanly
-    // without polluting unrated household profiles' watched arrays with fake rating:0 entries.
     function syncWatchedTitleAcrossHousehold(activeProfile, baseWatchedObj, ratingForActive, chosenScope) {
       if (!activeProfile || !baseWatchedObj) return;
       const normTitle = (baseWatchedObj.title || "").trim().toLowerCase();
@@ -4636,12 +4646,10 @@
       const nowIso = new Date().toISOString();
       const numericRating = Number(ratingForActive) || 0;
 
-      // Build consolidated ratingsByProfile map across all existing household entries for this title
       const combinedRatingsMap = {};
       appState.profiles.forEach(prof => {
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
 
-        // Remove matching queued item from Library if shared across the household (or on the active profile if private)
         if (chosenScope === "household" || prof.id === activeProfile.id) {
           prof.library = (prof.library || []).filter(
             i => !((i.title || "").trim().toLowerCase() === normTitle && (i.type || "").trim().toLowerCase() === normType)
@@ -4668,7 +4676,6 @@
         }
       });
 
-      // Set/update active profile's rating in combinedRatingsMap
       combinedRatingsMap[String(activeProfile.id)] = {
         rating: numericRating,
         profileName: activeProfile.name,
@@ -4676,7 +4683,6 @@
         updatedAt: nowIso
       };
 
-      // Update or create the active profile's own watched record
       if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
       const activeExisting = activeProfile.watched.find(
         w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
@@ -4702,7 +4708,6 @@
         });
       }
 
-      // Propagate the updated ratingsByProfile map onto any other household member who has also logged/rated this title
       if (chosenScope === "household") {
         appState.profiles.forEach(prof => {
           if (prof.id === activeProfile.id) return;
@@ -4728,7 +4733,6 @@
       const normTitle = (refItem.title || "").trim().toLowerCase();
       const normType = (refItem.type || "").trim().toLowerCase();
 
-      // Determine whether this watched title is shared in the household
       let isHouseholdShared = (refItem.scope || "household") === "household";
       appState.profiles.forEach(p => {
         if (!areProfilesInSameHousehold(activeProfile, p)) return;
@@ -6343,7 +6347,6 @@
         const normTitle = (item.title || "").trim().toLowerCase();
         const normType = (item.type || "").trim().toLowerCase();
 
-        // Consolidate ratings across ratingsByProfile and watched entries for every household member
         const memberRatingMap = new Map();
         appState.profiles.forEach(prof => {
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
@@ -6560,7 +6563,6 @@
 
       const rawWatchedList = scope === 'me' ? (activeProfile.watched || []) : getConsolidatedHouseholdWatched();
 
-      // Build rating records cleanly using _memberRatings if consolidated, or activeProfile's rating if 'me'
       let totalWatched = rawWatchedList.length;
       let totalRating = 0;
       let ratedCount = 0;
@@ -7521,7 +7523,7 @@
       const cloudItem = document.getElementById("dropdownCloudAuthItem");
       if (cloudItem) {
         if (isCloudConnected && currentCloudUser) {
-          cloudItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Cloud Sign Out`;
+          cloudItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Account &amp; Storage Mode`;
         } else {
           cloudItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
         }
@@ -7615,7 +7617,7 @@
       renderWatched();
       renderUpcoming();
       updateGlobalStats();
-      showToast("Current account's local database reset.", "info");
+      showToast(isCloudConnected ? "Cloud account database reset." : "Local storage database reset.", "info");
     }
 
     // --- PROFILE FAVORITES SEARCH & DISPLAY ---
@@ -8016,7 +8018,6 @@
             ratingsByProfile: item.ratingsByProfile ? { ...item.ratingsByProfile } : undefined
           });
         } else {
-          // Merge ratingsByProfile timestamps so newer per-member ratings always win
           const mergedRatingsMap = { ...(existing.ratingsByProfile || {}) };
           if (item.ratingsByProfile && typeof item.ratingsByProfile === "object") {
             Object.entries(item.ratingsByProfile).forEach(([pidKey, rObj]) => {
@@ -8196,35 +8197,7 @@
           if (event === "SIGNED_IN" && session && session.user) {
             onCloudAuthenticated(session.user);
           } else if (event === "SIGNED_OUT") {
-            const previousUserId = currentCloudUser ? currentCloudUser.id : null;
-            isCloudConnected = false;
-            currentCloudUser = null;
-            lastCloudSyncTimestamp = null;
-            clearTimeout(cloudSyncDebounceTimer);
-            hasPendingCloudSync = false;
-
-            if (cloudRealtimeChannel && supabaseClient) {
-              supabaseClient.removeChannel(cloudRealtimeChannel);
-              cloudRealtimeChannel = null;
-            }
-            if (householdRealtimeChannel && supabaseClient) {
-              supabaseClient.removeChannel(householdRealtimeChannel);
-              householdRealtimeChannel = null;
-            }
-
-            // Reset in-memory state cleanly to Guest storage so Account A never bleeds into Account B
-            if (previousUserId) {
-              appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-            }
-
-            updateDbStatusBadge();
-            updateHouseholdSyncBanner();
-            updateProfileUI(true);
-            populateGenreDropdowns();
-            renderLibrary();
-            renderWatched();
-            renderUpcoming();
-            updateGlobalStats();
+            resetToLocalStorageMode();
           }
         });
       } catch (e) {
@@ -8317,15 +8290,47 @@
         title.textContent = "Cloud Sync Connected";
         subtitle.textContent = `Signed in as ${currentCloudUser.email}`;
         formArea.innerHTML = `
-          <div style="background: rgba(35, 226, 116, 0.1); border: 1px solid rgba(35, 226, 116, 0.3); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px; font-size: 13px; color: #23e274;">
-            <i class="fa-solid fa-cloud-check"></i> Real-time cloud sync is active for your household.
+          <div style="background: rgba(35, 226, 116, 0.1); border: 1px solid rgba(35, 226, 116, 0.3); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px; font-size: 13px; color: #23e274; line-height: 1.45;">
+            <i class="fa-solid fa-cloud-check"></i> Your watchlist &amp; profiles are tied to <strong>${escapeHTML(currentCloudUser.email)}</strong> and accessible on any device.
           </div>
           <div style="display: flex; flex-direction: column; gap: 10px;">
             <button type="button" class="btn btn-primary" onclick="closeSupabaseAuthOverlay()" style="width: 100%;">
               <i class="fa-solid fa-arrow-left"></i> Back to App
             </button>
+            <button type="button" class="btn btn-secondary" onclick="switchToLocalStorageModeFromCloud()" style="width: 100%; font-size: 13px;">
+              <i class="fa-solid fa-hard-drive"></i> Switch to Local Storage Mode (Offline)
+            </button>
             <button type="button" class="btn btn-secondary" onclick="handleCloudSignOut()" style="width: 100%; color: #ff6b6b;">
               <i class="fa-solid fa-right-from-bracket"></i> Sign Out of Cloud Sync
+            </button>
+          </div>
+        `;
+      } else {
+        authMode = "signin";
+        title.textContent = "Sign In";
+        subtitle.textContent = "Access your watchlist from any device";
+        formArea.innerHTML = `
+          <div class="auth-tabs">
+            <button id="tabSignIn" class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
+            <button id="tabSignUp" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+          </div>
+          <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="form-field" style="text-align: left;">
+              <label for="authEmail">Email Address</label>
+              <input type="email" id="authEmail" class="form-input" placeholder="you@example.com" required style="width: 100%;">
+            </div>
+            <div class="form-field" style="text-align: left;">
+              <label for="authPassword">Password</label>
+              <input type="password" id="authPassword" class="form-input" placeholder="••••••••" required style="width: 100%;">
+            </div>
+            <button type="submit" class="btn btn-primary" id="btnAuthSubmit" style="width: 100%; padding: 12px; font-size: 15px; margin-top: 8px;">
+              <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </button>
+          </form>
+          <div id="authFeedbackMsg" class="auth-feedback-msg"></div>
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+            <button type="button" class="btn btn-secondary" onclick="continueInLocalMode()" style="width: 100%; font-size: 13px;">
+              <i class="fa-solid fa-hard-drive"></i> Continue in Local Storage Mode
             </button>
           </div>
         `;
@@ -8338,52 +8343,17 @@
       if (overlay) overlay.classList.remove("open");
     }
 
-    function continueInLocalMode() {
-      closeSupabaseAuthOverlay();
-      if (!isCloudConnected) {
-        appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-      }
-      updateDbStatusBadge();
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      } else {
-        updateProfileUI();
-      }
-    }
-
-    async function handleCloudSignOut() {
-      if (supabaseClient) {
-        await supabaseClient.auth.signOut();
-      }
+    // Cleanly reset runtime state to Local Storage Mode without touching any Cloud account's storage bucket
+    function resetToLocalStorageMode() {
+      clearTimeout(cloudSyncDebounceTimer);
+      hasPendingCloudSync = false;
+      inFlightAuthUserId = null;
+      inFlightAuthPromise = null;
+      isCloudHydrated = false;
       isCloudConnected = false;
       currentCloudUser = null;
       lastCloudSyncTimestamp = null;
-      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-      updateDbStatusBadge();
-      updateProfileUI(true);
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      renderUpcoming();
-      updateGlobalStats();
-      closeSupabaseAuthOverlay();
-    }
 
-    async function onCloudAuthenticated(user) {
-      if (!user || !user.id) return;
-
-      const isSwitchingUser = currentCloudUser && currentCloudUser.id !== user.id;
-
-      // Tear down previous realtime channels & pending debounced writes before switching accounts
-      clearTimeout(cloudSyncDebounceTimer);
-      hasPendingCloudSync = false;
       if (cloudRealtimeChannel && supabaseClient) {
         supabaseClient.removeChannel(cloudRealtimeChannel);
         cloudRealtimeChannel = null;
@@ -8393,34 +8363,11 @@
         householdRealtimeChannel = null;
       }
 
-      // Immediately isolate in-memory state to THIS specific user's storage bucket (never bleed from previous user/guest)
-      currentCloudUser = user;
-      isCloudConnected = true;
-
-      const userStorageKey = getStorageKeyForUserId(user.id);
-      const cachedUserState = loadStateFromStorageKey(userStorageKey);
-      appState = cachedUserState ? cachedUserState : createFreshAppState();
-
-      closeSupabaseAuthOverlay();
-      updateDbStatusBadge();
-
-      await refreshFromSupabase();
-
-      if (pendingUrlInviteCode) {
-        const inviteToJoin = pendingUrlInviteCode;
-        pendingUrlInviteCode = null;
-        const joinRes = await importHouseholdFromCode(inviteToJoin);
-        if (joinRes && joinRes.status === "joined") {
-          showToast(`Joined shared household "${joinRes.householdName}" (${joinRes.code})!`, "success");
-        }
-      } else if (appState.sharedHouseholdCode) {
-        await pushToSharedHousehold(appState.sharedHouseholdCode);
-        subscribeToSharedHousehold(appState.sharedHouseholdCode);
-      }
-
-      updateHouseholdSyncBanner();
-      subscribeToSupabaseRealtime();
+      // Load strictly from the isolated Guest / Local Storage bucket
+      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
       loadSystemSettings();
+      updateDbStatusBadge();
+      updateHouseholdSyncBanner();
 
       const activeProfile = getActiveProfile();
       if (activeProfile) {
@@ -8431,11 +8378,145 @@
         renderWatched();
         renderUpcoming();
         updateGlobalStats();
-        if (isSwitchingUser) {
-          switchView("randomizer");
-        }
       } else {
         updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      }
+    }
+
+    async function switchToLocalStorageModeFromCloud() {
+      if (hasPendingCloudSync && supabaseClient && isCloudConnected && currentCloudUser && isCloudHydrated) {
+        clearTimeout(cloudSyncDebounceTimer);
+        hasPendingCloudSync = false;
+        await syncToSupabase();
+      }
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      resetToLocalStorageMode();
+      closeSupabaseAuthOverlay();
+      showToast("Switched to isolated Local Storage Mode.", "info");
+    }
+
+    async function continueInLocalMode() {
+      if (isCloudConnected && supabaseClient) {
+        if (hasPendingCloudSync && currentCloudUser && isCloudHydrated) {
+          clearTimeout(cloudSyncDebounceTimer);
+          hasPendingCloudSync = false;
+          await syncToSupabase();
+        }
+        await supabaseClient.auth.signOut();
+      }
+      resetToLocalStorageMode();
+      closeSupabaseAuthOverlay();
+    }
+
+    async function handleCloudSignOut() {
+      if (hasPendingCloudSync && supabaseClient && isCloudConnected && currentCloudUser && isCloudHydrated) {
+        clearTimeout(cloudSyncDebounceTimer);
+        hasPendingCloudSync = false;
+        await syncToSupabase();
+      }
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      resetToLocalStorageMode();
+      openSupabaseAuthOverlay();
+      showToast("Signed out of Cloud Sync.", "info");
+    }
+
+    async function onCloudAuthenticated(user) {
+      if (!user || !user.id) return;
+
+      // Single-flight deduplication: if getSession() and onAuthStateChange() fire simultaneously for the same user, reuse the running promise
+      if (inFlightAuthUserId === user.id && inFlightAuthPromise) {
+        return inFlightAuthPromise;
+      }
+
+      const authTask = (async () => {
+        const isSwitchingUser = !currentCloudUser || currentCloudUser.id !== user.id;
+
+        // Tear down any previous realtime channels & pending debounced writes before switching accounts
+        clearTimeout(cloudSyncDebounceTimer);
+        hasPendingCloudSync = false;
+        isCloudHydrated = false;
+
+        if (cloudRealtimeChannel && supabaseClient) {
+          supabaseClient.removeChannel(cloudRealtimeChannel);
+          cloudRealtimeChannel = null;
+        }
+        if (householdRealtimeChannel && supabaseClient) {
+          supabaseClient.removeChannel(householdRealtimeChannel);
+          householdRealtimeChannel = null;
+        }
+
+        // Immediately isolate in-memory state to THIS specific email's storage bucket (never bleed from Guest or another email)
+        currentCloudUser = user;
+        isCloudConnected = true;
+
+        const userStorageKey = getStorageKeyForUserId(user.id);
+        const cachedUserState = loadStateFromStorageKey(userStorageKey);
+        appState = cachedUserState ? cachedUserState : createFreshAppState();
+
+        closeSupabaseAuthOverlay();
+        updateDbStatusBadge();
+
+        // Hydrate authoritative cloud state for this user_id BEFORE enabling cloud writes
+        await refreshFromSupabase();
+        isCloudHydrated = true;
+
+        if (pendingUrlInviteCode) {
+          const inviteToJoin = pendingUrlInviteCode;
+          pendingUrlInviteCode = null;
+          const joinRes = await importHouseholdFromCode(inviteToJoin);
+          if (joinRes && joinRes.status === "joined") {
+            showToast(`Joined shared household "${joinRes.householdName}" (${joinRes.code})!`, "success");
+          }
+        } else if (appState.sharedHouseholdCode) {
+          await pushToSharedHousehold(appState.sharedHouseholdCode);
+          subscribeToSharedHousehold(appState.sharedHouseholdCode);
+        }
+
+        updateHouseholdSyncBanner();
+        subscribeToSupabaseRealtime();
+        loadSystemSettings();
+
+        const activeProfile = getActiveProfile();
+        if (activeProfile) {
+          applyThemeColor(activeProfile.color);
+          updateProfileUI();
+          populateGenreDropdowns();
+          renderLibrary();
+          renderWatched();
+          renderUpcoming();
+          updateGlobalStats();
+          if (isSwitchingUser) {
+            switchView("randomizer");
+          }
+        } else {
+          updateProfileUI();
+          populateGenreDropdowns();
+          renderLibrary();
+          renderWatched();
+          renderUpcoming();
+          updateGlobalStats();
+        }
+      })();
+
+      inFlightAuthUserId = user.id;
+      inFlightAuthPromise = authTask;
+
+      try {
+        await authTask;
+      } finally {
+        if (inFlightAuthUserId === user.id) {
+          inFlightAuthUserId = null;
+          inFlightAuthPromise = null;
+        }
       }
     }
 
@@ -8455,7 +8536,7 @@
     }
 
     async function syncToSupabase() {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
       const syncUserId = currentCloudUser.id;
       try {
         const payload = {
@@ -8505,7 +8586,7 @@
 
         if (data && data.state_data) {
           const remote = sanitizeLoadedState(data.state_data);
-          // Merge ONLY with this exact user's cached local state (never another account's state)
+          // Merge ONLY with this exact user's cached local state (never Guest or another email's state)
           const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || []);
           const resolvedApiKey = (remote.omdbApiKey && remote.omdbApiKey.trim())
             ? remote.omdbApiKey.trim()
@@ -8530,13 +8611,16 @@
           saveStateToLocalStorage(true);
 
           if ((remote.profiles || []).length < mergedProfiles.length) {
+            isCloudHydrated = true;
             await syncToSupabase();
           }
         } else if (appState.profiles && appState.profiles.length > 0) {
+          isCloudHydrated = true;
           await syncToSupabase();
         } else {
           lastCloudSyncTimestamp = new Date().toISOString();
           updateDbStatusBadge();
+          saveStateToLocalStorage(true);
         }
       } catch (err) {
         console.warn("Failed to load state from Supabase:", err);
