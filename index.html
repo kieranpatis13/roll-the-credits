@@ -1636,6 +1636,46 @@
       .form-grid-full {
         grid-column: span 1;
       }
+      #view-upcoming .section-title-bar {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #view-upcoming .section-title-bar .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      #view-upcoming .filters-bar-main {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      #view-upcoming .filters-bar-main .search-input-wrapper {
+        min-width: 100%;
+      }
+      #view-upcoming .filters-bar-main .filter-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      #view-upcoming .filters-bar-main .filter-group .form-select {
+        flex: 1;
+        max-width: 65%;
+      }
+      #upcomingContainer.cards-grid.size-compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-card {
+        min-height: 315px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-poster-wrapper {
+        height: 170px;
+        flex: 0 0 170px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-rating-overlay {
+        font-size: 10px;
+        padding: 3px 6px;
+        bottom: 6px;
+        right: 6px;
+      }
     }
   </style>
   <style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style>
@@ -2031,7 +2071,7 @@
         </div>
 
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 1; min-width: 240px; position: relative;">
+          <div class="search-input-wrapper" style="flex: 1; min-width: 220px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
             <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films &amp; TV shows..." oninput="renderUpcoming()" style="width: 100%; padding-left: 36px;">
           </div>
@@ -2055,7 +2095,7 @@
           </div>
         </div>
 
-        <div id="upcomingContainer" class="cards-grid"></div>
+        <div id="upcomingContainer" class="cards-grid size-compact"></div>
       </section>
 
       <!-- 3.5 INSIGHTS VIEW -->
@@ -6238,6 +6278,7 @@
         countBadge.innerText = `${filtered.length} Title${filtered.length === 1 ? "" : "s"}`;
       }
 
+      container.className = "cards-grid size-compact";
       container.innerHTML = "";
 
       if (filtered.length === 0) {
