@@ -1639,42 +1639,117 @@
       #view-upcoming .section-title-bar {
         flex-wrap: wrap;
         gap: 10px;
+        margin-bottom: 12px;
+      }
+      #view-upcoming .section-headline {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 17px;
       }
       #view-upcoming .section-title-bar .btn {
         width: 100%;
         justify-content: center;
+        padding: 10px 14px;
       }
       #view-upcoming .filters-bar-main {
-        flex-direction: column;
-        align-items: stretch;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 12px;
       }
       #view-upcoming .filters-bar-main .search-input-wrapper {
-        min-width: 100%;
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
       }
       #view-upcoming .filters-bar-main .filter-group {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
         width: 100%;
-        justify-content: space-between;
+        min-width: 0;
+      }
+      #view-upcoming .filters-bar-main .filter-group .filter-label {
+        font-size: 10px;
       }
       #view-upcoming .filters-bar-main .filter-group .form-select {
-        flex: 1;
-        max-width: 65%;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        font-size: 14px;
+        padding: 8px 10px;
       }
       #upcomingContainer.cards-grid.size-compact {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        gap: 8px;
+        margin-top: 8px;
       }
       #upcomingContainer.cards-grid.size-compact .media-card {
-        min-height: 315px;
+        min-height: 0;
+        height: 100%;
       }
       #upcomingContainer.cards-grid.size-compact .media-poster-wrapper {
-        height: 170px;
-        flex: 0 0 170px;
+        height: 155px;
+        flex: 0 0 155px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-badge-type {
+        max-width: calc(100% - 46px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 9px;
+        padding: 3px 6px;
+        top: 6px;
+        left: 6px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-badge-age {
+        font-size: 9px;
+        padding: 3px 5px;
+        top: 6px;
+        right: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-rating-overlay {
-        font-size: 10px;
+        font-size: 9px;
         padding: 3px 6px;
         bottom: 6px;
         right: 6px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-card-info {
+        padding: 8px;
+        gap: 6px;
+      }
+      #upcomingContainer.cards-grid.size-compact .upcoming-release-date-row {
+        font-size: 10px !important;
+        margin-bottom: 3px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-title {
+        font-size: 12px;
+        line-height: 1.25;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-meta-row {
+        font-size: 10px;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      #upcomingContainer.cards-grid.size-compact .media-genres {
+        font-size: 9px;
+      }
+      #upcomingContainer.cards-grid.size-compact .platforms-container {
+        margin-top: 5px;
+        gap: 4px;
+      }
+      #upcomingContainer.cards-grid.size-compact .card-actions-overlay {
+        margin-top: 6px;
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      #upcomingContainer.cards-grid.size-compact .btn-card-action {
+        padding: 6px 6px;
+        font-size: 10px;
+        min-height: 30px;
       }
     }
   </style>
@@ -2062,7 +2137,9 @@
       <section id="view-upcoming" class="app-view">
         <div class="section-title-bar">
           <h2 class="section-headline">
-            <i class="fa-solid fa-calendar-plus"></i> Upcoming Releases
+            <span style="display: inline-flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-calendar-plus"></i> Upcoming Releases
+            </span>
             <span id="upcomingCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
           </h2>
           <button class="btn btn-primary" onclick="openAddMediaModal('upcoming')">
@@ -2071,7 +2148,7 @@
         </div>
 
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 1; min-width: 220px; position: relative;">
+          <div class="search-input-wrapper" style="flex: 2 1 360px; min-width: 240px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
             <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films &amp; TV shows..." oninput="renderUpcoming()" style="width: 100%; padding-left: 36px;">
           </div>
@@ -2088,8 +2165,8 @@
           <div class="filter-group">
             <span class="filter-label">Sort By</span>
             <select id="upcomingSortBy" class="form-select" onchange="renderUpcoming()">
-              <option value="release-asc">UK Release Date (Soonest)</option>
-              <option value="release-desc">UK Release Date (Furthest)</option>
+              <option value="release-asc">UK Release (Soonest)</option>
+              <option value="release-desc">UK Release (Furthest)</option>
               <option value="title-asc">Title (A-Z)</option>
             </select>
           </div>
@@ -2579,6 +2656,11 @@
           <div class="form-field" id="mediaUkReleaseField" style="display: none;">
             <label for="mediaInputUkRelease">UK Release Date</label>
             <input type="date" id="mediaInputUkRelease" class="form-input">
+          </div>
+
+          <div class="form-field" id="mediaUpcomingSeasonField" style="display: none;">
+            <label for="mediaInputUpcomingSeason">Upcoming Season (Optional)</label>
+            <input type="text" id="mediaInputUpcomingSeason" class="form-input" placeholder="e.g. Season 5">
           </div>
 
           <div class="form-field form-grid-full">
@@ -5474,6 +5556,11 @@
         ukReleaseField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
       }
 
+      const upcomingSeasonInput = document.getElementById("mediaInputUpcomingSeason");
+      if (upcomingSeasonInput) {
+        upcomingSeasonInput.value = "";
+      }
+
       const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
       if (cinemaOptionLabel) {
         cinemaOptionLabel.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
@@ -5534,6 +5621,11 @@
       document.getElementById("mediaInputType").value = item.type || "Movie";
       toggleTypeFormLabels();
 
+      const upcomingSeasonInput = document.getElementById("mediaInputUpcomingSeason");
+      if (upcomingSeasonInput) {
+        upcomingSeasonInput.value = item.upcomingSeason || "";
+      }
+
       document.getElementById("mediaInputYear").value = item.year || "";
       document.getElementById("mediaInputLength").value = item.length || "";
       updateAgeRatingOptions();
@@ -5570,286 +5662,20 @@
       const typeSelect = document.getElementById("mediaInputType");
       const lengthLabel = document.getElementById("mediaLengthLabel");
       const lengthInput = document.getElementById("mediaInputLength");
+      const upcomingSeasonField = document.getElementById("mediaUpcomingSeasonField");
       if (!typeSelect || !lengthLabel || !lengthInput) return;
 
       if (typeSelect.value === "TV Show") {
         lengthLabel.innerText = "Seasons";
         lengthInput.placeholder = "e.g. 3 Seasons";
+        if (upcomingSeasonField) {
+          upcomingSeasonField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
+        }
       } else {
         lengthLabel.innerText = "Length (mins)";
         lengthInput.placeholder = "e.g. 148 mins";
-      }
-    }
-
-    // Rating & Moving to Watched (10-Star Scale with 0.5 Half-Star Support)
-    function formatStarRatingValue(val) {
-      const num = Number(val) || 0;
-      return Number.isInteger(num) ? String(num) : num.toFixed(1);
-    }
-
-    function getStarIconClass(rating, starIndex) {
-      if (rating >= starIndex) return "fa-solid fa-star";
-      if (rating >= starIndex - 0.5) return "fa-solid fa-star-half-stroke";
-      return "fa-regular fa-star";
-    }
-
-    function buildInteractiveStarBarHTML(currentRating, onClickTemplateFn, fontSize = "24px") {
-      let html = "";
-      for (let s = 1; s <= 10; s++) {
-        const halfVal = s - 0.5;
-        const fullVal = s;
-        const iconClass = getStarIconClass(currentRating, s);
-        const isLit = currentRating >= halfVal;
-        html += `
-          <span class="half-star-wrapper" style="font-size: ${fontSize}; color: ${isLit ? "#ffd700" : "var(--text-muted)"};" title="Rate ${formatStarRatingValue(halfVal)} or ${fullVal} / 10">
-            <span class="half-star-zone left" onclick="${onClickTemplateFn(halfVal)}" title="Rate ${formatStarRatingValue(halfVal)} / 10"></span>
-            <span class="half-star-zone right" onclick="${onClickTemplateFn(fullVal)}" title="Rate ${fullVal} / 10"></span>
-            <i class="${iconClass}"></i>
-          </span>
-        `;
-      }
-      return html;
-    }
-
-    function renderStaticStarIconsHTML(rating, fontSize = "14px") {
-      let html = "";
-      const num = Number(rating) || 0;
-      for (let s = 1; s <= 10; s++) {
-        const iconClass = getStarIconClass(num, s);
-        const isLit = num >= s - 0.5;
-        html += `<i class="${iconClass}" style="font-size: ${fontSize}; color: ${isLit ? "#ffd700" : "var(--text-muted)"}; margin-right: 2px;"></i>`;
-      }
-      return html;
-    }
-
-    function openRateModal(id) {
-      let item = null;
-      for (const prof of appState.profiles) {
-        const found = (prof.library || []).find(i => i.id === id);
-        if (found) {
-          item = found;
-          break;
-        }
-      }
-      if (!item) return;
-
-      appState.pendingWatchedId = id;
-      appState.pendingWatchedFromSuggestedTitle = null;
-      appState.selectedRating = 10;
-      document.getElementById("rateTitleHeadline").innerText = item.title;
-      document.getElementById("rateInputScope").value = item.scope || "household";
-      updateStarVisuals(10);
-      document.getElementById("rateMediaModal").classList.add("open");
-    }
-
-    function openRateModalFromSuggested(title) {
-      const allSugs = [
-        ...(appState.suggestedCurated || []),
-        ...(appState.suggestedCuratedPool || []),
-        ...(appState.suggestedNewReleases || []),
-        ...(appState.suggestedNewReleasesPool || [])
-      ];
-      const item = allSugs.find(i => i.title === title);
-      if (!item) return;
-
-      appState.pendingWatchedId = null;
-      appState.pendingWatchedFromSuggestedTitle = title;
-      appState.selectedRating = 10;
-      document.getElementById("rateTitleHeadline").innerText = item.title;
-      document.getElementById("rateInputScope").value = "household";
-      updateStarVisuals(10);
-      document.getElementById("rateMediaModal").classList.add("open");
-    }
-
-    function closeRateModal() {
-      if (appState.pendingWatchedId) {
-        completeMoveToWatched(appState.pendingWatchedId, 0);
-      } else if (appState.pendingWatchedFromSuggestedTitle) {
-        completeSuggestedToWatched(appState.pendingWatchedFromSuggestedTitle, 0);
-      }
-      document.getElementById("rateMediaModal").classList.remove("open");
-      appState.pendingWatchedId = null;
-      appState.pendingWatchedFromSuggestedTitle = null;
-    }
-
-    function setStarRating(rating) {
-      appState.selectedRating = Number(rating);
-      updateStarVisuals(appState.selectedRating);
-    }
-
-    function updateStarVisuals(rating) {
-      const container = document.getElementById("starContainer");
-      const preview = document.getElementById("rateNumericPreview");
-      const num = Number(rating) || 0;
-      if (preview) {
-        preview.innerText = num > 0 ? `${formatStarRatingValue(num)} / 10 ★` : "Unrated (0 / 10)";
-      }
-      if (container) {
-        container.innerHTML = buildInteractiveStarBarHTML(num, (val) => `setStarRating(${val})`, "24px");
-      }
-    }
-
-    function updatePrefillInstructions() {
-      const instructions = document.getElementById("prefillInstructions");
-      if (instructions) {
-        instructions.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Search by title, filter by type/year, or paste an IMDb ID/URL (e.g. <code>tt1375666</code>):`;
-      }
-    }
-
-    let imdbSearchState = {
-      query: "",
-      type: "",
-      year: "",
-      page: 1,
-      totalResults: 0,
-      items: [],
-      highlightedIndex: -1
-    };
-
-    function extractImdbIdFromInput(raw) {
-      const match = String(raw || "").trim().match(/\b(tt\d{6,10})\b/i);
-      return match ? match[1].toLowerCase() : null;
-    }
-
-    function parseTitleAndYearHint(raw) {
-      const cleaned = String(raw || "").trim();
-      const match = cleaned.match(/^(.*?)\s*\(?((?:19|20)\d{2})\)?$/);
-      if (match && match[1].trim().length > 0) {
-        return { title: match[1].trim(), year: match[2] };
-      }
-      return { title: cleaned, year: "" };
-    }
-
-    function setImdbDropdownExpanded(isExpanded) {
-      const input = document.getElementById("imdbSearchInput");
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      if (input) input.setAttribute("aria-expanded", isExpanded ? "true" : "false");
-      if (dropdown) dropdown.style.display = isExpanded ? "block" : "none";
-      if (!isExpanded && input) {
-        input.removeAttribute("aria-activedescendant");
-        imdbSearchState.highlightedIndex = -1;
-      }
-    }
-
-    function renderImdbSearchResultsDropdown() {
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      const statusEl = document.getElementById("imdbSearchLiveStatus");
-      if (!dropdown) return;
-
-      const { items, totalResults, page } = imdbSearchState;
-      const totalPages = Math.ceil(totalResults / 10);
-
-      if (statusEl) {
-        statusEl.textContent = totalResults > 0
-          ? `Showing ${items.length} of ${totalResults} matches`
-          : "";
-      }
-
-      const itemsHTML = items.map((item, idx) => {
-        const typeLabel = item.Type
-          ? item.Type.charAt(0).toUpperCase() + item.Type.slice(1)
-          : "Title";
-        const isHighlighted = idx === imdbSearchState.highlightedIndex;
-        const posterThumb = (item.Poster && item.Poster !== "N/A")
-          ? `<img src="${escapeHTML(item.Poster)}" alt="" aria-hidden="true" style="width: 30px; height: 44px; object-fit: cover; border-radius: 3px; flex-shrink: 0; border: 1px solid var(--border-color);" onerror="this.style.display='none'">`
-          : `<div aria-hidden="true" style="width: 30px; height: 44px; border-radius: 3px; background: var(--bg-base); display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0;"><i class="fa-solid fa-film"></i></div>`;
-
-        return `
-          <div
-            id="imdb-option-${idx}"
-            role="option"
-            aria-selected="${isHighlighted ? "true" : "false"}"
-            class="imdb-search-item"
-            style="${isHighlighted ? "background-color: rgba(255, 255, 255, 0.12); outline: 1px solid var(--accent);" : ""}"
-            onmouseenter="highlightImdbOption(${idx}, false)"
-            onmousedown="event.preventDefault(); selectLiveOmdbPrefill('${escapeHTML(item.imdbID)}')"
-          >
-            ${posterThumb}
-            <div style="min-width: 0; flex: 1;">
-              <div class="imdb-search-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(item.Title)}</div>
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${escapeHTML(typeLabel)} &bull; ${escapeHTML(item.imdbID)}</div>
-            </div>
-            <span class="imdb-search-meta">${escapeHTML(item.Year)}</span>
-          </div>
-        `;
-      }).join("");
-
-      const loadMoreHTML = items.length < totalResults
-        ? `
-          <div style="padding: 8px 12px; background-color: var(--bg-surface); border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <span style="font-size: 11px; color: var(--text-muted);">Page ${page} of ${totalPages} (${totalResults} total)</span>
-            <button
-              type="button"
-              class="btn btn-secondary"
-              style="padding: 5px 10px; font-size: 11px;"
-              onmousedown="event.preventDefault(); event.stopPropagation(); searchImdbDatabase(imdbSearchState.query, ${page + 1})"
-            >
-              <i class="fa-solid fa-angles-down"></i> Load More Results
-            </button>
-          </div>
-        `
-        : "";
-
-      dropdown.innerHTML = itemsHTML + loadMoreHTML;
-      setImdbDropdownExpanded(true);
-    }
-
-    function highlightImdbOption(index, scrollIntoView = true) {
-      const count = imdbSearchState.items.length;
-      if (count === 0) return;
-      imdbSearchState.highlightedIndex = ((index % count) + count) % count;
-
-      const input = document.getElementById("imdbSearchInput");
-      if (input) {
-        input.setAttribute("aria-activedescendant", `imdb-option-${imdbSearchState.highlightedIndex}`);
-      }
-
-      // Update highlight styles in-place so we don't destroy the clicked DOM node between mousedown and mouseup
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      if (dropdown) {
-        const options = dropdown.querySelectorAll('[role="option"]');
-        options.forEach((opt, idx) => {
-          const isSelected = idx === imdbSearchState.highlightedIndex;
-          opt.setAttribute("aria-selected", isSelected ? "true" : "false");
-          opt.style.backgroundColor = isSelected ? "rgba(255, 255, 255, 0.12)" : "";
-          opt.style.outline = isSelected ? "1px solid var(--accent)" : "";
-        });
-      }
-
-      if (scrollIntoView) {
-        const activeEl = document.getElementById(`imdb-option-${imdbSearchState.highlightedIndex}`);
-        if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
-      }
-    }
-
-    function handleImdbSearchKeydown(event) {
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      const isOpen = dropdown && dropdown.style.display === "block";
-
-      if (event.key === "ArrowDown") {
-        if (isOpen && imdbSearchState.items.length > 0) {
-          event.preventDefault();
-          highlightImdbOption(imdbSearchState.highlightedIndex + 1, true);
-        }
-      } else if (event.key === "ArrowUp") {
-        if (isOpen && imdbSearchState.items.length > 0) {
-          event.preventDefault();
-          highlightImdbOption(imdbSearchState.highlightedIndex - 1, true);
-        }
-      } else if (event.key === "Enter") {
-        if (isOpen && imdbSearchState.highlightedIndex >= 0 && imdbSearchState.items[imdbSearchState.highlightedIndex]) {
-          event.preventDefault();
-          selectLiveOmdbPrefill(imdbSearchState.items[imdbSearchState.highlightedIndex].imdbID);
-        } else {
-          event.preventDefault();
-          const val = document.getElementById("imdbSearchInput").value;
-          searchImdbDatabase(val, 1);
-        }
-      } else if (event.key === "Escape") {
-        if (isOpen) {
-          event.preventDefault();
-          event.stopPropagation();
-          setImdbDropdownExpanded(false);
+        if (upcomingSeasonField) {
+          upcomingSeasonField.style.display = "none";
         }
       }
     }
@@ -6001,6 +5827,10 @@
             const totalS = parseInt(data.totalSeasons);
             if (!isNaN(totalS) && totalS > 0) {
               mappedLength = `${totalS} ${totalS === 1 ? 'Season' : 'Seasons'}`;
+              const upcomingSeasonInput = document.getElementById("mediaInputUpcomingSeason");
+              if (upcomingSeasonInput && addMediaTargetMode === "upcoming" && !upcomingSeasonInput.value) {
+                upcomingSeasonInput.value = `Season ${totalS + 1}`;
+              }
             } else {
               mappedLength = "1 Season";
             }
@@ -6090,6 +5920,10 @@
       const scope = document.getElementById("mediaInputScope").value;
       const collection = document.getElementById("mediaInputCollection").value.trim();
       const ukReleaseDate = document.getElementById("mediaInputUkRelease")?.value || "";
+      const rawUpcomingSeason = document.getElementById("mediaInputUpcomingSeason")?.value.trim() || "";
+      const upcomingSeason = (type === "TV Show" && rawUpcomingSeason)
+        ? (/^\d+$/.test(rawUpcomingSeason) ? `Season ${rawUpcomingSeason}` : rawUpcomingSeason)
+        : "";
 
       const selectedPlatforms = [];
       document.querySelectorAll('input[name="platformOption"]:checked').forEach(cb => {
@@ -6129,6 +5963,7 @@
           foundItem.platforms = selectedPlatforms;
           if (addMediaTargetMode === "upcoming" || foundItem.ukReleaseDate !== undefined) {
             foundItem.ukReleaseDate = ukReleaseDate;
+            foundItem.upcomingSeason = upcomingSeason;
           }
         }
         appState.editingMediaId = null;
@@ -6150,12 +5985,13 @@
           scope,
           collection,
           ukReleaseDate,
+          upcomingSeason,
           platforms: selectedPlatforms,
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
         activeProfile.upcoming.unshift(newUpcoming);
-        showToast(`Added "${title}" to Upcoming Releases!`, "success");
+        showToast(`Added "${upcomingSeason ? `${title} (${upcomingSeason})` : title}" to Upcoming Releases!`, "success");
       } else {
         const newMedia = {
           id: Date.now(),
@@ -6254,6 +6090,7 @@
       const filtered = allUpcoming.filter(item => {
         const genresStr = Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "");
         const matchesSearch = (item.title || "").toLowerCase().includes(searchQuery) ||
+                              (item.upcomingSeason || "").toLowerCase().includes(searchQuery) ||
                               (item.desc || "").toLowerCase().includes(searchQuery) ||
                               genresStr.toLowerCase().includes(searchQuery);
         const matchesType = (typeFilter === "all" || item.type === typeFilter);
@@ -6295,30 +6132,33 @@
       const fragment = document.createDocumentFragment();
       filtered.forEach(item => {
         const relInfo = formatUkReleaseDisplay(item.ukReleaseDate, item.year);
+        const displayTitle = (item.type === "TV Show" && item.upcomingSeason)
+          ? `${item.title} — ${item.upcomingSeason}`
+          : item.title;
         const card = document.createElement("div");
         card.className = "media-card";
         card.onclick = () => showInfoModal(item, false, false, true);
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
-            <span class="media-badge-type">${escapeHTML(item.type)}</span>
+            <span class="media-badge-type">${escapeHTML(item.type)}${item.type === "TV Show" && item.upcomingSeason ? ` &bull; ${escapeHTML(item.upcomingSeason)}` : ""}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
             <div class="media-rating-overlay" style="color: ${relInfo.isReleased ? "#23e274" : "var(--accent)"};">
               <i class="fa-solid fa-calendar-day"></i> ${escapeHTML(relInfo.countdownLabel)}
             </div>
-            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(displayTitle)}">
           </div>
           <div class="media-card-info">
             <div>
-              <div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px;">
-                <i class="fa-solid fa-flag"></i> UK Release: ${escapeHTML(relInfo.formattedDate)}
+              <div class="upcoming-release-date-row" style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px;">
+                <i class="fa-solid fa-flag"></i> UK: ${escapeHTML(relInfo.formattedDate)}
               </div>
               <div class="media-title-row">
-                <h4 class="media-title">${escapeHTML(item.title)}</h4>
+                <h4 class="media-title" title="${escapeHTML(displayTitle)}">${escapeHTML(displayTitle)}</h4>
               </div>
               <div class="media-meta-row">
                 <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
+                <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.upcomingSeason || item.length)}</span>
               </div>
               <div class="media-genres">
                 ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
@@ -6329,7 +6169,7 @@
               <button class="btn-card-action btn-mark-watched" onclick="moveUpcomingToLibrary(${item.id})" title="Move to Library watchlist">
                 <i class="fa-solid fa-list-check"></i> To Library
               </button>
-              <button class="btn-card-action" style="flex: 0 0 36px;" onclick="requestDeleteFromUpcoming(${item.id})" title="Delete">
+              <button class="btn-card-action" style="flex: 0 0 32px;" onclick="requestDeleteFromUpcoming(${item.id})" title="Delete">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
@@ -6338,6 +6178,42 @@
         fragment.appendChild(card);
       });
       container.appendChild(fragment);
+    }
+
+    function moveUpcomingToLibrary(id) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      let targetItem = null;
+      let ownerProfile = null;
+      for (const prof of appState.profiles) {
+        const found = (prof.upcoming || []).find(i => i.id === id);
+        if (found) {
+          targetItem = found;
+          ownerProfile = prof;
+          break;
+        }
+      }
+      if (!targetItem || !ownerProfile) return;
+
+      ownerProfile.upcoming = ownerProfile.upcoming.filter(i => i.id !== id);
+      const { ukReleaseDate, upcomingSeason, ...libraryRest } = targetItem;
+      const movedTitle = (targetItem.type === "TV Show" && upcomingSeason)
+        ? `${targetItem.title} (${upcomingSeason})`
+        : targetItem.title;
+      activeProfile.library.unshift({
+        ...libraryRest,
+        title: movedTitle,
+        addedByProfileId: libraryRest.addedByProfileId || activeProfile.id,
+        addedByProfileName: libraryRest.addedByProfileName || activeProfile.name
+      });
+
+      saveStateToLocalStorage();
+      populateGenreDropdowns();
+      renderUpcoming();
+      renderLibrary();
+      updateGlobalStats();
+      showToast(`Moved "${movedTitle}" to your Library!`, "success");
     }
 
     function moveUpcomingToLibrary(id) {
@@ -6718,14 +6594,23 @@
       }
 
       // Standard Single Title View
-      titleEl.innerText = item.title || "Media Details";
+      const modalDisplayTitle = (item.type === "TV Show" && item.upcomingSeason)
+        ? `${item.title} — ${item.upcomingSeason}`
+        : (item.title || "Media Details");
+      titleEl.innerText = modalDisplayTitle;
       posterEl.dataset.fallbackApplied = "";
       posterEl.src = getPoster(item.poster, item.title);
-      typeEl.innerText = item.type || "Movie";
+      typeEl.innerText = (item.type === "TV Show" && item.upcomingSeason)
+        ? `${item.type} (${item.upcomingSeason})`
+        : (item.type || "Movie");
       ageEl.innerText = item.age || "PG";
       yearEl.innerText = item.year || "Unknown";
-      lengthLabelEl.innerText = item.type === "TV Show" ? "Seasons" : "Duration";
-      lengthEl.innerText = item.length || (item.type === "TV Show" ? "1 Season" : "120 mins");
+      lengthLabelEl.innerText = isUpcoming && item.ukReleaseDate
+        ? "UK Release Date"
+        : (item.type === "TV Show" ? "Seasons" : "Duration");
+      lengthEl.innerText = isUpcoming && item.ukReleaseDate
+        ? `${formatUkReleaseDisplay(item.ukReleaseDate, item.year).formattedDate}${item.upcomingSeason ? ` • ${item.upcomingSeason}` : ""}`
+        : (item.length || (item.type === "TV Show" ? "1 Season" : "120 mins"));
       genresEl.innerText = Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || "Drama");
       platformsEl.innerHTML = getPlatformBadgesHTML(item.platforms) || `<span style="font-size: 12px; color: var(--text-muted);">No platforms specified</span>`;
       addedByEl.innerText = isWatched
