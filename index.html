@@ -2108,9 +2108,6 @@
             <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
           </h2>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button id="btnResetDismissedSuggestions" class="btn btn-secondary" onclick="resetDismissedSuggestions()" style="display: none; font-size: 12px;">
-              <i class="fa-solid fa-rotate-left"></i> Restore Removed (<span id="dismissedCountBadge">0</span>)
-            </button>
             <button class="btn btn-secondary" onclick="renderSuggested()">
               <i class="fa-solid fa-arrows-rotate"></i> Refresh Recommendations
             </button>
@@ -2873,8 +2870,23 @@
           </div>
 
           <div id="infoSeasonsTrackerSection" style="display: none; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 12px;">
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px;">Season Tracker (Watched)</label>
-            <div id="infoSeasonsChecklist" class="checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding: 8px; max-height: 120px; overflow-y: auto;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+              <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 0;">Season &amp; Episode Tracker</label>
+              <span id="infoEpisodeProgressBadge" style="font-size: 11px; font-weight: 700; color: var(--accent);"></span>
+            </div>
+            <div id="infoSeasonsChecklist" class="checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding: 8px; max-height: 110px; overflow-y: auto;">
+            </div>
+            <div style="margin-top: 10px; background-color: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Episodes:</span>
+                  <select id="infoEpisodeSeasonSelect" class="form-select" style="padding: 4px 8px; font-size: 12px;"></select>
+                </div>
+                <button type="button" id="infoToggleSeasonEpisodesBtn" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">
+                  <i class="fa-solid fa-check-double"></i> Mark Season Watched
+                </button>
+              </div>
+              <div id="infoEpisodesList" style="display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto;"></div>
             </div>
           </div>
 
@@ -6816,22 +6828,12 @@
         imdbLink.style.display = "none";
       }
 
-      // Season Tracker for TV Shows
+      // Season & Episode Tracker for TV Shows
       if (item.type === "TV Show" && !isSuggestedOrFav) {
         const seasonMatch = String(item.length || "1").match(/(\d+)/);
         const totalSeasons = seasonMatch ? Math.min(Math.max(parseInt(seasonMatch[1], 10), 1), 30) : 1;
-        const watchedSeasons = Array.isArray(item.watchedSeasons) ? item.watchedSeasons : [];
         seasonsSec.style.display = "block";
-        let checksHTML = "";
-        for (let s = 1; s <= totalSeasons; s++) {
-          const checked = watchedSeasons.includes(s) ? "checked" : "";
-          checksHTML += `
-            <label class="checkbox-label" style="font-size: 12px;">
-              <input type="checkbox" ${checked} onchange="toggleSeasonWatched(${item.id}, ${s}, this.checked)"> Season ${s}
-            </label>
-          `;
-        }
-        seasonsChecklist.innerHTML = checksHTML;
+        renderSeasonAndEpisodeTracker(item, totalSeasons);
       } else {
         seasonsSec.style.display = "none";
       }
@@ -6945,20 +6947,173 @@
       modal.classList.add("open");
     }
 
-    function toggleSeasonWatched(itemId, seasonNum, isChecked) {
+    function findMediaItemById(itemId) {
       for (const prof of appState.profiles) {
-        const item = (prof.library || []).find(i => i.id === itemId) || (prof.watched || []).find(i => i.id === itemId);
-        if (item) {
-          if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
-          if (isChecked && !item.watchedSeasons.includes(seasonNum)) {
-            item.watchedSeasons.push(seasonNum);
-          } else if (!isChecked) {
-            item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
-          }
-          saveStateToLocalStorage();
-          break;
-        }
+        const found = (prof.library || []).find(i => i.id === itemId)
+          || (prof.watched || []).find(i => i.id === itemId)
+          || (prof.upcoming || []).find(i => i.id === itemId);
+        if (found) return found;
       }
+      return null;
+    }
+
+    async function fetchSeasonEpisodesMeta(item, seasonNum) {
+      const imdbId = extractImdbIdFromInput(item.imdb || "");
+      try {
+        const query = imdbId
+          ? `i=${encodeURIComponent(imdbId)}&Season=${seasonNum}`
+          : `t=${encodeURIComponent(item.title)}&Season=${seasonNum}`;
+        const data = await fetchOmdbCached(query);
+        if (data && data.Response === "True" && Array.isArray(data.Episodes) && data.Episodes.length > 0) {
+          return data.Episodes.map((ep, idx) => ({
+            episode: parseInt(ep.Episode, 10) || (idx + 1),
+            title: ep.Title && ep.Title !== "N/A" ? ep.Title : `Episode ${idx + 1}`,
+            released: ep.Released && ep.Released !== "N/A" ? ep.Released : ""
+          }));
+        }
+      } catch (e) {
+        // Fallback below if OMDb episode list is unavailable
+      }
+      const fallback = [];
+      for (let ep = 1; ep <= 10; ep++) {
+        fallback.push({ episode: ep, title: `Episode ${ep}`, released: "" });
+      }
+      return fallback;
+    }
+
+    function updateEpisodeProgressSummary(item, totalSeasons) {
+      const badge = document.getElementById("infoEpisodeProgressBadge");
+      if (!badge) return;
+      const watchedSeasons = Array.isArray(item.watchedSeasons) ? item.watchedSeasons : [];
+      const watchedEpisodes = (item.watchedEpisodes && typeof item.watchedEpisodes === "object") ? item.watchedEpisodes : {};
+      const totalEpCount = Object.values(watchedEpisodes).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+      badge.innerText = `${watchedSeasons.length}/${totalSeasons} Seasons • ${totalEpCount} Ep${totalEpCount === 1 ? "" : "s"} Watched`;
+    }
+
+    function renderSeasonAndEpisodeTracker(item, totalSeasons, activeSeason = null) {
+      const seasonsChecklist = document.getElementById("infoSeasonsChecklist");
+      const seasonSelect = document.getElementById("infoEpisodeSeasonSelect");
+      if (!seasonsChecklist || !seasonSelect) return;
+
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+
+      const selectedSeason = activeSeason || parseInt(seasonSelect.value, 10) || 1;
+      const clampedSeason = Math.min(Math.max(selectedSeason, 1), totalSeasons);
+
+      let checksHTML = "";
+      let optionsHTML = "";
+      for (let s = 1; s <= totalSeasons; s++) {
+        const checked = item.watchedSeasons.includes(s) ? "checked" : "";
+        const epCount = Array.isArray(item.watchedEpisodes[s]) ? item.watchedEpisodes[s].length : 0;
+        const epBadge = epCount > 0 ? ` <span style="color: var(--accent); font-size: 10px;">(${epCount})</span>` : "";
+        checksHTML += `
+          <label class="checkbox-label" style="font-size: 12px;">
+            <input type="checkbox" ${checked} onchange="toggleSeasonWatched(${item.id}, ${s}, this.checked, ${totalSeasons})"> Season ${s}${epBadge}
+          </label>
+        `;
+        optionsHTML += `<option value="${s}" ${s === clampedSeason ? "selected" : ""}>Season ${s}</option>`;
+      }
+
+      seasonsChecklist.innerHTML = checksHTML;
+      seasonSelect.innerHTML = optionsHTML;
+      seasonSelect.onchange = () => {
+        renderSeasonAndEpisodeTracker(item, totalSeasons, parseInt(seasonSelect.value, 10));
+      };
+
+      updateEpisodeProgressSummary(item, totalSeasons);
+      renderEpisodesForSeason(item, clampedSeason, totalSeasons);
+    }
+
+    async function renderEpisodesForSeason(item, seasonNum, totalSeasons) {
+      const episodesListEl = document.getElementById("infoEpisodesList");
+      const toggleSeasonBtn = document.getElementById("infoToggleSeasonEpisodesBtn");
+      if (!episodesListEl) return;
+
+      episodesListEl.innerHTML = `<div style="font-size: 12px; color: var(--text-muted); padding: 6px;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading Season ${seasonNum} episodes...</div>`;
+
+      const episodes = await fetchSeasonEpisodesMeta(item, seasonNum);
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+
+      const seasonWatchedEps = Array.isArray(item.watchedEpisodes[seasonNum]) ? item.watchedEpisodes[seasonNum] : [];
+      const allWatched = episodes.length > 0 && episodes.every(ep => seasonWatchedEps.includes(ep.episode));
+
+      if (toggleSeasonBtn) {
+        toggleSeasonBtn.innerHTML = allWatched
+          ? `<i class="fa-solid fa-rotate-left"></i> Unmark Season ${seasonNum}`
+          : `<i class="fa-solid fa-check-double"></i> Mark Season ${seasonNum} Watched`;
+        toggleSeasonBtn.onclick = () => {
+          const allEpNums = episodes.map(ep => ep.episode);
+          toggleSeasonWatched(item.id, seasonNum, !allWatched, totalSeasons, allEpNums);
+        };
+      }
+
+      episodesListEl.innerHTML = episodes.map(ep => {
+        const isChecked = seasonWatchedEps.includes(ep.episode) ? "checked" : "";
+        return `
+          <label class="checkbox-label" style="font-size: 12px; justify-content: space-between; padding: 5px 8px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.03);">
+            <span style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+              <input type="checkbox" ${isChecked} onchange="toggleEpisodeWatched(${item.id}, ${seasonNum}, ${ep.episode}, this.checked, ${totalSeasons}, ${episodes.length})">
+              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <strong style="color: var(--accent);">E${ep.episode}</strong> &bull; ${escapeHTML(ep.title)}
+              </span>
+            </span>
+            ${ep.released ? `<span style="font-size: 10px; color: var(--text-muted); flex-shrink: 0;">${escapeHTML(ep.released)}</span>` : ""}
+          </label>
+        `;
+      }).join("");
+    }
+
+    async function toggleSeasonWatched(itemId, seasonNum, isChecked, totalSeasons = 1, knownEpisodeNums = null) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+
+      if (isChecked) {
+        if (!item.watchedSeasons.includes(seasonNum)) {
+          item.watchedSeasons.push(seasonNum);
+        }
+        const epNums = Array.isArray(knownEpisodeNums) && knownEpisodeNums.length > 0
+          ? knownEpisodeNums
+          : (await fetchSeasonEpisodesMeta(item, seasonNum)).map(e => e.episode);
+        item.watchedEpisodes[seasonNum] = Array.from(new Set(epNums)).sort((a, b) => a - b);
+      } else {
+        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+        item.watchedEpisodes[seasonNum] = [];
+      }
+
+      saveStateToLocalStorage();
+      renderSeasonAndEpisodeTracker(item, totalSeasons, seasonNum);
+    }
+
+    function toggleEpisodeWatched(itemId, seasonNum, episodeNum, isChecked, totalSeasons = 1, totalEpisodesInSeason = 0) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+      if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
+
+      if (isChecked) {
+        if (!item.watchedEpisodes[seasonNum].includes(episodeNum)) {
+          item.watchedEpisodes[seasonNum].push(episodeNum);
+          item.watchedEpisodes[seasonNum].sort((a, b) => a - b);
+        }
+        if (totalEpisodesInSeason > 0 && item.watchedEpisodes[seasonNum].length >= totalEpisodesInSeason) {
+          if (!item.watchedSeasons.includes(seasonNum)) {
+            item.watchedSeasons.push(seasonNum);
+          }
+        }
+      } else {
+        item.watchedEpisodes[seasonNum] = item.watchedEpisodes[seasonNum].filter(e => e !== episodeNum);
+        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+      }
+
+      saveStateToLocalStorage();
+      renderSeasonAndEpisodeTracker(item, totalSeasons, seasonNum);
     }
 
     // --- RANDOMIZER ENGINE ---
@@ -7396,16 +7551,7 @@
     }
 
     function updateDismissedSuggestionsControls() {
-      const btn = document.getElementById("btnResetDismissedSuggestions");
-      const badge = document.getElementById("dismissedCountBadge");
-      const count = (appState.dismissedSuggestions || []).length;
-      if (!btn || !badge) return;
-      if (count > 0) {
-        btn.style.display = "inline-flex";
-        badge.innerText = count;
-      } else {
-        btn.style.display = "none";
-      }
+      // Restore Removed button intentionally omitted from Suggested tab
     }
 
     function dismissSuggestedTitle(title, shelfType = "curated") {
