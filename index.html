@@ -5592,90 +5592,104 @@
       document.getElementById("addMediaModal").classList.add("open");
     }
 
-    function openEditMediaModal(item) {
-      if (!item) return;
-
-      addMediaTargetMode = item.ukReleaseDate !== undefined ? "upcoming" : "library";
-      appState.editingMediaId = item.id;
-      const modalTitle = document.querySelector("#addMediaModal .modal-title");
-      if (modalTitle) {
-        modalTitle.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Title Details`;
-      }
-      const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
-      if (saveBtn) saveBtn.innerText = "Update Title";
-
-      const ukReleaseField = document.getElementById("mediaUkReleaseField");
-      const ukReleaseInput = document.getElementById("mediaInputUkRelease");
-      if (ukReleaseField) {
-        ukReleaseField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
-      }
-      const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
-      if (cinemaOptionLabel) {
-        cinemaOptionLabel.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
-      }
-      if (ukReleaseInput) {
-        ukReleaseInput.value = item.ukReleaseDate || "";
-      }
-
-      document.getElementById("mediaInputTitle").value = item.title || "";
-      document.getElementById("mediaInputType").value = item.type || "Movie";
-      toggleTypeFormLabels();
-
-      const upcomingSeasonInput = document.getElementById("mediaInputUpcomingSeason");
-      if (upcomingSeasonInput) {
-        upcomingSeasonInput.value = item.upcomingSeason || "";
-      }
-
-      document.getElementById("mediaInputYear").value = item.year || "";
-      document.getElementById("mediaInputLength").value = item.length || "";
-      updateAgeRatingOptions();
-      if (item.age) {
-        document.getElementById("mediaInputAge").value = item.age;
-      }
-      document.getElementById("mediaInputScope").value = item.scope || "household";
-      document.getElementById("mediaInputGenres").value = Array.isArray(item.genres)
-        ? item.genres.join(", ")
-        : (item.genres || "");
-      document.getElementById("mediaInputImdb").value = item.imdb || "";
-      document.getElementById("mediaInputDesc").value = item.desc || "";
-      document.getElementById("mediaInputPoster").value = item.poster || "";
-      document.getElementById("mediaInputCollection").value = item.collection || "";
-
-      const platforms = Array.isArray(item.platforms) ? item.platforms : [];
-      document.querySelectorAll('input[name="platformOption"]').forEach(cb => {
-        cb.checked = platforms.includes(cb.value);
-      });
-
-      setImdbDropdownExpanded(false);
-      updatePrefillInstructions();
-      document.getElementById("addMediaModal").classList.add("open");
+    function updatePrefillInstructions() {
+      const prefillInstr = document.getElementById("prefillInstructions");
+      if (!prefillInstr) return;
+      prefillInstr.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Search by title, filter by type/year, or paste an IMDb ID/URL (e.g. <code>tt1375666</code>):`;
     }
 
-    function closeAddMediaModal() {
-      appState.editingMediaId = null;
-      const modal = document.getElementById("addMediaModal");
-      if (modal) modal.classList.remove("open");
-      setImdbDropdownExpanded(false);
+    let imdbSearchState = {
+      query: "",
+      type: "",
+      year: "",
+      page: 1,
+      totalResults: 0,
+      items: [],
+      highlightedIndex: -1
+    };
+
+    function setImdbDropdownExpanded(isOpen) {
+      const dropdown = document.getElementById("imdbSearchDropdown");
+      const input = document.getElementById("imdbSearchInput");
+      if (dropdown) dropdown.style.display = isOpen ? "block" : "none";
+      if (input) input.setAttribute("aria-expanded", isOpen ? "true" : "false");
     }
 
-    function toggleTypeFormLabels() {
-      const typeSelect = document.getElementById("mediaInputType");
-      const lengthLabel = document.getElementById("mediaLengthLabel");
-      const lengthInput = document.getElementById("mediaInputLength");
-      const upcomingSeasonField = document.getElementById("mediaUpcomingSeasonField");
-      if (!typeSelect || !lengthLabel || !lengthInput) return;
+    function extractImdbIdFromInput(raw) {
+      const match = String(raw || "").match(/tt\d{6,10}/i);
+      return match ? match[0].toLowerCase() : null;
+    }
 
-      if (typeSelect.value === "TV Show") {
-        lengthLabel.innerText = "Seasons";
-        lengthInput.placeholder = "e.g. 3 Seasons";
-        if (upcomingSeasonField) {
-          upcomingSeasonField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
-        }
-      } else {
-        lengthLabel.innerText = "Length (mins)";
-        lengthInput.placeholder = "e.g. 148 mins";
-        if (upcomingSeasonField) {
-          upcomingSeasonField.style.display = "none";
+    function parseTitleAndYearHint(raw) {
+      const trimmed = String(raw || "").trim();
+      const match = trimmed.match(/^(.*?)\s+\(?((?:19|20)\d{2})\)?$/);
+      if (match && match[1].trim().length >= 2) {
+        return { title: match[1].trim(), year: match[2] };
+      }
+      return { title: trimmed, year: "" };
+    }
+
+    function renderImdbSearchResultsDropdown() {
+      const dropdown = document.getElementById("imdbSearchDropdown");
+      const statusEl = document.getElementById("imdbSearchLiveStatus");
+      if (!dropdown) return;
+
+      const { items, totalResults, page, highlightedIndex } = imdbSearchState;
+      if (statusEl) {
+        statusEl.textContent = `${totalResults} result${totalResults === 1 ? "" : "s"}`;
+      }
+
+      const itemsHTML = items.map((item, idx) => {
+        const isHighlighted = idx === highlightedIndex;
+        const typeLabel = item.Type === "series" ? "TV Show" : (item.Type === "movie" ? "Movie" : (item.Type || ""));
+        return `
+          <div
+            class="imdb-search-item"
+            role="option"
+            aria-selected="${isHighlighted ? "true" : "false"}"
+            style="${isHighlighted ? "background-color: rgba(255,255,255,0.12);" : ""}"
+            onmousedown="event.preventDefault(); selectLiveOmdbPrefill('${escapeHTML(item.imdbID)}')"
+          >
+            <img src="${getPoster(item.Poster, item.Title)}" alt="" onerror="handlePosterError(this)" style="width: 28px; height: 40px; object-fit: cover; border-radius: 3px; flex-shrink: 0;">
+            <div style="min-width: 0; flex: 1;">
+              <div class="imdb-search-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(item.Title)}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">${escapeHTML(typeLabel)}</div>
+            </div>
+            <span class="imdb-search-meta">${escapeHTML(item.Year || "")}</span>
+          </div>
+        `;
+      }).join("");
+
+      const hasMore = items.length < totalResults;
+      const loadMoreHTML = hasMore
+        ? `<div style="padding: 8px 12px; text-align: center; border-top: 1px solid var(--border-color); background: var(--bg-surface);">
+             <button type="button" class="btn btn-secondary" style="font-size: 11px; padding: 4px 10px;" onmousedown="event.preventDefault(); event.stopPropagation(); searchImdbDatabase(document.getElementById('imdbSearchInput').value, ${page + 1})">
+               Load More (${items.length} of ${totalResults})
+             </button>
+           </div>`
+        : "";
+
+      dropdown.innerHTML = itemsHTML + loadMoreHTML;
+      setImdbDropdownExpanded(true);
+    }
+
+    function handleImdbSearchKeydown(event) {
+      const items = imdbSearchState.items || [];
+      if (items.length === 0) return;
+
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        imdbSearchState.highlightedIndex = (imdbSearchState.highlightedIndex + 1) % items.length;
+        renderImdbSearchResultsDropdown();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        imdbSearchState.highlightedIndex = (imdbSearchState.highlightedIndex - 1 + items.length) % items.length;
+        renderImdbSearchResultsDropdown();
+      } else if (event.key === "Enter" && imdbSearchState.highlightedIndex >= 0) {
+        event.preventDefault();
+        const chosen = items[imdbSearchState.highlightedIndex];
+        if (chosen && chosen.imdbID) {
+          selectLiveOmdbPrefill(chosen.imdbID);
         }
       }
     }
@@ -6216,38 +6230,6 @@
       showToast(`Moved "${movedTitle}" to your Library!`, "success");
     }
 
-    function moveUpcomingToLibrary(id) {
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) return;
-
-      let targetItem = null;
-      let ownerProfile = null;
-      for (const prof of appState.profiles) {
-        const found = (prof.upcoming || []).find(i => i.id === id);
-        if (found) {
-          targetItem = found;
-          ownerProfile = prof;
-          break;
-        }
-      }
-      if (!targetItem || !ownerProfile) return;
-
-      ownerProfile.upcoming = ownerProfile.upcoming.filter(i => i.id !== id);
-      const { ukReleaseDate, ...libraryRest } = targetItem;
-      activeProfile.library.unshift({
-        ...libraryRest,
-        addedByProfileId: libraryRest.addedByProfileId || activeProfile.id,
-        addedByProfileName: libraryRest.addedByProfileName || activeProfile.name
-      });
-
-      saveStateToLocalStorage();
-      populateGenreDropdowns();
-      renderUpcoming();
-      renderLibrary();
-      updateGlobalStats();
-      showToast(`Moved "${targetItem.title}" to your Library!`, "success");
-    }
-
     function requestDeleteFromUpcoming(id) {
       let targetItem = null;
       for (const prof of appState.profiles) {
@@ -6346,6 +6328,126 @@
       }
 
       closeDeleteConfirmModal();
+    }
+
+    // --- 10-STAR + HALF-STAR RATING SYSTEM ---
+    function formatStarRatingValue(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? String(num) : num.toFixed(1);
+    }
+
+    function renderStaticStarIconsHTML(rating, fontSize = "14px") {
+      const score = Number(rating) || 0;
+      let html = "";
+      for (let i = 1; i <= 10; i++) {
+        if (score >= i) {
+          html += `<i class="fa-solid fa-star" style="color: #ffd700; font-size: ${fontSize};"></i>`;
+        } else if (score >= i - 0.5) {
+          html += `<i class="fa-solid fa-star-half-stroke" style="color: #ffd700; font-size: ${fontSize};"></i>`;
+        } else {
+          html += `<i class="fa-regular fa-star" style="color: var(--text-muted); font-size: ${fontSize};"></i>`;
+        }
+      }
+      return html;
+    }
+
+    function buildInteractiveStarBarHTML(currentRating, onSelectExprBuilder, fontSize = "22px") {
+      const score = Number(currentRating) || 0;
+      let html = "";
+      for (let i = 1; i <= 10; i++) {
+        const halfVal = i - 0.5;
+        const fullVal = i;
+        let iconClass = "fa-regular fa-star";
+        let color = "var(--text-muted)";
+        if (score >= fullVal) {
+          iconClass = "fa-solid fa-star";
+          color = "#ffd700";
+        } else if (score >= halfVal) {
+          iconClass = "fa-solid fa-star-half-stroke";
+          color = "#ffd700";
+        }
+        html += `
+          <span class="half-star-wrapper" style="font-size: ${fontSize}; color: ${color};">
+            <span class="half-star-zone left" title="${halfVal}/10" onclick="event.stopPropagation(); ${onSelectExprBuilder(halfVal)}"></span>
+            <span class="half-star-zone right" title="${fullVal}/10" onclick="event.stopPropagation(); ${onSelectExprBuilder(fullVal)}"></span>
+            <i class="${iconClass}"></i>
+          </span>
+        `;
+      }
+      return html;
+    }
+
+    function renderRateModalStars() {
+      const starContainer = document.getElementById("starContainer");
+      const previewEl = document.getElementById("rateNumericPreview");
+      const current = Number(appState.selectedRating) || 10;
+      if (previewEl) {
+        previewEl.innerText = `${formatStarRatingValue(current)} / 10 ★`;
+      }
+      if (starContainer) {
+        starContainer.innerHTML = buildInteractiveStarBarHTML(
+          current,
+          (val) => `selectModalStarRating(${val})`,
+          "24px"
+        );
+      }
+    }
+
+    function selectModalStarRating(val) {
+      appState.selectedRating = Number(val);
+      renderRateModalStars();
+    }
+
+    function openRateModal(id) {
+      let targetItem = null;
+      for (const prof of appState.profiles) {
+        const found = (prof.library || []).find(i => i.id === id);
+        if (found) {
+          targetItem = found;
+          break;
+        }
+      }
+      if (!targetItem) return;
+
+      appState.pendingWatchedId = id;
+      appState.pendingWatchedFromSuggestedTitle = null;
+      appState.selectedRating = 8;
+
+      const headline = document.getElementById("rateTitleHeadline");
+      if (headline) headline.innerText = targetItem.title;
+
+      const scopeSelect = document.getElementById("rateInputScope");
+      if (scopeSelect) scopeSelect.value = targetItem.scope || "household";
+
+      renderRateModalStars();
+      document.getElementById("rateMediaModal").classList.add("open");
+    }
+
+    function openRateModalFromSuggested(title) {
+      if (!title) return;
+      appState.pendingWatchedId = null;
+      appState.pendingWatchedFromSuggestedTitle = title;
+      appState.selectedRating = 8;
+
+      const headline = document.getElementById("rateTitleHeadline");
+      if (headline) headline.innerText = title;
+
+      const scopeSelect = document.getElementById("rateInputScope");
+      if (scopeSelect) scopeSelect.value = "household";
+
+      renderRateModalStars();
+      document.getElementById("rateMediaModal").classList.add("open");
+    }
+
+    function closeRateModal() {
+      if (appState.pendingWatchedId) {
+        completeMoveToWatched(appState.pendingWatchedId, 0);
+      } else if (appState.pendingWatchedFromSuggestedTitle) {
+        completeSuggestedToWatched(appState.pendingWatchedFromSuggestedTitle, 0);
+      }
+      document.getElementById("rateMediaModal").classList.remove("open");
+      appState.pendingWatchedId = null;
+      appState.pendingWatchedFromSuggestedTitle = null;
     }
 
     // Rating & Moving to Watched (10-Star Scale helpers continued)
