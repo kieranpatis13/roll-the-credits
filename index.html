@@ -3322,8 +3322,9 @@
             if (scope === "household" || profile.id === activeProfile.id) {
               combined.push({
                 ...item,
-                watchedByProfileId: item.watchedByProfileId || profile.id,
-                watchedByProfileName: item.watchedByProfileName || profile.name
+                watchedByProfileId: profile.id,
+                watchedByProfileName: profile.name,
+                watchedByProfileColor: profile.color || "#00b0ff"
               });
             }
           });
@@ -3336,1363 +3337,61 @@
       }
     }
 
-    function getHouseholdUpcoming() {
-      try {
-        const activeProfile = getActiveProfile();
-        if (!activeProfile) return [];
-        const householdName = activeProfile.household || "Main Household";
-        const combined = [];
+    function getConsolidatedHouseholdWatched() {
+      const rawItems = getHouseholdWatched();
+      const activeProfile = getActiveProfile();
+      const groupedMap = new Map();
 
-        appState.profiles.forEach(profile => {
-          const sameHousehold = (profile.household || "Main Household") === householdName;
-          if (!sameHousehold) return;
-
-          (profile.upcoming || []).forEach(item => {
-            const scope = item.scope || "household";
-            if (scope === "household" || profile.id === activeProfile.id) {
-              combined.push({
-                ...item,
-                addedByProfileId: item.addedByProfileId || profile.id,
-                addedByProfileName: item.addedByProfileName || profile.name
-              });
-            }
+      rawItems.forEach(item => {
+        const key = `${(item.title || "").trim().toLowerCase()}::${(item.type || "").trim().toLowerCase()}`;
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            representative: item,
+            entries: [],
+            memberRatings: []
           });
-        });
+        }
+        const group = groupedMap.get(key);
+        group.entries.push(item);
 
-        return combined;
-      } catch (e) {
-        console.warn("Failed to collect household upcoming items:", e);
-        return [];
-      }
-    }
+        // Prefer active profile's entry as representative if present
+        if (activeProfile && item.watchedByProfileId === activeProfile.id) {
+          group.representative = item;
+        }
 
-    // --- SUPABASE CLOUD SYNC FUNCTIONS ---
-    function initSupabase() {
-      const setupNotice = document.getElementById("supabaseSetupNotice");
-      if (!window.supabase || SUPABASE_URL === "YOUR_SUPABASE_PROJECT_URL" || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
-        console.warn("Supabase credentials not configured or SDK unavailable.");
-        if (setupNotice) setupNotice.style.display = "block";
-        return;
-      }
-      if (setupNotice) setupNotice.style.display = "none";
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      checkSession();
-    }
-
-    function openSupabaseAuthOverlay() {
-      const overlay = document.getElementById("supabaseAuthOverlay");
-      if (overlay) {
-        overlay.classList.add("open");
-        overlay.style.pointerEvents = "auto";
-      }
-    }
-
-    function continueInLocalMode() {
-      const overlay = document.getElementById("supabaseAuthOverlay");
-      if (overlay) {
-        overlay.classList.remove("open");
-        overlay.style.pointerEvents = "none";
-      }
-      updateStorageStatusBadge();
-    }
-
-    function showAuthFeedback(msg, isError = false) {
-      const box = document.getElementById("authFeedbackMsg");
-      if (!box) return;
-      box.className = "auth-feedback-msg " + (isError ? "error" : "success");
-      box.innerText = msg;
-    }
-
-    function clearAuthFeedback() {
-      const box = document.getElementById("authFeedbackMsg");
-      if (!box) return;
-      box.className = "auth-feedback-msg";
-      box.innerText = "";
-    }
-
-    function switchAuthTab(mode) {
-      authMode = mode;
-      clearAuthFeedback();
-      document.getElementById("tabSignIn").classList.toggle("active", mode === "signin");
-      document.getElementById("tabSignUp").classList.toggle("active", mode === "signup");
-      document.getElementById("authTitle").innerText = mode === "signin" ? "Sign In" : "Sign Up";
-      document.getElementById("authSubtitle").innerText = mode === "signin" ? "Access your watchlist from any device" : "Create an account to start syncing";
-      document.getElementById("btnAuthSubmit").innerHTML = mode === "signin"
-        ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
-        : `<i class="fa-solid fa-user-plus"></i> Sign Up`;
-    }
-
-    async function handleAuthSubmit(e) {
-      e.preventDefault();
-      clearAuthFeedback();
-
-      if (!supabaseClient) {
-        showAuthFeedback("Supabase is not configured yet. Click 'Continue in Local Storage Mode' below or add your credentials.", true);
-        return;
-      }
-
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
-      const submitBtn = document.getElementById("btnAuthSubmit");
-
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Processing...`;
-
-      try {
-        if (authMode === "signin") {
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          await loadCloudDataAndCloseAuth(data.user);
+        const existingMember = group.memberRatings.find(m => m.profileId === item.watchedByProfileId);
+        if (existingMember) {
+          existingMember.rating = Number(item.rating) || 0;
+          existingMember.itemId = item.id;
         } else {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password });
-          if (error) throw error;
-          if (data.session && data.user) {
-            appState = createFreshAppState();
-            await loadCloudDataAndCloseAuth(data.user);
-          } else {
-            showAuthFeedback("Sign up successful! Please check your email for confirmation (if enabled) or sign in.", false);
-            switchAuthTab("signin");
-          }
-        }
-      } catch (err) {
-        showAuthFeedback("Authentication Failed: " + err.message, true);
-      } finally {
-        submitBtn.disabled = false;
-        document.getElementById("btnAuthSubmit").innerHTML = authMode === "signin"
-          ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
-          : `<i class="fa-solid fa-user-plus"></i> Sign Up`;
-      }
-    }
-
-    async function checkSession() {
-      if (!supabaseClient) return;
-      try {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session && session.user) {
-          await loadCloudDataAndCloseAuth(session.user);
-        }
-      } catch (err) {
-        console.warn("Session check error:", err);
-      }
-    }
-
-    function applyCloudPayloadToApp(payload, updatedAt = null) {
-      if (!payload || typeof payload !== "object") return;
-      if (updatedAt) {
-        lastCloudSyncTimestamp = updatedAt;
-      }
-
-      const currentActiveId = appState.activeProfileId;
-      const currentSharedCode = appState.sharedHouseholdCode;
-      appState = { ...createFreshAppState(), ...payload };
-
-      if (!Array.isArray(appState.profiles)) {
-        appState.profiles = [];
-      }
-      if (!Array.isArray(appState.dismissedSuggestions)) {
-        appState.dismissedSuggestions = [];
-      }
-      if (!Array.isArray(appState.suggestedCuratedPool)) {
-        appState.suggestedCuratedPool = [];
-      }
-      if (!Array.isArray(appState.suggestedNewReleasesPool)) {
-        appState.suggestedNewReleasesPool = [];
-      }
-      if (!appState.omdbApiKey || !appState.omdbApiKey.trim()) {
-        appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
-      }
-      if (!appState.sharedHouseholdCode && currentSharedCode) {
-        appState.sharedHouseholdCode = currentSharedCode;
-      }
-
-      // Preserve currently selected profile on this device if it still exists in the synced account
-      if (currentActiveId && appState.profiles.some(p => p.id === currentActiveId)) {
-        appState.activeProfileId = currentActiveId;
-      }
-
-      saveStateToLocalStorage(true);
-
-      const settingsApiKeyInput = document.getElementById("settingsApiKey");
-      if (settingsApiKeyInput) {
-        settingsApiKeyInput.value = getEffectiveOmdbApiKey();
-      }
-
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-      } else {
-        applyThemeColor("#00b0ff");
-      }
-
-      updateHouseholdSyncBanner();
-      updateProfileUI();
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      updateGlobalStats();
-    }
-
-    async function refreshFromSupabase() {
-      if (!supabaseClient || !currentCloudUser) return;
-      try {
-        // 1. Pull user's personal account state
-        const { data, error } = await supabaseClient
-          .from("watchlists")
-          .select("payload, updated_at")
-          .eq("user_id", currentCloudUser.id)
-          .maybeSingle();
-
-        if (error) throw error;
-
-        if (data && data.payload) {
-          if (!lastCloudSyncTimestamp || data.updated_at !== lastCloudSyncTimestamp) {
-            applyCloudPayloadToApp(data.payload, data.updated_at);
-          }
-        }
-
-        // 2. If connected to a shared household invite code, pull latest shared household profiles/library
-        if (appState.sharedHouseholdCode) {
-          await pullSharedHouseholdFromCloud(appState.sharedHouseholdCode);
-        }
-
-        const badge = document.getElementById("dbStatusBadge");
-        if (badge) {
-          badge.className = "badge-sample-data live";
-          const hhTag = appState.sharedHouseholdCode ? ` • ${appState.sharedHouseholdCode}` : "";
-          badge.title = `Cloud Synced (${currentCloudUser.email}${hhTag}) — Click to sync now`;
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274; flex-shrink: 0;"></i> <span>Synced (${currentCloudUser.email}${hhTag})</span>`;
-        }
-      } catch (e) {
-        console.warn("Background cloud refresh failed:", e);
-      }
-    }
-
-    function mergeSharedHouseholdProfiles(sharedPayload) {
-      if (!sharedPayload || !Array.isArray(sharedPayload.profiles)) return;
-      const currentActiveId = appState.activeProfileId;
-
-      sharedPayload.profiles.forEach(remoteProfile => {
-        const idx = appState.profiles.findIndex(p => p.id === remoteProfile.id);
-        if (idx !== -1) {
-          appState.profiles[idx] = remoteProfile;
-        } else {
-          appState.profiles.push(remoteProfile);
-        }
-      });
-
-      if (currentActiveId && appState.profiles.some(p => p.id === currentActiveId)) {
-        appState.activeProfileId = currentActiveId;
-      }
-
-      saveStateToLocalStorage(true);
-      const activeProfile = getActiveProfile();
-      if (activeProfile) applyThemeColor(activeProfile.color);
-      updateHouseholdSyncBanner();
-      updateProfileUI();
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      updateGlobalStats();
-    }
-
-    async function pullSharedHouseholdFromCloud(inviteCode) {
-      if (!supabaseClient || !inviteCode) return null;
-      const cleanCode = inviteCode.trim().toUpperCase();
-      const { data, error } = await supabaseClient
-        .from("households")
-        .select("invite_code, household_name, payload, updated_at")
-        .eq("invite_code", cleanCode)
-        .maybeSingle();
-
-      if (error) throw error;
-      if (data && data.payload) {
-        appState.sharedHouseholdCode = cleanCode;
-        // Align any local profiles into the shared household name so both accounts see every profile
-        const targetHouseholdName = data.household_name || data.payload.household || "Main Household";
-        (appState.profiles || []).forEach(localProf => {
-          localProf.household = targetHouseholdName;
-        });
-
-        mergeSharedHouseholdProfiles(data.payload);
-        subscribeToSharedHouseholdUpdates(cleanCode);
-        return data;
-      }
-      return null;
-    }
-
-    function subscribeToSharedHouseholdUpdates(inviteCode) {
-      if (!supabaseClient || !inviteCode) return;
-      const cleanCode = inviteCode.trim().toUpperCase();
-      if (householdRealtimeChannel) {
-        supabaseClient.removeChannel(householdRealtimeChannel);
-      }
-
-      householdRealtimeChannel = supabaseClient
-        .channel(`household-room-${cleanCode}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "households",
-            filter: `invite_code=eq.${cleanCode}`
-          },
-          (eventPayload) => {
-            const row = eventPayload.new;
-            if (row && row.payload) {
-              mergeSharedHouseholdProfiles(row.payload);
-            }
-          }
-        )
-        .subscribe();
-    }
-
-    function subscribeToCloudUpdates(user) {
-      if (!supabaseClient || !user) return;
-      if (cloudRealtimeChannel) {
-        supabaseClient.removeChannel(cloudRealtimeChannel);
-      }
-
-      cloudRealtimeChannel = supabaseClient
-        .channel(`watchlist-sync-${user.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "watchlists",
-            filter: `user_id=eq.${user.id}`
-          },
-          (eventPayload) => {
-            const row = eventPayload.new;
-            if (row && row.payload && row.updated_at !== lastCloudSyncTimestamp) {
-              applyCloudPayloadToApp(row.payload, row.updated_at);
-            }
-          }
-        )
-        .subscribe();
-
-      if (appState.sharedHouseholdCode) {
-        subscribeToSharedHouseholdUpdates(appState.sharedHouseholdCode);
-      }
-    }
-
-    async function loadCloudDataAndCloseAuth(user) {
-      isCloudConnected = true;
-      currentCloudUser = user;
-
-      const overlay = document.getElementById("supabaseAuthOverlay");
-      if (overlay) {
-        overlay.classList.remove("open");
-        overlay.style.pointerEvents = "none";
-      }
-
-      const dropdownCloudItem = document.getElementById("dropdownCloudAuthItem");
-      if (dropdownCloudItem) {
-        dropdownCloudItem.innerHTML = `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Log Out (${user.email})`;
-        dropdownCloudItem.style.color = "#ff6b6b";
-        dropdownCloudItem.onclick = (e) => {
-          toggleProfileDropdown(e);
-          handleLogout();
-        };
-      }
-     
-      // Add Logout & Manual Sync buttons in settings view
-      const logoutBtnExists = document.getElementById("btnSupabaseLogout");
-      if (!logoutBtnExists) {
-        const resetBtn = document.querySelector("button[onclick='triggerResetHousehold()']");
-        if (resetBtn) {
-          const syncNowBtn = document.createElement("button");
-          syncNowBtn.id = "btnSupabaseSyncNow";
-          syncNowBtn.className = "btn btn-secondary";
-          syncNowBtn.style.flex = "1";
-          syncNowBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Sync Cloud Now`;
-          syncNowBtn.onclick = async () => {
-            await refreshFromSupabase();
-            alert("Account synced with the cloud!");
-          };
-          resetBtn.parentNode.insertBefore(syncNowBtn, resetBtn);
-
-          const logoutBtn = document.createElement("button");
-          logoutBtn.id = "btnSupabaseLogout";
-          logoutBtn.className = "btn btn-secondary";
-          logoutBtn.style.flex = "1";
-          logoutBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> Log Out (${user.email})`;
-          logoutBtn.onclick = handleLogout;
-          resetBtn.parentNode.insertBefore(logoutBtn, resetBtn);
-        }
-      }
-
-      const badge = document.getElementById("dbStatusBadge");
-      if (badge) {
-        badge.className = "badge-sample-data live";
-        badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 8px;"></i> Loading Account...`;
-      }
-
-      // Fetch cloud data for this email user
-      try {
-        const { data, error } = await supabaseClient
-          .from("watchlists")
-          .select("payload, updated_at")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        if (error) throw error;
-
-        if (data && data.payload && Array.isArray(data.payload.profiles)) {
-          applyCloudPayloadToApp(data.payload, data.updated_at);
-        } else {
-          // Brand new email account with no saved cloud row yet
-          appState = createFreshAppState();
-          saveStateToLocalStorage(true);
-          applyThemeColor("#00b0ff");
-          updateProfileUI();
-          populateGenreDropdowns();
-          renderLibrary();
-          renderWatched();
-          updateGlobalStats();
-          await syncToSupabase();
-        }
-
-        // If user opened an invite link before signing in, process it now
-        if (pendingUrlInviteCode) {
-          const inviteToProcess = pendingUrlInviteCode;
-          pendingUrlInviteCode = null;
-          const joinedName = await importHouseholdFromCode(inviteToProcess);
-          if (joinedName) {
-            alert(`Invitation accepted! You have joined household "${joinedName}".`);
-          }
-        } else if (appState.sharedHouseholdCode) {
-          await pullSharedHouseholdFromCloud(appState.sharedHouseholdCode);
-        }
-
-        updateHouseholdSyncBanner();
-
-        if (badge) {
-          badge.className = "badge-sample-data live";
-          const hhTag = appState.sharedHouseholdCode ? ` • ${appState.sharedHouseholdCode}` : "";
-          badge.title = `Cloud Synced (${user.email}${hhTag}) — Click to sync now`;
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274; flex-shrink: 0;"></i> <span>Synced (${user.email}${hhTag})</span>`;
-        }
-
-        subscribeToCloudUpdates(user);
-      } catch (e) {
-        console.error("Failed to load cloud state:", e);
-        if (badge) {
-          badge.className = "badge-sample-data";
-          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: #ff4d4d;"></i> Cloud Table Setup Needed`;
-        }
-        alert(
-          "Signed in as " + user.email + ", but cloud sync could not read the 'watchlists' table.\n\n" +
-          "Make sure you created the 'watchlists' table and RLS policy in your Supabase SQL Editor.\n\nError: " + (e.message || e)
-        );
-      }
-    }
-
-    async function handleLogout() {
-      if (supabaseClient) {
-        if (cloudRealtimeChannel) {
-          supabaseClient.removeChannel(cloudRealtimeChannel);
-          cloudRealtimeChannel = null;
-        }
-        if (householdRealtimeChannel) {
-          supabaseClient.removeChannel(householdRealtimeChannel);
-          householdRealtimeChannel = null;
-        }
-        await supabaseClient.auth.signOut();
-        localStorage.removeItem("rollTheCredits_state");
-        window.location.reload();
-      }
-    }
-
-    async function syncToSupabase() {
-      if (!supabaseClient) return;
-      try {
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        if (!user) return;
-        currentCloudUser = user;
-
-        const badge = document.getElementById("dbStatusBadge");
-        if (badge) {
-          badge.className = "badge-sample-data live";
-          badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 8px;"></i> Syncing Cloud...`;
-        }
-
-        const nowIso = new Date().toISOString();
-        lastCloudSyncTimestamp = nowIso;
-
-        const { error } = await supabaseClient
-          .from("watchlists")
-          .upsert(
-            {
-              user_id: user.id,
-              username: user.email,
-              payload: appState,
-              updated_at: nowIso
-            },
-            { onConflict: "user_id" }
-          );
-
-        if (error) throw error;
-
-        // Also push latest household profiles/watchlists to shared household room if connected
-        if (appState.sharedHouseholdCode) {
-          const activeProfile = getActiveProfile();
-          const householdName = (activeProfile && activeProfile.household) ? activeProfile.household : "Main Household";
-          const localHouseholdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
-
-          // Fetch latest remote household profiles first so concurrent joins/edits don't overwrite each other
-          let mergedHouseholdProfiles = [...localHouseholdProfiles];
-          const { data: existingHh } = await supabaseClient
-            .from("households")
-            .select("payload")
-            .eq("invite_code", appState.sharedHouseholdCode.toUpperCase())
-            .maybeSingle();
-
-          if (existingHh && existingHh.payload && Array.isArray(existingHh.payload.profiles)) {
-            existingHh.payload.profiles.forEach(remoteProf => {
-              if (!mergedHouseholdProfiles.some(lp => lp.id === remoteProf.id)) {
-                mergedHouseholdProfiles.push(remoteProf);
-              }
-            });
-          }
-
-          await supabaseClient
-            .from("households")
-            .upsert(
-              {
-                invite_code: appState.sharedHouseholdCode.toUpperCase(),
-                household_name: householdName,
-                payload: {
-                  household: householdName,
-                  profiles: mergedHouseholdProfiles
-                },
-                updated_at: nowIso
-              },
-              { onConflict: "invite_code" }
-            );
-        }
-
-        if (badge) {
-          badge.className = "badge-sample-data live";
-          const hhTag = appState.sharedHouseholdCode ? ` • ${appState.sharedHouseholdCode}` : "";
-          badge.title = `Cloud Synced (${user.email}${hhTag}) — Click to sync now`;
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274; flex-shrink: 0;"></i> <span>Synced (${user.email}${hhTag})</span>`;
-        }
-      } catch (e) {
-        console.warn("Cloud sync error:", e);
-        const badge = document.getElementById("dbStatusBadge");
-        if (badge) {
-          badge.className = "badge-sample-data";
-          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: #ff4d4d;"></i> Cloud Sync Error`;
-        }
-      }
-    }
-
-    // Automatically pull latest cloud changes when returning to the browser tab, and flush pending sync on hide/unload
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden" && hasPendingCloudSync) {
-        clearTimeout(cloudSyncDebounceTimer);
-        hasPendingCloudSync = false;
-        syncToSupabase();
-      } else if (document.visibilityState === "visible" && isCloudConnected && currentCloudUser) {
-        refreshFromSupabase();
-      }
-    });
-
-    window.addEventListener("beforeunload", () => {
-      if (hasPendingCloudSync && isCloudConnected) {
-        clearTimeout(cloudSyncDebounceTimer);
-        hasPendingCloudSync = false;
-        syncToSupabase();
-      }
-    });
-
-    // Global Keyboard Shortcuts ('/' to focus active search input, 'Escape' to close open modals)
-    document.addEventListener("keydown", (e) => {
-      const tag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toLowerCase() : "";
-      const isTyping = tag === "input" || tag === "textarea" || tag === "select";
-
-      if (e.key === "Escape") {
-        closeAddMediaModal();
-        closeRateModal();
-        closeInfoModal();
-        closeProfileInfoModal();
-        closeDeleteConfirmModal();
-        const headerDropdown = document.getElementById("headerProfileDropdown");
-        if (headerDropdown) headerDropdown.style.display = "none";
-      } else if (e.key === "/" && !isTyping) {
-        const libView = document.getElementById("view-library");
-        const watchView = document.getElementById("view-watched");
-        if (libView && libView.classList.contains("active")) {
-          e.preventDefault();
-          document.getElementById("librarySearch")?.focus();
-        } else if (watchView && watchView.classList.contains("active")) {
-          e.preventDefault();
-          document.getElementById("watchedSearch")?.focus();
-        }
-      }
-    });
-
-    // Initialize UI on Load
-    window.addEventListener("DOMContentLoaded", async () => {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const inviteParam = urlParams.get("invite") || urlParams.get("join");
-        if (inviteParam) {
-          window.history.replaceState({}, document.title, window.location.pathname);
-          if (inviteParam.trim().toUpperCase().startsWith("RTC-")) {
-            pendingUrlInviteCode = inviteParam.trim().toUpperCase();
-          } else {
-            const hhName = await importHouseholdFromCode(inviteParam);
-            if (hhName) {
-              alert(`Invitation accepted! Welcome to household "${hhName}". All profiles and watchlists have been imported.`);
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("Invite detection error", e);
-      }
-
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-      } else {
-        applyThemeColor("#00b0ff");
-      }
-      updateHouseholdSyncBanner();
-      updateProfileUI();
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      updateGlobalStats();
-
-      updateStorageStatusBadge();
-      updatePrefillInstructions();
-
-      if (appState.settingsLanguage) {
-        document.getElementById("settingsLanguage").value = appState.settingsLanguage;
-      }
-      if (appState.settingsCountry) {
-        document.getElementById("settingsCountry").value = appState.settingsCountry;
-      }
-      if (appState.settingsRollSpeed) {
-        document.getElementById("settingsRollSpeed").value = appState.settingsRollSpeed;
-      }
-      if (appState.randomScope && document.getElementById("randomizerScopeSelect")) {
-        document.getElementById("randomizerScopeSelect").value = appState.randomScope;
-      }
-      const settingsApiKeyInput = document.getElementById("settingsApiKey");
-      if (settingsApiKeyInput) {
-        settingsApiKeyInput.value = getEffectiveOmdbApiKey();
-      }
-      
-      updateAgeRatingOptions();
-      initSupabase();
-
-      document.addEventListener("click", (e) => {
-        const dropdown = document.getElementById("imdbSearchDropdown");
-        const searchInput = document.getElementById("imdbSearchInput");
-        if (dropdown && searchInput && !dropdown.contains(e.target) && e.target !== searchInput) {
-          dropdown.style.display = "none";
-        }
-        
-        const headerDropdown = document.getElementById("headerProfileDropdown");
-        const headerBadge = document.getElementById("profileHeaderBadge");
-        if (headerDropdown && headerBadge && !headerBadge.contains(e.target)) {
-          headerDropdown.style.display = "none";
-        }
-      });
-    });
-
-    function updateViewSettings() {
-      appState.viewSize = document.getElementById("viewSizeSelect").value;
-      saveStateToLocalStorage();
-      renderLibrary();
-      if (appState.suggestedCurated.length > 0 || appState.suggestedNewReleases.length > 0) {
-        renderSuggestedShelves();
-      }
-    }
-
-    function updateWatchedViewSettings() {
-      appState.watchedViewSize = document.getElementById("watchedViewSizeSelect").value;
-      saveStateToLocalStorage();
-      renderWatched();
-    }
-
-    function toggleLibraryFiltersDrawer() {
-      const drawer = document.getElementById("libraryFiltersDrawer");
-      const btn = document.getElementById("btnToggleLibFilters");
-      if (drawer.style.display === "none" || drawer.style.display === "") {
-        drawer.style.display = "block";
-        btn.classList.add("active");
-        btn.innerHTML = `<i class="fa-solid fa-chevron-up"></i> Hide Filters`;
-      } else {
-        drawer.style.display = "none";
-        btn.classList.remove("active");
-        btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Filter &amp; Display`;
-      }
-    }
-
-    function toggleWatchedFiltersDrawer() {
-      const drawer = document.getElementById("watchedFiltersDrawer");
-      const btn = document.getElementById("btnToggleWatchedFilters");
-      if (drawer.style.display === "none" || drawer.style.display === "") {
-        drawer.style.display = "block";
-        btn.classList.add("active");
-        btn.innerHTML = `<i class="fa-solid fa-chevron-up"></i> Hide Filters`;
-      } else {
-        drawer.style.display = "none";
-        btn.classList.remove("active");
-        btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Filters`;
-      }
-    }
-
-    function toggleProfileDropdown(e) {
-      if (e) e.stopPropagation();
-      const dropdown = document.getElementById("headerProfileDropdown");
-      if (!dropdown) return;
-      const isVisible = dropdown.style.display === "block";
-      dropdown.style.display = isVisible ? "none" : "block";
-      if (!isVisible) {
-        renderHeaderProfileDropdown();
-      }
-    }
-
-    function renderHeaderProfileDropdown() {
-      const list = document.getElementById("headerDropdownProfilesList");
-      if (!list) return;
-      
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) return;
-      
-      const otherProfiles = appState.profiles.filter(p => p.id !== activeProfile.id);
-      
-      if (otherProfiles.length === 0) {
-        list.innerHTML = `<div style="padding: 10px 14px; font-size: 11px; color: var(--text-muted); font-style: italic; text-align: center;">No other profiles</div>`;
-        return;
-      }
-      
-      list.innerHTML = otherProfiles.map(p => `
-        <div class="dropdown-item" onclick="selectActiveProfile(${p.id}); toggleProfileDropdown(event);">
-          <span class="profile-avatar-circle" style="width: 20px; height: 20px; font-size: 10px; background-image: none; background-color: ${p.color}; border-radius: 50%;">${p.name.charAt(0).toUpperCase()}</span>
-          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px;">${p.name}</span>
-        </div>
-      `).join("");
-    }
-
-    function saveSystemSettings() {
-      appState.settingsLanguage = document.getElementById("settingsLanguage").value;
-      appState.settingsCountry = document.getElementById("settingsCountry").value;
-      appState.settingsRollSpeed = document.getElementById("settingsRollSpeed").value;
-      const enteredKey = document.getElementById("settingsApiKey").value.trim();
-      appState.omdbApiKey = enteredKey || DEFAULT_OMDB_API_KEY;
-      
-      saveStateToLocalStorage();
-      updateAgeRatingOptions();
-      updatePrefillInstructions();
-    }
-
-    function updateAgeRatingOptions() {
-      const country = appState.settingsCountry || "uk";
-      const label = document.getElementById("mediaAgeLabel");
-      const select = document.getElementById("mediaInputAge");
-      if (!label || !select) return;
-
-      let options = [];
-      if (country === "uk") {
-        label.innerText = "UK Age Rating";
-        options = ["U", "PG", "12A", "15", "18"];
-      } else if (country === "us") {
-        label.innerText = "US Age Rating";
-        options = ["G", "PG", "PG-13", "R", "NC-17"];
-      } else if (country === "ca") {
-        label.innerText = "CA Age Rating";
-        options = ["G", "PG", "14A", "18A"];
-      } else {
-        label.innerText = "AU Age Rating";
-        options = ["G", "PG", "M", "MA15+", "R18+"];
-      }
-
-      const currentVal = select.value;
-      select.innerHTML = options.map(opt => `<option value="${opt}">${opt}</option>`).join("");
-      
-      if (options.includes(currentVal)) {
-        select.value = currentVal;
-      } else {
-        select.selectedIndex = 0;
-      }
-    }
-
-    function exportWatchlistData() {
-      try {
-        const backupStr = JSON.stringify(appState, null, 2);
-        navigator.clipboard.writeText(backupStr).then(() => {
-          alert("Watchlist Backup copied to clipboard successfully! Paste it in a safe document to back up your profiles.");
-        }).catch(err => {
-          console.warn("Clipboard copy failed. Displaying backup directly:", err);
-          alert(backupStr);
-        });
-      } catch (e) {
-        alert("Failed to export data: " + e.message);
-      }
-    }
-
-    function triggerResetHousehold() {
-      const conf = confirm("Are you absolutely sure you want to reset the household database? This will permanently wipe all profiles, watchlists, ratings, and system configurations.");
-      if (conf) {
-        localStorage.removeItem("rollTheCredits_state");
-        appState = createFreshAppState();
-        saveStateToLocalStorage();
-        
-        const settingsApiKeyInput = document.getElementById("settingsApiKey");
-        if (settingsApiKeyInput) {
-          settingsApiKeyInput.value = DEFAULT_OMDB_API_KEY;
-        }
-        updatePrefillInstructions();
-
-        alert("Database wiped successfully. Let's create your first profile!");
-        
-        applyThemeColor("#00b0ff");
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        updateGlobalStats();
-        switchView("profile");
-      }
-    }
-
-    document.addEventListener("click", function(e) {
-      const dropdowns = document.querySelectorAll(".fav-suggestions");
-      dropdowns.forEach(menu => {
-        if (!menu.parentNode.contains(e.target)) {
-          menu.style.display = "none";
-        }
-      });
-    });
-
-    async function renderProfileFavoritesSection(profile) {
-      const favDisplay = document.getElementById("profileFavouritesDisplay");
-      const moviesGrid = document.getElementById("favMoviesCardsGrid");
-      const showsGrid = document.getElementById("favShowsCardsGrid");
-
-      if (!favDisplay || !moviesGrid || !showsGrid) return;
-
-      const moviesList = [profile.favMovie1, profile.favMovie2, profile.favMovie3].filter(Boolean);
-      const showsList = [profile.favShow1, profile.favShow2, profile.favShow3].filter(Boolean);
-
-      if (moviesList.length === 0 && showsList.length === 0) {
-        favDisplay.style.display = "none";
-        return;
-      }
-
-      favDisplay.style.display = "block";
-      moviesGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 13px;">
-          <i class="fa-solid fa-circle-notch fa-spin"></i> Loading Movies...
-        </div>
-      `;
-      showsGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 13px;">
-          <i class="fa-solid fa-circle-notch fa-spin"></i> Loading TV Shows...
-        </div>
-      `;
-
-      const moviePromises = moviesList.map(async (title) => {
-        return fetchSingleFavoriteMetadata(title, "movie");
-      });
-
-      const showPromises = showsList.map(async (title) => {
-        return fetchSingleFavoriteMetadata(title, "series");
-      });
-
-      const moviesMetadata = await Promise.all(moviePromises);
-      const showsMetadata = await Promise.all(showPromises);
-
-      renderFavoriteCards(moviesGrid, moviesMetadata);
-      renderFavoriteCards(showsGrid, showsMetadata);
-    }
-
-    async function fetchSingleFavoriteMetadata(title, type) {
-      const protocol = "https:" + "//";
-      try {
-        const data = await fetchOmdbCached(`t=${encodeURIComponent(title)}&type=${type}`);
-
-        if (data && data.Response === "True") {
-          let age = "U";
-          const rated = (data.Rated || "").toUpperCase();
-          if (rated.includes("R") || rated.includes("TV-MA") || rated.includes("18")) age = "18";
-          else if (rated.includes("15") || rated.includes("TV-14")) age = "15";
-          else if (rated.includes("PG-13") || rated.includes("12")) age = "12A";
-          else if (rated.includes("PG") || rated.includes("TV-PG")) age = "PG";
-
-          return {
-            title: data.Title,
-            type: type === "movie" ? "Movie" : "TV Show",
-            year: data.Year,
-            length: type === "movie" ? (data.Runtime || "120 mins") : (data.totalSeasons ? `${data.totalSeasons} Seasons` : "1 Season"),
-            age: age,
-            genres: data.Genre || "Drama",
-            desc: data.Plot && data.Plot !== "N/A" ? data.Plot : "No description available.",
-            poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
-            imdb: `${protocol}www.imdb.com/title/${data.imdbID}/`
-          };
-        }
-      } catch (e) {
-        console.warn("Failed to fetch favorite metadata for: " + title, e);
-      }
-
-      return {
-        title: title,
-        type: type === "movie" ? "Movie" : "TV Show",
-        year: "Unknown",
-        length: type === "movie" ? "120 mins" : "1 Season",
-        age: "PG",
-        genres: "Drama",
-        desc: "No description available.",
-        poster: "",
-        imdb: ""
-      };
-    }
-
-    function renderFavoriteCards(gridEl, items) {
-      if (!gridEl) return;
-      if (!items || items.length === 0) {
-        gridEl.innerHTML = `<div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 13px; font-style: italic;">No favourites set yet. Edit your profile to add your top picks!</div>`;
-        return;
-      }
-
-      gridEl.innerHTML = items.map(item => `
-        <div class="media-card" onclick='showInfoModal(${JSON.stringify(item).replace(/'/g, "&#39;")}, false, true)'>
-          <div class="media-poster-wrapper">
-            <span class="media-badge-type">${escapeHTML(item.type)}</span>
-            <span class="media-badge-age">${escapeHTML(item.age)}</span>
-            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
-          </div>
-          <div class="media-card-info">
-            <div>
-              <div class="media-title-row">
-                <h4 class="media-title">${escapeHTML(item.title)}</h4>
-              </div>
-              <div class="media-meta-row">
-                <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
-              </div>
-              <div class="media-genres">${escapeHTML(item.genres)}</div>
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    let favSearchTimers = {};
-    let favSearchPages = {};
-
-    function searchProfileFav(query, inputId, mediaType, page = 1) {
-      const suggestionsBox = document.getElementById(`${inputId}-suggestions`);
-      if (!suggestionsBox) return;
-
-      clearTimeout(favSearchTimers[inputId]);
-      if (favSearchAbortControllers[inputId]) {
-        favSearchAbortControllers[inputId].abort();
-      }
-
-      const raw = String(query || "").trim();
-      if (!raw) {
-        suggestionsBox.style.display = "none";
-        suggestionsBox.innerHTML = "";
-        favSearchPages[inputId] = 1;
-        return;
-      }
-
-      favSearchTimers[inputId] = setTimeout(async () => {
-        const controller = new AbortController();
-        favSearchAbortControllers[inputId] = controller;
-        try {
-          const directId = extractImdbIdFromInput(raw);
-          if (directId) {
-            const exact = await fetchOmdbCached(`i=${encodeURIComponent(directId)}`, controller.signal);
-            if (exact && exact.Response === "True") {
-              suggestionsBox.innerHTML = `
-                <div class="imdb-search-item" role="option" onmousedown="event.preventDefault(); selectProfileFavSuggestion('${inputId}', '${exact.Title.replace(/'/g, "\\'")}')">
-                  <span class="imdb-search-title">${escapeHTML(exact.Title)}</span>
-                  <span class="imdb-search-meta">${escapeHTML(exact.Year)}</span>
-                </div>
-              `;
-              suggestionsBox.style.display = "block";
-            }
-            return;
-          }
-
-          const { title, year } = parseTitleAndYearHint(raw);
-          const params = [`s=${encodeURIComponent(title)}`, `type=${mediaType}`, `page=${page}`];
-          if (year) params.push(`y=${year}`);
-
-          const data = await fetchOmdbCached(params.join("&"), controller.signal);
-
-          if (data && data.Response === "True" && Array.isArray(data.Search)) {
-            const total = parseInt(data.totalResults, 10) || data.Search.length;
-            const existingHTML = page > 1 ? (suggestionsBox.dataset.itemsHtml || "") : "";
-            const newItemsHTML = data.Search.map(item => `
-              <div class="imdb-search-item" role="option" onmousedown="event.preventDefault(); selectProfileFavSuggestion('${inputId}', '${item.Title.replace(/'/g, "\\'")}')">
-                <span class="imdb-search-title">${escapeHTML(item.Title)}</span>
-                <span class="imdb-search-meta">${escapeHTML(item.Year)}</span>
-              </div>
-            `).join("");
-
-            const combinedHTML = existingHTML + newItemsHTML;
-            suggestionsBox.dataset.itemsHtml = combinedHTML;
-            favSearchPages[inputId] = page;
-
-            const shownCount = page * 10;
-            const moreBtn = shownCount < total
-              ? `<div style="padding: 8px 12px; text-align: center; border-top: 1px solid var(--border-color); background: var(--bg-surface);">
-                   <button type="button" class="btn btn-secondary" style="font-size: 11px; padding: 4px 10px;" onmousedown="event.preventDefault(); event.stopPropagation(); searchProfileFav(document.getElementById('${inputId}').value, '${inputId}', '${mediaType}', ${page + 1})">
-                     Load More (${Math.min(shownCount, total)} of ${total})
-                   </button>
-                 </div>`
-              : "";
-
-            suggestionsBox.innerHTML = combinedHTML + moreBtn;
-            suggestionsBox.style.display = "block";
-          } else if (page === 1) {
-            suggestionsBox.innerHTML = `
-              <div style="padding: 10px 12px; font-size: 12px; color: var(--text-muted);">
-                ${escapeHTML(data?.Error || "No matches.")} Tip: add the year (e.g. <code>${escapeHTML(title)} 2024</code>) or paste an IMDb ID (<code>tt...</code>).
-              </div>
-            `;
-            suggestionsBox.style.display = "block";
-          }
-        } catch (err) {
-          if (err.name !== "AbortError") {
-            suggestionsBox.style.display = "none";
-          }
-        }
-      }, page > 1 ? 0 : 220);
-    }
-
-    function selectProfileFavSuggestion(inputId, title) {
-      const input = document.getElementById(inputId);
-      const suggestionsBox = document.getElementById(`${inputId}-suggestions`);
-      if (input) input.value = title;
-      if (suggestionsBox) {
-        suggestionsBox.style.display = "none";
-        suggestionsBox.innerHTML = "";
-      }
-    }
-
-    function switchView(viewName) {
-      document.querySelectorAll(".app-view").forEach(view => {
-        view.classList.remove("active");
-      });
-      const targetView = document.getElementById(`view-${viewName}`);
-      if (targetView) {
-        targetView.classList.add("active");
-      }
-
-      document.querySelectorAll(".nav-tab").forEach(tab => {
-        const onclickAttr = tab.getAttribute("onclick") || "";
-        tab.classList.toggle("active", onclickAttr.includes(`'${viewName}'`));
-      });
-
-      if (viewName === "library") {
-        renderLibrary();
-      } else if (viewName === "watched") {
-        renderWatched();
-      } else if (viewName === "upcoming") {
-        renderUpcoming();
-      } else if (viewName === "suggested") {
-        if ((appState.suggestedCurated || []).length === 0 && (appState.suggestedNewReleases || []).length === 0) {
-          renderSuggested();
-        } else {
-          renderSuggestedShelves();
-        }
-      } else if (viewName === "insights") {
-        renderInsights();
-      } else if (viewName === "profile") {
-        showProfileSwitcher();
-        updateProfileUI(true);
-      }
-    }
-
-    function updateStorageStatusBadge() {
-      const badge = document.getElementById("dbStatusBadge");
-      if (!badge) return;
-      if (isCloudConnected && currentCloudUser) {
-        badge.className = "badge-sample-data live";
-        const hhTag = appState.sharedHouseholdCode ? ` • ${appState.sharedHouseholdCode}` : "";
-        badge.title = `Cloud Synced (${currentCloudUser.email}${hhTag}) — Click to sync now`;
-        badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #23e274; flex-shrink: 0;"></i> <span>Synced (${currentCloudUser.email}${hhTag})</span>`;
-      } else {
-        badge.className = "badge-sample-data";
-        badge.title = "Operating in Local Storage Mode — Click to sign in";
-        badge.innerHTML = `<i class="fa-solid fa-hard-drive" style="color: #ffa500; flex-shrink: 0;"></i> <span>Local Storage Mode</span>`;
-      }
-    }
-
-    async function importHouseholdFromCode(code) {
-      try {
-        let cleanCode = code.trim();
-        if (cleanCode.includes("invite=")) {
-          cleanCode = decodeURIComponent(cleanCode.split("invite=")[1].split("&")[0]).trim();
-        } else if (cleanCode.includes("join=")) {
-          cleanCode = decodeURIComponent(cleanCode.split("join=")[1].split("&")[0]).trim();
-        }
-
-        // 1. Check if it is a Cloud Household Invite Code (e.g. RTC-XXXX)
-        if (/^RTC-[A-Z0-9]{4,8}$/i.test(cleanCode)) {
-          const upperCode = cleanCode.toUpperCase();
-          if (!supabaseClient || !isCloudConnected) {
-            alert("Please sign in with your email first so your account can connect to the live shared household!");
-            openSupabaseAuthOverlay();
-            return null;
-          }
-
-          const row = await pullSharedHouseholdFromCloud(upperCode);
-          if (row && row.household_name) {
-            // Tag profiles brought in from the remote household so we know which ones belong to this account if leaving later
-            const remoteIds = new Set((row.payload && Array.isArray(row.payload.profiles)) ? row.payload.profiles.map(p => p.id) : []);
-            appState.profiles.forEach(p => {
-              if (!remoteIds.has(p.id)) {
-                p.isLocalOwner = true;
-              }
-            });
-            // Push merged list (both host + invitee profiles) immediately so the host sees the invitee's profile too
-            await syncToSupabase();
-            return row.household_name;
-          } else {
-            alert(`No shared household found for code "${upperCode}". Make sure the host generated the invite link and ran the households SQL setup.`);
-            return null;
-          }
-        }
-
-        // 2. Fallback: Offline base64 snapshot invite code
-        const jsonStr = decodeURIComponent(escape(atob(cleanCode)));
-        const invitePayload = JSON.parse(jsonStr);
-        if (invitePayload && Array.isArray(invitePayload.profiles)) {
-          const targetHouseholdName = invitePayload.household || "Main Household";
-          (appState.profiles || []).forEach(localProf => {
-            localProf.household = targetHouseholdName;
-            localProf.isLocalOwner = true;
+          group.memberRatings.push({
+            profileId: item.watchedByProfileId,
+            name: item.watchedByProfileName || "Member",
+            color: item.watchedByProfileColor || "#00b0ff",
+            rating: Number(item.rating) || 0,
+            itemId: item.id,
+            scope: item.scope || "household"
           });
-          mergeSharedHouseholdProfiles(invitePayload);
-          saveStateToLocalStorage();
-          return targetHouseholdName;
         }
-        return null;
-      } catch (e) {
-        console.error("Failed to import household from code:", e);
-        return null;
-      }
-    }
+      });
 
-    async function leaveSharedHousehold() {
-      if (!appState.sharedHouseholdCode) return;
+      return Array.from(groupedMap.values()).map(group => {
+        const ratedList = group.memberRatings.filter(m => m.rating > 0);
+        const avgRating = ratedList.length > 0
+          ? ratedList.reduce((sum, m) => sum + m.rating, 0) / ratedList.length
+          : 0;
+        const activeMemberEntry = activeProfile
+          ? group.memberRatings.find(m => m.profileId === activeProfile.id)
+          : null;
 
-      const codeToLeave = appState.sharedHouseholdCode;
-      const confirmed = confirm(
-        `Are you sure you want to leave shared household (${codeToLeave})?\n\n` +
-        `Other members' profiles will be removed from your account, while your own profile(s) and watchlists remain intact.`
-      );
-      if (!confirmed) return;
-
-      try {
-        if (householdRealtimeChannel && supabaseClient) {
-          supabaseClient.removeChannel(householdRealtimeChannel);
-          householdRealtimeChannel = null;
-        }
-
-        // Remove local-owned profiles from the shared household room in Supabase so the host sees they left
-        if (supabaseClient && isCloudConnected && currentCloudUser) {
-          const { data: existingHh } = await supabaseClient
-            .from("households")
-            .select("household_name, payload")
-            .eq("invite_code", codeToLeave.toUpperCase())
-            .maybeSingle();
-
-          const localOwnedIds = new Set(
-            appState.profiles.filter(p => p.isLocalOwner).map(p => p.id)
-          );
-
-          if (existingHh && existingHh.payload && Array.isArray(existingHh.payload.profiles) && localOwnedIds.size > 0) {
-            const remainingProfiles = existingHh.payload.profiles.filter(p => !localOwnedIds.has(p.id));
-            await supabaseClient
-              .from("households")
-              .upsert(
-                {
-                  invite_code: codeToLeave.toUpperCase(),
-                  household_name: existingHh.household_name || "Main Household",
-                  payload: {
-                    household: existingHh.household_name || "Main Household",
-                    profiles: remainingProfiles
-                  },
-                  updated_at: new Date().toISOString()
-                },
-                { onConflict: "invite_code" }
-              );
-          }
-        }
-
-        // Keep local-owned profiles (or the currently active profile if none were flagged)
-        const keptProfiles = appState.profiles.filter(p => p.isLocalOwner);
-        if (keptProfiles.length > 0) {
-          appState.profiles = keptProfiles;
-        } else if (appState.profiles.length > 0) {
-          const active = getActiveProfile() || appState.profiles[0];
-          active.isLocalOwner = true;
-          appState.profiles = [active];
-        }
-
-        if (appState.profiles.length > 0 && !appState.profiles.some(p => p.id === appState.activeProfileId)) {
-          appState.activeProfileId = appState.profiles[0].id;
-        }
-
-        appState.sharedHouseholdCode = null;
-        saveStateToLocalStorage();
-
-        const activeProfile = getActiveProfile();
-        if (activeProfile) applyThemeColor(activeProfile.color);
-        updateHouseholdSyncBanner();
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        updateGlobalStats();
-        updateStorageStatusBadge();
-
-        alert(`You have left shared household (${codeToLeave}).`);
-      } catch (e) {
-        console.warn("Error while leaving shared household:", e);
-        appState.sharedHouseholdCode = null;
-        saveStateToLocalStorage();
-        updateHouseholdSyncBanner();
-        updateStorageStatusBadge();
-      }
-    }
-
-    function updateHouseholdSyncBanner() {
-      const banner = document.getElementById("activeHouseholdSyncBanner");
-      const label = document.getElementById("activeHouseholdCodeLabel");
-      if (!banner || !label) return;
-
-      if (appState.sharedHouseholdCode) {
-        banner.style.display = "flex";
-        label.innerText = appState.sharedHouseholdCode;
-      } else {
-        banner.style.display = "none";
-      }
-    }
-
-    async function generateHouseholdInviteCode() {
-      try {
-        const activeProfile = getActiveProfile();
-        if (!activeProfile) return null;
-        
-        const householdName = activeProfile.household || "Main Household";
-        const householdProfiles = appState.profiles.filter(p => (p.household || "Main Household") === householdName);
-
-        // If signed in to Supabase Cloud, create/reuse a short live RTC-XXXX invite code
-        if (supabaseClient && isCloudConnected && currentCloudUser) {
-          let code = appState.sharedHouseholdCode;
-          if (!code) {
-            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-            let suffix = "";
-            for (let i = 0; i < 6; i++) {
-              suffix += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            code = `RTC-${suffix}`;
-          }
-
-          const { error } = await supabaseClient
-            .from("households")
-            .upsert(
-              {
-                invite_code: code,
-                household_name: householdName,
-                owner_id: currentCloudUser.id,
-                payload: {
-                  household: householdName,
-                  profiles: householdProfiles
-                },
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: "invite_code" }
-            );
-
-          if (error) {
-            throw error;
-          }
-
-          appState.sharedHouseholdCode = code;
-          saveStateToLocalStorage();
-          subscribeToSharedHouseholdUpdates(code);
-          updateHouseholdSyncBanner();
-          return code;
-        }
-        
-        // Offline / Local fallback base64 snapshot
-        const invitePayload = {
-          household: householdName,
-          profiles: householdProfiles,
-          omdbApiKey: getEffectiveOmdbApiKey()
+        return {
+          ...group.representative,
+          _allEntries: group.entries,
+          _memberRatings: group.memberRatings,
+          _avgRating: avgRating,
+          _ratedCount: ratedList.length,
+          _activeMemberEntry: activeMemberEntry
         };
-        
-        const jsonStr = JSON.stringify(invitePayload);
-        const base64 = btoa(unescape(encodeURIComponent(jsonStr)));
-        return base64;
-      } catch (e) {
-        console.error("Failed to generate invite code", e);
-        alert("Could not create live household invite: " + (e.message || e) + "\n\nMake sure you ran the 'households' SQL snippet in your Supabase SQL Editor.");
-        return null;
-      }
-    }
-
-    async function triggerCreateInviteLink() {
-      const btn = document.getElementById("btnGenerateInvite");
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Generating...`;
-      }
-
-      try {
-        const code = await generateHouseholdInviteCode();
-        const container = document.getElementById("inviteLinkContainer");
-        const input = document.getElementById("settingsInviteUrl");
-        const codeBadge = document.getElementById("settingsInviteCodeBadge");
-        if (!code || !container || !input) {
-          if (!getActiveProfile()) {
-            alert("Please create at least one profile first!");
-          }
-          return;
-        }
-
-        const origin = window.location.origin + window.location.pathname;
-        const shareUrl = origin + "?invite=" + encodeURIComponent(code);
-        
-        if (codeBadge) {
-          codeBadge.innerText = code.startsWith("RTC-") ? code : "OFFLINE-SNAPSHOT";
-        }
-        input.value = shareUrl;
-        container.style.display = "block";
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> Generate Household Invite Link`;
-        }
-      }
-    }
-
-    function copyInviteCodeOnly() {
-      const badge = document.getElementById("settingsInviteCodeBadge");
-      if (!badge || !badge.innerText || badge.innerText === "OFFLINE-SNAPSHOT") {
-        copyInviteLinkToClipboard();
-        return;
-      }
-      navigator.clipboard.writeText(badge.innerText).then(() => {
-        alert(`Invite code "${badge.innerText}" copied to clipboard!`);
-      }).catch(() => {
-        alert(`Your invite code is: ${badge.innerText}`);
       });
     }
 
@@ -5433,25 +4132,25 @@
       container.className = `cards-grid size-${cardSize}`;
       container.innerHTML = "";
 
-      const filteredList = getHouseholdWatched().filter(item => {
+      const consolidatedAll = getConsolidatedHouseholdWatched();
+      const filteredList = consolidatedAll.filter(item => {
         const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
-                              item.desc.toLowerCase().includes(searchQuery) ||
-                              (Array.isArray(item.genres) ? item.genres.join(" ") : item.genres).toLowerCase().includes(searchQuery);
+                              (item.desc || "").toLowerCase().includes(searchQuery) ||
+                              (Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "")).toLowerCase().includes(searchQuery);
 
         const matchesType = (typeFilter === "all" || item.type === typeFilter);
 
-        let itemGenresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+        let itemGenresList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
 
-        const itemScope = item.scope || "household";
-        const matchesScope = (scopeFilter === "all" || itemScope === scopeFilter);
+        const matchesScope = scopeFilter === "all" || (item._allEntries || [item]).some(e => (e.scope || "household") === scopeFilter);
 
         return matchesSearch && matchesType && matchesGenre && matchesScope;
       });
 
       const watchedCountBadge = document.getElementById("watchedFilteredCountBadge");
       if (watchedCountBadge) {
-        const totalWatchedCount = getHouseholdWatched().length;
+        const totalWatchedCount = consolidatedAll.length;
         const shownWatchedCount = filteredList.length;
         watchedCountBadge.innerText = (shownWatchedCount === totalWatchedCount)
           ? `${shownWatchedCount} Title${shownWatchedCount === 1 ? "" : "s"}`
@@ -5460,10 +4159,12 @@
 
       const sortBy = document.getElementById("watchedSortBy") ? document.getElementById("watchedSortBy").value : "rating-desc";
       filteredList.sort((a, b) => {
+        const scoreA = a._avgRating || 0;
+        const scoreB = b._avgRating || 0;
         if (sortBy === "rating-desc") {
-          return (b.rating || 0) - (a.rating || 0);
+          return scoreB - scoreA;
         } else if (sortBy === "rating-asc") {
-          return (a.rating || 0) - (b.rating || 0);
+          return scoreA - scoreB;
         } else if (sortBy === "title-asc") {
           return a.title.localeCompare(b.title);
         } else if (sortBy === "title-desc") {
@@ -5487,20 +4188,44 @@
         return;
       }
 
+      const activeProfile = getActiveProfile();
       const fragment = document.createDocumentFragment();
       filteredList.forEach(item => {
         const card = document.createElement("div");
         card.className = "media-card";
+        card.style.height = "auto";
+        card.style.minHeight = cardSize === "compact" ? "390px" : "465px";
         card.onclick = () => showInfoModal(item, true);
 
-        const limitRating = Number(item.rating) || 0;
-        const formattedRating = formatStarRatingValue(limitRating);
+        const avgRating = item._avgRating || 0;
+        const formattedAvg = formatStarRatingValue(avgRating);
+        const posterBadgeText = item._ratedCount > 1
+          ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>`
+          : (avgRating > 0 ? `${formattedAvg}/10 <i class="fa-solid fa-star"></i>` : "Unrated");
+
+        const myRating = item._activeMemberEntry ? Number(item._activeMemberEntry.rating) || 0 : 0;
+        const memberPillsHTML = (item._memberRatings || []).map(mr => {
+          const isMe = activeProfile && mr.profileId === activeProfile.id;
+          const scoreLabel = mr.rating > 0 ? `${formatStarRatingValue(mr.rating)}/10 ★` : "Unrated";
+          return `
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid ${isMe ? mr.color : "var(--border-color)"}; color: var(--text-main);">
+              <span style="width: 6px; height: 6px; border-radius: 50%; background: ${mr.color};"></span>
+              ${escapeHTML(mr.name)}: <span style="color: ${mr.rating > 0 ? "#ffd700" : "var(--text-muted)"};">${scoreLabel}</span>
+            </span>
+          `;
+        }).join("");
+
+        const inlineStarBar = buildInteractiveStarBarHTML(
+          myRating,
+          (val) => `rateWatchedTitleForActiveProfile(${item.id}, ${val})`,
+          cardSize === "compact" ? "12px" : "14px"
+        );
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
-            <div class="media-rating-overlay">${limitRating > 0 ? formattedRating + '/10 <i class="fa-solid fa-star"></i>' : 'Unrated'}</div>
+            <div class="media-rating-overlay">${posterBadgeText}</div>
             <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
@@ -5516,16 +4241,22 @@
                 ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
               </div>
               ${getPlatformBadgesHTML(item.platforms)}
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                ${(item.scope || 'household') === 'private' ? 
-                  `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watched Log` : 
-                  `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared Log`
-                }
+              <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;">
+                ${memberPillsHTML}
+              </div>
+              <div onclick="event.stopPropagation()" style="margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border-color);">
+                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
+                  <span>${activeProfile ? `${escapeHTML(activeProfile.name)}'s Rating` : "Your Rating"}</span>
+                  <span style="color: #ffd700;">${myRating > 0 ? `${formatStarRatingValue(myRating)}/10` : "Tap stars to rate"}</span>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 2px;">
+                  ${inlineStarBar}
+                </div>
               </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
               <button class="btn-card-action" onclick="moveWatchedBackToLibrary(${item.id})" title="Move back to Library">
-                <i class="fa-solid fa-rotate-left"></i> Move to Library
+                <i class="fa-solid fa-rotate-left"></i> To Library
               </button>
               <button class="btn-card-action" style="flex: 0 0 36px;" onclick="requestDeleteFromWatched(${item.id})" title="Delete">
                 <i class="fa-solid fa-trash-can"></i>
@@ -5536,6 +4267,60 @@
         fragment.appendChild(card);
       });
       container.appendChild(fragment);
+    }
+
+    function rateWatchedTitleForActiveProfile(referenceItemId, newRating) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      const refItem = findMediaItemById(referenceItemId);
+      if (!refItem) return;
+
+      const normTitle = (refItem.title || "").trim().toLowerCase();
+      const normType = (refItem.type || "").trim().toLowerCase();
+
+      if (!Array.isArray(activeProfile.watched)) {
+        activeProfile.watched = [];
+      }
+
+      let existingForActive = activeProfile.watched.find(
+        w => (w.title || "").trim().toLowerCase() === normTitle &&
+             (w.type || "").trim().toLowerCase() === normType
+      );
+
+      if (existingForActive) {
+        existingForActive.rating = Number(newRating);
+      } else {
+        existingForActive = {
+          id: Date.now(),
+          title: refItem.title,
+          type: refItem.type,
+          year: refItem.year,
+          length: refItem.length,
+          age: refItem.age,
+          genres: Array.isArray(refItem.genres) ? [...refItem.genres] : (refItem.genres || "").split(",").map(g => g.trim()),
+          imdb: refItem.imdb,
+          desc: refItem.desc,
+          poster: refItem.poster,
+          platforms: Array.isArray(refItem.platforms) ? [...refItem.platforms] : [],
+          collection: refItem.collection || "",
+          rating: Number(newRating),
+          scope: "household",
+          watchedByProfileId: activeProfile.id,
+          watchedByProfileName: activeProfile.name
+        };
+        activeProfile.watched.unshift(existingForActive);
+      }
+
+      saveStateToLocalStorage();
+      renderWatched();
+      updateGlobalStats();
+
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        showInfoModal(existingForActive, true);
+      }
+      showToast(`Rated "${refItem.title}" ${formatStarRatingValue(newRating)}/10 as ${activeProfile.name}`, "success");
     }
 
     // Modal Add Media Control
@@ -7964,6 +6749,582 @@
     function triggerRemoveSuggestedByTitle(title, shelfType = "both") {
       dismissSuggestedTitle(title, shelfType);
     }
+
+    // --- VIEW NAVIGATION & DRAWER CONTROLS ---
+    function switchView(viewName) {
+      document.querySelectorAll(".app-view").forEach(v => v.classList.remove("active"));
+      const targetView = document.getElementById(`view-${viewName}`);
+      if (targetView) targetView.classList.add("active");
+
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        const onclickAttr = tab.getAttribute("onclick") || "";
+        tab.classList.toggle("active", onclickAttr.includes(`'${viewName}'`));
+      });
+
+      if (viewName === "library") renderLibrary();
+      else if (viewName === "watched") renderWatched();
+      else if (viewName === "upcoming") renderUpcoming();
+      else if (viewName === "insights") renderInsights();
+      else if (viewName === "suggested") {
+        if ((appState.suggestedCurated && appState.suggestedCurated.length > 0) ||
+            (appState.suggestedNewReleases && appState.suggestedNewReleases.length > 0)) {
+          renderSuggestedShelves();
+        } else {
+          renderSuggested();
+        }
+      } else if (viewName === "profile") {
+        showProfileSwitcher();
+        updateProfileUI(true);
+      } else if (viewName === "settings") {
+        loadSystemSettingsUI();
+      }
+    }
+
+    function toggleProfileDropdown(event) {
+      if (event) event.stopPropagation();
+      const dropdown = document.getElementById("headerProfileDropdown");
+      if (!dropdown) return;
+      const isOpen = dropdown.style.display === "block";
+      if (isOpen) {
+        dropdown.style.display = "none";
+        return;
+      }
+
+      const listEl = document.getElementById("headerDropdownProfilesList");
+      const activeProfile = getActiveProfile();
+      if (listEl) {
+        listEl.innerHTML = (appState.profiles || []).map(p => {
+          const isCurrent = activeProfile && p.id === activeProfile.id;
+          return `
+            <div class="dropdown-item" onclick="selectActiveProfile(${p.id}); document.getElementById('headerProfileDropdown').style.display='none';">
+              <span style="width: 18px; height: 18px; border-radius: 50%; background: ${p.color}; color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">
+                ${escapeHTML(p.name.charAt(0).toUpperCase())}
+              </span>
+              <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: ${isCurrent ? '700' : '500'};">${escapeHTML(p.name)}</span>
+              ${isCurrent ? `<i class="fa-solid fa-check" style="color: var(--accent); font-size: 11px;"></i>` : ""}
+            </div>
+          `;
+        }).join("");
+      }
+
+      const cloudAuthItem = document.getElementById("dropdownCloudAuthItem");
+      if (cloudAuthItem) {
+        cloudAuthItem.innerHTML = isCloudConnected && currentCloudUser
+          ? `<i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Sign Out (${escapeHTML(currentCloudUser.email || "Cloud")})`
+          : `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
+        cloudAuthItem.onclick = () => {
+          dropdown.style.display = "none";
+          if (isCloudConnected && currentCloudUser) {
+            signOutSupabase();
+          } else {
+            openSupabaseAuthOverlay();
+          }
+        };
+      }
+
+      dropdown.style.display = "block";
+    }
+
+    function toggleLibraryFiltersDrawer() {
+      const drawer = document.getElementById("libraryFiltersDrawer");
+      if (drawer) drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    }
+
+    function toggleWatchedFiltersDrawer() {
+      const drawer = document.getElementById("watchedFiltersDrawer");
+      if (drawer) drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    }
+
+    function updateViewSettings() {
+      const sel = document.getElementById("viewSizeSelect");
+      if (sel) {
+        appState.viewSize = sel.value;
+        saveStateToLocalStorage();
+        renderLibrary();
+      }
+    }
+
+    function updateWatchedViewSettings() {
+      const sel = document.getElementById("watchedViewSizeSelect");
+      if (sel) {
+        appState.watchedViewSize = sel.value;
+        saveStateToLocalStorage();
+        renderWatched();
+      }
+    }
+
+    function updateAgeRatingOptions() {
+      const ageSelect = document.getElementById("mediaInputAge");
+      if (!ageSelect) return;
+      const country = appState.settingsCountry || "uk";
+      const ratingsByCountry = {
+        uk: ["U", "PG", "12A", "15", "18"],
+        us: ["G", "PG", "PG-13", "R", "NC-17"],
+        ca: ["G", "PG", "14A", "18A"],
+        au: ["G", "PG", "M", "MA15+", "R18+"]
+      };
+      const options = ratingsByCountry[country] || ratingsByCountry.uk;
+      ageSelect.innerHTML = options.map(r => `<option value="${r}">${r}</option>`).join("");
+    }
+
+    function getHouseholdUpcoming() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return [];
+      const householdName = activeProfile.household || "Main Household";
+      const combined = [];
+      (appState.profiles || []).forEach(profile => {
+        if ((profile.household || "Main Household") !== householdName) return;
+        (profile.upcoming || []).forEach(item => {
+          const scope = item.scope || "household";
+          if (scope === "household" || profile.id === activeProfile.id) {
+            combined.push(item);
+          }
+        });
+      });
+      return combined;
+    }
+
+    // --- PROFILE FAVOURITES SEARCH & RENDER ---
+    function renderProfileFavoritesSection(profile) {
+      const section = document.getElementById("profileFavouritesDisplay");
+      const moviesGrid = document.getElementById("favMoviesCardsGrid");
+      const showsGrid = document.getElementById("favShowsCardsGrid");
+      if (!section || !moviesGrid || !showsGrid || !profile) return;
+
+      const movies = [profile.favMovie1, profile.favMovie2, profile.favMovie3].filter(Boolean);
+      const shows = [profile.favShow1, profile.favShow2, profile.favShow3].filter(Boolean);
+
+      if (movies.length === 0 && shows.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      moviesGrid.innerHTML = movies.length > 0
+        ? movies.map((m, idx) => `
+            <div class="media-card" onclick="showQuickTitleSearch('${m.replace(/'/g, "\\'")}', 'movie')">
+              <div class="media-poster-wrapper">
+                <span class="media-badge-type">#${idx + 1} Movie</span>
+                <img class="media-poster" src="${FALLBACK_POSTER_URL}" alt="${escapeHTML(m)}">
+              </div>
+              <div class="media-card-info">
+                <div class="media-title">${escapeHTML(m)}</div>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="font-size: 12px; color: var(--text-muted); grid-column: 1 / -1;">No favourite movies selected.</div>`;
+
+      showsGrid.innerHTML = shows.length > 0
+        ? shows.map((s, idx) => `
+            <div class="media-card" onclick="showQuickTitleSearch('${s.replace(/'/g, "\\'")}', 'series')">
+              <div class="media-poster-wrapper">
+                <span class="media-badge-type">#${idx + 1} Show</span>
+                <img class="media-poster" src="${FALLBACK_POSTER_URL}" alt="${escapeHTML(s)}">
+              </div>
+              <div class="media-card-info">
+                <div class="media-title">${escapeHTML(s)}</div>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="font-size: 12px; color: var(--text-muted); grid-column: 1 / -1;">No favourite TV shows selected.</div>`;
+    }
+
+    function searchProfileFav(query, inputId, omdbType) {
+      const box = document.getElementById(`${inputId}-suggestions`);
+      if (!box) return;
+      const trimmed = String(query || "").trim();
+      if (trimmed.length < 2) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      if (favSearchAbortControllers[inputId]) {
+        favSearchAbortControllers[inputId].abort();
+      }
+      const controller = new AbortController();
+      favSearchAbortControllers[inputId] = controller;
+
+      fetchOmdbCached(`s=${encodeURIComponent(trimmed)}&type=${omdbType}&page=1`, controller.signal)
+        .then(data => {
+          if (data && data.Response === "True" && Array.isArray(data.Search)) {
+            box.innerHTML = data.Search.slice(0, 6).map(item => `
+              <div class="imdb-search-item" onmousedown="event.preventDefault(); document.getElementById('${inputId}').value='${item.Title.replace(/'/g, "\\'")}'; document.getElementById('${inputId}-suggestions').style.display='none';">
+                <span class="imdb-search-title">${escapeHTML(item.Title)}</span>
+                <span class="imdb-search-meta">${escapeHTML(item.Year || "")}</span>
+              </div>
+            `).join("");
+            box.style.display = "block";
+          } else {
+            box.style.display = "none";
+          }
+        })
+        .catch(() => {});
+    }
+
+    // --- SYSTEM SETTINGS, BACKUP & HOUSEHOLD INVITES ---
+    function loadSystemSettingsUI() {
+      const langEl = document.getElementById("settingsLanguage");
+      const countryEl = document.getElementById("settingsCountry");
+      const apiEl = document.getElementById("settingsApiKey");
+      const speedEl = document.getElementById("settingsRollSpeed");
+      if (langEl) langEl.value = appState.settingsLanguage || "en";
+      if (countryEl) countryEl.value = appState.settingsCountry || "uk";
+      if (apiEl) apiEl.value = getEffectiveOmdbApiKey();
+      if (speedEl) speedEl.value = appState.settingsRollSpeed || "cinematic";
+      updateHouseholdSyncBanner();
+    }
+
+    function saveSystemSettings() {
+      appState.settingsLanguage = document.getElementById("settingsLanguage")?.value || "en";
+      appState.settingsCountry = document.getElementById("settingsCountry")?.value || "uk";
+      appState.omdbApiKey = document.getElementById("settingsApiKey")?.value.trim() || DEFAULT_OMDB_API_KEY;
+      appState.settingsRollSpeed = document.getElementById("settingsRollSpeed")?.value || "cinematic";
+      saveStateToLocalStorage();
+      updateAgeRatingOptions();
+    }
+
+    function updateHouseholdSyncBanner() {
+      const banner = document.getElementById("activeHouseholdSyncBanner");
+      const codeLabel = document.getElementById("activeHouseholdCodeLabel");
+      if (!banner || !codeLabel) return;
+      if (appState.sharedHouseholdCode) {
+        banner.style.display = "flex";
+        codeLabel.innerText = appState.sharedHouseholdCode;
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    async function triggerCreateInviteLink() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        showToast("Create a profile first before generating an invite.", "error");
+        return;
+      }
+      const code = appState.sharedHouseholdCode || `RTC-${Math.floor(1000 + Math.random() * 9000)}`;
+      appState.sharedHouseholdCode = code;
+      saveStateToLocalStorage(false, true);
+
+      const url = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(code)}`;
+      const container = document.getElementById("inviteLinkContainer");
+      const codeBadge = document.getElementById("settingsInviteCodeBadge");
+      const urlInput = document.getElementById("settingsInviteUrl");
+      if (container) container.style.display = "block";
+      if (codeBadge) codeBadge.innerText = code;
+      if (urlInput) urlInput.value = url;
+      updateHouseholdSyncBanner();
+    }
+
+    function copyInviteCodeOnly() {
+      const code = appState.sharedHouseholdCode || document.getElementById("settingsInviteCodeBadge")?.innerText || "";
+      if (!code) return;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast(`Copied invite code ${code}!`, "success");
+      }).catch(() => {
+        showToast(`Invite code: ${code}`, "info");
+      });
+    }
+
+    async function importHouseholdFromCode(rawInput) {
+      const match = String(rawInput || "").match(/RTC-\d{4,8}/i);
+      const code = match ? match[0].toUpperCase() : String(rawInput || "").trim().toUpperCase();
+      if (!code) return null;
+      appState.sharedHouseholdCode = code;
+      saveStateToLocalStorage(false, true);
+      if (isCloudConnected) {
+        await refreshFromSupabase();
+      }
+      const active = getActiveProfile();
+      return active ? (active.household || code) : code;
+    }
+
+    function leaveSharedHousehold() {
+      appState.sharedHouseholdCode = null;
+      saveStateToLocalStorage(false, true);
+      updateHouseholdSyncBanner();
+      updateProfileUI();
+      showToast("Disconnected from shared household sync.", "info");
+    }
+
+    function exportWatchlistData() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `roll-the-credits-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Watchlist backup exported!", "success");
+    }
+
+    function triggerResetHousehold() {
+      appState = createFreshAppState();
+      saveStateToLocalStorage(false, true);
+      updateProfileUI();
+      renderLibrary();
+      renderWatched();
+      renderUpcoming();
+      updateGlobalStats();
+      showToast("Household database reset.", "info");
+    }
+
+    // --- SUPABASE AUTHENTICATION & CLOUD SYNC ---
+    function switchAuthTab(mode) {
+      authMode = mode === "signup" ? "signup" : "signin";
+      const tabIn = document.getElementById("tabSignIn");
+      const tabUp = document.getElementById("tabSignUp");
+      const title = document.getElementById("authTitle");
+      const subtitle = document.getElementById("authSubtitle");
+      const submitBtn = document.getElementById("btnAuthSubmit");
+      const feedback = document.getElementById("authFeedbackMsg");
+
+      if (tabIn) tabIn.classList.toggle("active", authMode === "signin");
+      if (tabUp) tabUp.classList.toggle("active", authMode === "signup");
+      if (title) title.innerText = authMode === "signup" ? "Create Account" : "Sign In";
+      if (subtitle) subtitle.innerText = authMode === "signup"
+        ? "Create a free cloud account to sync your household across devices"
+        : "Access your watchlist from any device";
+      if (submitBtn) {
+        submitBtn.innerHTML = authMode === "signup"
+          ? `<i class="fa-solid fa-user-plus"></i> Create Account`
+          : `<i class="fa-solid fa-right-to-bracket"></i> Sign In`;
+      }
+      if (feedback) {
+        feedback.className = "auth-feedback-msg";
+        feedback.innerText = "";
+      }
+    }
+
+    function setAuthFeedback(message, type = "error") {
+      const feedback = document.getElementById("authFeedbackMsg");
+      if (!feedback) return;
+      feedback.className = `auth-feedback-msg ${type}`;
+      feedback.innerText = message;
+    }
+
+    function openSupabaseAuthOverlay() {
+      const overlay = document.getElementById("supabaseAuthOverlay");
+      if (overlay) overlay.classList.add("open");
+    }
+
+    function closeSupabaseAuthOverlay() {
+      const overlay = document.getElementById("supabaseAuthOverlay");
+      if (overlay) overlay.classList.remove("open");
+    }
+
+    function continueInLocalMode() {
+      closeSupabaseAuthOverlay();
+      updateDbStatusBadge();
+      const active = getActiveProfile();
+      if (active) {
+        applyThemeColor(active.color);
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      } else {
+        updateProfileUI();
+      }
+    }
+
+    function updateDbStatusBadge() {
+      const badge = document.getElementById("dbStatusBadge");
+      if (!badge) return;
+      if (isCloudConnected && currentCloudUser) {
+        badge.className = "badge-sample-data live";
+        badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> <span>Cloud Synced (${escapeHTML(currentCloudUser.email || "Connected")})</span>`;
+      } else {
+        badge.className = "badge-sample-data";
+        badge.innerHTML = `<i class="fa-solid fa-hard-drive" style="color: var(--text-muted);"></i> <span>Local Storage Mode</span>`;
+      }
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      const email = document.getElementById("authEmail")?.value.trim() || "";
+      const password = document.getElementById("authPassword")?.value || "";
+      const submitBtn = document.getElementById("btnAuthSubmit");
+
+      if (!supabaseClient) {
+        setAuthFeedback("Cloud client unavailable. Use Local Storage Mode below.", "error");
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${authMode === "signup" ? "Creating Account..." : "Signing In..."}`;
+      }
+
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) {
+            setAuthFeedback(error.message || "Sign up failed.", "error");
+          } else if (data?.user && !data?.session) {
+            setAuthFeedback("Account created! Check your email inbox to confirm your address, then sign in.", "success");
+          } else if (data?.session?.user) {
+            await onCloudAuthenticated(data.session.user);
+            showToast("Account created & signed in!", "success");
+          }
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) {
+            setAuthFeedback(error.message || "Invalid email or password.", "error");
+          } else if (data?.user) {
+            await onCloudAuthenticated(data.user);
+            showToast("Signed in & synced!", "success");
+          }
+        }
+      } catch (err) {
+        setAuthFeedback(err?.message || "Authentication request failed.", "error");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = authMode === "signup"
+            ? `<i class="fa-solid fa-user-plus"></i> Create Account`
+            : `<i class="fa-solid fa-right-to-bracket"></i> Sign In`;
+        }
+      }
+    }
+
+    async function signOutSupabase() {
+      try {
+        if (supabaseClient) {
+          await supabaseClient.auth.signOut();
+        }
+      } catch (e) {
+        // Ignore signOut network errors
+      }
+      isCloudConnected = false;
+      currentCloudUser = null;
+      updateDbStatusBadge();
+      openSupabaseAuthOverlay();
+      showToast("Signed out of cloud sync.", "info");
+    }
+
+    async function onCloudAuthenticated(user) {
+      currentCloudUser = user;
+      isCloudConnected = true;
+      closeSupabaseAuthOverlay();
+      updateDbStatusBadge();
+
+      await refreshFromSupabase();
+
+      const active = getActiveProfile();
+      if (active) {
+        applyThemeColor(active.color);
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      } else {
+        updateProfileUI();
+      }
+    }
+
+    async function syncToSupabase() {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      try {
+        await supabaseClient
+          .from("user_watchlists")
+          .upsert({
+            user_id: currentCloudUser.id,
+            state_json: appState,
+            updated_at: new Date().toISOString()
+          }, { onConflict: "user_id" });
+      } catch (e) {
+        console.warn("Cloud sync write skipped:", e);
+      }
+    }
+
+    async function refreshFromSupabase() {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("user_watchlists")
+          .select("state_json")
+          .eq("user_id", currentCloudUser.id)
+          .maybeSingle();
+
+        if (!error && data && data.state_json && typeof data.state_json === "object") {
+          appState = { ...createFreshAppState(), ...data.state_json };
+          if (!Array.isArray(appState.profiles)) appState.profiles = [];
+          saveStateToLocalStorage(true);
+        } else if (!error && !data && appState.profiles.length > 0) {
+          await syncToSupabase();
+        }
+      } catch (e) {
+        console.warn("Cloud sync read skipped:", e);
+      }
+    }
+
+    async function initSupabase() {
+      const setupNotice = document.getElementById("supabaseSetupNotice");
+      const hasValidConfig = SUPABASE_URL && SUPABASE_ANON_KEY &&
+        !SUPABASE_URL.includes("YOUR_PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR_ANON");
+
+      if (!hasValidConfig || !window.supabase) {
+        if (setupNotice) setupNotice.style.display = "block";
+        updateDbStatusBadge();
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data } = await supabaseClient.auth.getSession();
+        if (data?.session?.user) {
+          await onCloudAuthenticated(data.session.user);
+        } else {
+          updateDbStatusBadge();
+        }
+
+        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+          if (event === "SIGNED_IN" && session?.user) {
+            await onCloudAuthenticated(session.user);
+          } else if (event === "SIGNED_OUT") {
+            isCloudConnected = false;
+            currentCloudUser = null;
+            updateDbStatusBadge();
+          }
+        });
+      } catch (e) {
+        console.warn("Supabase initialization error:", e);
+        updateDbStatusBadge();
+      }
+    }
+
+    // --- DOMContentLoaded STARTUP ---
+    document.addEventListener("DOMContentLoaded", () => {
+      document.addEventListener("click", () => {
+        const dropdown = document.getElementById("headerProfileDropdown");
+        if (dropdown) dropdown.style.display = "none";
+      });
+
+      const active = getActiveProfile();
+      if (active) {
+        applyThemeColor(active.color);
+        updateProfileUI(true);
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      } else {
+        updateProfileUI(true);
+      }
+
+      const randomScopeEl = document.getElementById("randomizerScopeSelect");
+      if (randomScopeEl && appState.randomScope) {
+        randomScopeEl.value = appState.randomScope;
+      }
+      selectRandomType(appState.randomType || "all");
+
+      initSupabase();
+    });
   </script>
 </body>
 </html>
