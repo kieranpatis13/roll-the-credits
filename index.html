@@ -1331,6 +1331,7 @@
     .platform-badge.now { background-color: rgba(17, 169, 176, 0.15); color: #11a9b0; border-color: rgba(17, 169, 176, 0.4); }
     .platform-badge.paramount { background-color: rgba(0, 87, 231, 0.15); color: #33a3ff; border-color: rgba(0, 87, 231, 0.4); }
     .platform-badge.crunchyroll { background-color: rgba(255, 102, 0, 0.15); color: #ff6600; border-color: rgba(255, 102, 0, 0.4); }
+    .platform-badge.cinema { background-color: rgba(255, 193, 7, 0.15); color: #ffd54f; border-color: rgba(255, 193, 7, 0.45); }
 
     .platforms-container {
       display: flex;
@@ -1705,6 +1706,9 @@
         <button class="nav-tab" onclick="switchView('suggested')">
           <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
         </button>
+        <button class="nav-tab" onclick="switchView('upcoming')">
+          <i class="fa-solid fa-calendar-plus"></i> Upcoming
+        </button>
         <button class="nav-tab" onclick="switchView('insights')">
           <i class="fa-solid fa-chart-pie"></i> Insights
         </button>
@@ -2012,6 +2016,46 @@
           <i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular — Last 12 Months (2 TV Shows &amp; 2 Movies)
         </h3>
         <div id="newReleasesContainer" class="cards-grid size-compact"></div>
+      </section>
+
+      <!-- 3.3 UPCOMING RELEASES VIEW -->
+      <section id="view-upcoming" class="app-view">
+        <div class="section-title-bar">
+          <h2 class="section-headline">
+            <i class="fa-solid fa-calendar-plus"></i> Upcoming Releases
+            <span id="upcomingCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
+          </h2>
+          <button class="btn btn-primary" onclick="openAddMediaModal('upcoming')">
+            <i class="fa-solid fa-plus"></i> Add Upcoming Title
+          </button>
+        </div>
+
+        <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
+          <div class="search-input-wrapper" style="flex: 1; min-width: 240px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+            <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films &amp; TV shows..." oninput="renderUpcoming()" style="width: 100%; padding-left: 36px;">
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-label">Type</span>
+            <select id="upcomingFilterType" class="form-select" onchange="renderUpcoming()">
+              <option value="all">All Types</option>
+              <option value="Movie">Movies</option>
+              <option value="TV Show">TV Shows</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-label">Sort By</span>
+            <select id="upcomingSortBy" class="form-select" onchange="renderUpcoming()">
+              <option value="release-asc">UK Release Date (Soonest)</option>
+              <option value="release-desc">UK Release Date (Furthest)</option>
+              <option value="title-asc">Title (A-Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="upcomingContainer" class="cards-grid"></div>
       </section>
 
       <!-- 3.5 INSIGHTS VIEW -->
@@ -2492,6 +2536,11 @@
             </select>
           </div>
 
+          <div class="form-field" id="mediaUkReleaseField" style="display: none;">
+            <label for="mediaInputUkRelease">UK Release Date</label>
+            <input type="date" id="mediaInputUkRelease" class="form-input">
+          </div>
+
           <div class="form-field form-grid-full">
             <label for="mediaInputGenres">Genres (comma separated)</label>
             <input type="text" id="mediaInputGenres" class="form-input" placeholder="e.g. Sci-Fi, Action, Thriller" required>
@@ -2520,6 +2569,7 @@
           <div class="form-field form-grid-full">
             <label>Available Streaming Platforms</label>
             <div class="checkbox-grid">
+              <label class="checkbox-label" id="cinemaPlatformOptionLabel" style="display: none;"><input type="checkbox" value="Cinema" name="platformOption"> Cinema</label>
               <label class="checkbox-label"><input type="checkbox" value="Netflix" name="platformOption"> Netflix</label>
               <label class="checkbox-label"><input type="checkbox" value="Disney+" name="platformOption"> Disney+</label>
               <label class="checkbox-label"><input type="checkbox" value="Prime Video" name="platformOption"> Prime Video</label>
@@ -2958,7 +3008,8 @@
           ${platforms.map(p => {
             let cls = "appletv";
             let norm = p.toLowerCase();
-            if (norm.includes("netflix")) cls = "netflix";
+            if (norm.includes("cinema")) cls = "cinema";
+            else if (norm.includes("netflix")) cls = "netflix";
             else if (norm.includes("disney")) cls = "disney";
             else if (norm.includes("prime")) cls = "prime";
             else if (norm.includes("apple")) cls = "appletv";
@@ -3147,6 +3198,36 @@
         return combined;
       } catch (e) {
         console.warn("Failed to collect household watched items:", e);
+        return [];
+      }
+    }
+
+    function getHouseholdUpcoming() {
+      try {
+        const activeProfile = getActiveProfile();
+        if (!activeProfile) return [];
+        const householdName = activeProfile.household || "Main Household";
+        const combined = [];
+
+        appState.profiles.forEach(profile => {
+          const sameHousehold = (profile.household || "Main Household") === householdName;
+          if (!sameHousehold) return;
+
+          (profile.upcoming || []).forEach(item => {
+            const scope = item.scope || "household";
+            if (scope === "household" || profile.id === activeProfile.id) {
+              combined.push({
+                ...item,
+                addedByProfileId: item.addedByProfileId || profile.id,
+                addedByProfileName: item.addedByProfileName || profile.name
+              });
+            }
+          });
+        });
+
+        return combined;
+      } catch (e) {
+        console.warn("Failed to collect household upcoming items:", e);
         return [];
       }
     }
@@ -4185,6 +4266,8 @@
         renderLibrary();
       } else if (viewName === "watched") {
         renderWatched();
+      } else if (viewName === "upcoming") {
+        renderUpcoming();
       } else if (viewName === "suggested") {
         if ((appState.suggestedCurated || []).length === 0 && (appState.suggestedNewReleases || []).length === 0) {
           renderSuggested();
@@ -4896,6 +4979,7 @@
           isLocalOwner: true,
           library: [],
           watched: [],
+          upcoming: [],
           favMovie1: favMovie1,
           favMovie2: favMovie2,
           favMovie3: favMovie3,
@@ -5321,7 +5405,9 @@
     }
 
     // Modal Add Media Control
-    function openAddMediaModal() {
+    let addMediaTargetMode = "library";
+
+    function openAddMediaModal(targetMode = "library") {
       const activeProfile = getActiveProfile();
       if (!activeProfile) {
         alert("Please create a profile first before adding media!");
@@ -5329,16 +5415,36 @@
         return;
       }
 
+      addMediaTargetMode = targetMode === "upcoming" ? "upcoming" : "library";
       appState.editingMediaId = null;
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
-        modalTitle.innerHTML = `<i class="fa-solid fa-film"></i> Add Title to Library`;
+        modalTitle.innerHTML = addMediaTargetMode === "upcoming"
+          ? `<i class="fa-solid fa-calendar-plus"></i> Add Upcoming UK Release`
+          : `<i class="fa-solid fa-film"></i> Add Title to Library`;
       }
       const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
-      if (saveBtn) saveBtn.innerText = "Save to Library";
+      if (saveBtn) {
+        saveBtn.innerText = addMediaTargetMode === "upcoming" ? "Save to Upcoming" : "Save to Library";
+      }
+
+      const ukReleaseField = document.getElementById("mediaUkReleaseField");
+      const ukReleaseInput = document.getElementById("mediaInputUkRelease");
+      if (ukReleaseField) {
+        ukReleaseField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
+      }
+
+      const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
+      if (cinemaOptionLabel) {
+        cinemaOptionLabel.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
+      }
 
       const form = document.getElementById("addMediaForm");
       if (form) form.reset();
+
+      if (ukReleaseInput) {
+        ukReleaseInput.value = "";
+      }
 
       document.getElementById("mediaInputType").value = "Movie";
       document.getElementById("mediaInputScope").value = "household";
@@ -5362,6 +5468,7 @@
     function openEditMediaModal(item) {
       if (!item) return;
 
+      addMediaTargetMode = item.ukReleaseDate !== undefined ? "upcoming" : "library";
       appState.editingMediaId = item.id;
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
@@ -5369,6 +5476,19 @@
       }
       const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
       if (saveBtn) saveBtn.innerText = "Update Title";
+
+      const ukReleaseField = document.getElementById("mediaUkReleaseField");
+      const ukReleaseInput = document.getElementById("mediaInputUkRelease");
+      if (ukReleaseField) {
+        ukReleaseField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
+      }
+      const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
+      if (cinemaOptionLabel) {
+        cinemaOptionLabel.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
+      }
+      if (ukReleaseInput) {
+        ukReleaseInput.value = item.ukReleaseDate || "";
+      }
 
       document.getElementById("mediaInputTitle").value = item.title || "";
       document.getElementById("mediaInputType").value = item.type || "Movie";
@@ -5871,15 +5991,27 @@
           document.getElementById("mediaInputDesc").value = mappedDesc;
           document.getElementById("mediaInputPoster").value = mappedPoster;
 
-          const detectedPlats = autoDetectPlatforms(data.Title, mappedGenres);
+          // Auto-fill UK release date when OMDb provides a valid release date
+          const ukReleaseInput = document.getElementById("mediaInputUkRelease");
+          if (ukReleaseInput && data.Released && data.Released !== "N/A") {
+            const parsedRel = new Date(data.Released);
+            if (!isNaN(parsedRel.getTime())) {
+              const isoDate = parsedRel.toISOString().split("T")[0];
+              ukReleaseInput.value = isoDate;
+            }
+          }
+          const detectedPlats = addMediaTargetMode === "upcoming" && mappedType === "Movie"
+            ? ["Cinema"]
+            : autoDetectPlatforms(data.Title, mappedGenres);
           const checkboxes = document.querySelectorAll('input[name="platformOption"]');
           checkboxes.forEach(cb => {
             cb.checked = detectedPlats.includes(cb.value);
           });
 
           const prefillInstr = document.getElementById("prefillInstructions");
+          const saveTargetLabel = addMediaTargetMode === "upcoming" ? "Save to Upcoming" : "Save to Library";
           if (prefillInstr) {
-            prefillInstr.innerHTML = `<span style="color: #00e676; font-weight: 700;"><i class="fa-solid fa-check-circle"></i> Prefilled "${escapeHTML(data.Title)}"!</span> Verify details below and click <strong>Save to Library</strong>.`;
+            prefillInstr.innerHTML = `<span style="color: #00e676; font-weight: 700;"><i class="fa-solid fa-check-circle"></i> Prefilled "${escapeHTML(data.Title)}"!</span> Verify details below and click <strong>${saveTargetLabel}</strong>.`;
           }
           if (statusEl) statusEl.textContent = "Prefilled ✓";
           showToast(`Prefilled "${data.Title}" from OMDb`, "success");
@@ -5917,6 +6049,7 @@
       const poster = document.getElementById("mediaInputPoster").value.trim();
       const scope = document.getElementById("mediaInputScope").value;
       const collection = document.getElementById("mediaInputCollection").value.trim();
+      const ukReleaseDate = document.getElementById("mediaInputUkRelease")?.value || "";
 
       const selectedPlatforms = [];
       document.querySelectorAll('input[name="platformOption"]:checked').forEach(cb => {
@@ -5931,6 +6064,9 @@
           let item = (prof.library || []).find(i => i.id === appState.editingMediaId);
           if (!item) {
             item = (prof.watched || []).find(i => i.id === appState.editingMediaId);
+          }
+          if (!item) {
+            item = (prof.upcoming || []).find(i => i.id === appState.editingMediaId);
           }
           if (item) {
             foundItem = item;
@@ -5951,8 +6087,35 @@
           foundItem.scope = scope;
           foundItem.collection = collection;
           foundItem.platforms = selectedPlatforms;
+          if (addMediaTargetMode === "upcoming" || foundItem.ukReleaseDate !== undefined) {
+            foundItem.ukReleaseDate = ukReleaseDate;
+          }
         }
         appState.editingMediaId = null;
+      } else if (addMediaTargetMode === "upcoming") {
+        if (!Array.isArray(activeProfile.upcoming)) {
+          activeProfile.upcoming = [];
+        }
+        const newUpcoming = {
+          id: Date.now(),
+          title,
+          type,
+          year,
+          length,
+          age,
+          genres: genresList,
+          imdb,
+          desc,
+          poster,
+          scope,
+          collection,
+          ukReleaseDate,
+          platforms: selectedPlatforms,
+          addedByProfileId: activeProfile.id,
+          addedByProfileName: activeProfile.name
+        };
+        activeProfile.upcoming.unshift(newUpcoming);
+        showToast(`Added "${title}" to Upcoming Releases!`, "success");
       } else {
         const newMedia = {
           id: Date.now(),
@@ -5979,8 +6142,211 @@
       populateGenreDropdowns();
       renderLibrary();
       renderWatched();
+      renderUpcoming();
       updateGlobalStats();
       closeAddMediaModal();
+    }
+
+    // --- UPCOMING RELEASES RENDERING & ACTIONS ---
+    function formatUkReleaseDisplay(dateStr, fallbackYear) {
+      if (!dateStr) {
+        return {
+          formattedDate: fallbackYear ? `TBA ${fallbackYear}` : "UK Date TBA",
+          countdownLabel: "Coming Soon",
+          isReleased: false,
+          sortTime: Number.MAX_SAFE_INTEGER
+        };
+      }
+      const parsed = new Date(dateStr + "T00:00:00");
+      if (isNaN(parsed.getTime())) {
+        return {
+          formattedDate: dateStr,
+          countdownLabel: "Coming Soon",
+          isReleased: false,
+          sortTime: Number.MAX_SAFE_INTEGER
+        };
+      }
+
+      const formattedDate = parsed.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((parsed.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+      let countdownLabel = "";
+      let isReleased = false;
+      if (diffDays < 0) {
+        countdownLabel = "Out Now in UK";
+        isReleased = true;
+      } else if (diffDays === 0) {
+        countdownLabel = "Releases Today!";
+        isReleased = true;
+      } else if (diffDays === 1) {
+        countdownLabel = "Tomorrow";
+      } else if (diffDays <= 30) {
+        countdownLabel = `In ${diffDays} days`;
+      } else {
+        const months = Math.round(diffDays / 30);
+        countdownLabel = `In ~${months} mo${months === 1 ? "" : "s"}`;
+      }
+
+      return {
+        formattedDate,
+        countdownLabel,
+        isReleased,
+        sortTime: parsed.getTime()
+      };
+    }
+
+    function renderUpcoming() {
+      const container = document.getElementById("upcomingContainer");
+      if (!container) return;
+
+      const searchQuery = (document.getElementById("upcomingSearch")?.value || "").toLowerCase();
+      const typeFilter = document.getElementById("upcomingFilterType")?.value || "all";
+      const sortBy = document.getElementById("upcomingSortBy")?.value || "release-asc";
+
+      const allUpcoming = getHouseholdUpcoming();
+      const filtered = allUpcoming.filter(item => {
+        const genresStr = Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "");
+        const matchesSearch = (item.title || "").toLowerCase().includes(searchQuery) ||
+                              (item.desc || "").toLowerCase().includes(searchQuery) ||
+                              genresStr.toLowerCase().includes(searchQuery);
+        const matchesType = (typeFilter === "all" || item.type === typeFilter);
+        return matchesSearch && matchesType;
+      });
+
+      filtered.sort((a, b) => {
+        const infoA = formatUkReleaseDisplay(a.ukReleaseDate, a.year);
+        const infoB = formatUkReleaseDisplay(b.ukReleaseDate, b.year);
+        if (sortBy === "release-asc") {
+          return infoA.sortTime - infoB.sortTime;
+        } else if (sortBy === "release-desc") {
+          return infoB.sortTime - infoA.sortTime;
+        } else if (sortBy === "title-asc") {
+          return (a.title || "").localeCompare(b.title || "");
+        }
+        return 0;
+      });
+
+      const countBadge = document.getElementById("upcomingCountBadge");
+      if (countBadge) {
+        countBadge.innerText = `${filtered.length} Title${filtered.length === 1 ? "" : "s"}`;
+      }
+
+      container.innerHTML = "";
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <i class="fa-solid fa-calendar-plus empty-state-icon"></i>
+            <h4 class="empty-state-title">No upcoming releases tracked yet</h4>
+            <p class="empty-state-text">Use OMDb search via <strong>Add Upcoming Title</strong> to track upcoming UK film and TV show release dates.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      filtered.forEach(item => {
+        const relInfo = formatUkReleaseDisplay(item.ukReleaseDate, item.year);
+        const card = document.createElement("div");
+        card.className = "media-card";
+        card.onclick = () => showInfoModal(item, false, false, true);
+
+        card.innerHTML = `
+          <div class="media-poster-wrapper">
+            <span class="media-badge-type">${escapeHTML(item.type)}</span>
+            <span class="media-badge-age">${escapeHTML(item.age)}</span>
+            <div class="media-rating-overlay" style="color: ${relInfo.isReleased ? "#23e274" : "var(--accent)"};">
+              <i class="fa-solid fa-calendar-day"></i> ${escapeHTML(relInfo.countdownLabel)}
+            </div>
+            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+          </div>
+          <div class="media-card-info">
+            <div>
+              <div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px;">
+                <i class="fa-solid fa-flag"></i> UK Release: ${escapeHTML(relInfo.formattedDate)}
+              </div>
+              <div class="media-title-row">
+                <h4 class="media-title">${escapeHTML(item.title)}</h4>
+              </div>
+              <div class="media-meta-row">
+                <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
+                <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
+              </div>
+              <div class="media-genres">
+                ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
+              </div>
+              ${getPlatformBadgesHTML(item.platforms)}
+            </div>
+            <div class="card-actions-overlay" onclick="event.stopPropagation()">
+              <button class="btn-card-action btn-mark-watched" onclick="moveUpcomingToLibrary(${item.id})" title="Move to Library watchlist">
+                <i class="fa-solid fa-list-check"></i> To Library
+              </button>
+              <button class="btn-card-action" style="flex: 0 0 36px;" onclick="requestDeleteFromUpcoming(${item.id})" title="Delete">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        fragment.appendChild(card);
+      });
+      container.appendChild(fragment);
+    }
+
+    function moveUpcomingToLibrary(id) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      let targetItem = null;
+      let ownerProfile = null;
+      for (const prof of appState.profiles) {
+        const found = (prof.upcoming || []).find(i => i.id === id);
+        if (found) {
+          targetItem = found;
+          ownerProfile = prof;
+          break;
+        }
+      }
+      if (!targetItem || !ownerProfile) return;
+
+      ownerProfile.upcoming = ownerProfile.upcoming.filter(i => i.id !== id);
+      const { ukReleaseDate, ...libraryRest } = targetItem;
+      activeProfile.library.unshift({
+        ...libraryRest,
+        addedByProfileId: libraryRest.addedByProfileId || activeProfile.id,
+        addedByProfileName: libraryRest.addedByProfileName || activeProfile.name
+      });
+
+      saveStateToLocalStorage();
+      populateGenreDropdowns();
+      renderUpcoming();
+      renderLibrary();
+      updateGlobalStats();
+      showToast(`Moved "${targetItem.title}" to your Library!`, "success");
+    }
+
+    function requestDeleteFromUpcoming(id) {
+      let targetItem = null;
+      for (const prof of appState.profiles) {
+        const item = (prof.upcoming || []).find(i => i.id === id);
+        if (item) {
+          targetItem = item;
+          break;
+        }
+      }
+      if (!targetItem) return;
+
+      pendingDeleteId = id;
+      pendingDeleteSource = "upcoming";
+      document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
+      document.getElementById("btnConfirmDeleteAction").onclick = executeConfirmDelete;
+      document.getElementById("confirmDeleteModal").classList.add("open");
     }
 
     // --- DELETION CONFIRMATION ---
@@ -6052,6 +6418,14 @@
         populateGenreDropdowns();
         renderWatched();
         updateGlobalStats();
+      } else if (pendingDeleteSource === "upcoming") {
+        appState.profiles.forEach(prof => {
+          if (prof.upcoming) {
+            prof.upcoming = prof.upcoming.filter(item => item.id !== pendingDeleteId);
+          }
+        });
+        saveStateToLocalStorage();
+        renderUpcoming();
       }
 
       closeDeleteConfirmModal();
@@ -6215,7 +6589,7 @@
       if (modal) modal.classList.remove("open");
     }
 
-    function showInfoModal(item, isWatched = false, isSuggestedOrFav = false) {
+    function showInfoModal(item, isWatched = false, isSuggestedOrFav = false, isUpcoming = false) {
       if (!item) return;
 
       const modal = document.getElementById("infoMediaModal");
@@ -6405,7 +6779,19 @@
       }
 
       // Action Buttons
-      if (isSuggestedOrFav) {
+      if (isUpcoming) {
+        editBtn.style.display = "inline-flex";
+        editBtn.onclick = () => {
+          closeInfoModal();
+          openEditMediaModal(item);
+        };
+        actionBtn.style.display = "inline-flex";
+        actionBtn.innerHTML = `<i class="fa-solid fa-list-check"></i> Move to Library`;
+        actionBtn.onclick = () => {
+          closeInfoModal();
+          moveUpcomingToLibrary(item.id);
+        };
+      } else if (isSuggestedOrFav) {
         editBtn.style.display = "none";
         actionBtn.style.display = "inline-flex";
         actionBtn.innerHTML = `<i class="fa-solid fa-plus"></i> Add to Library`;
