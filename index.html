@@ -264,17 +264,6 @@
       color: var(--accent);
       border-bottom-color: var(--accent);
     }
-    .auth-notice-box {
-      background-color: rgba(255, 165, 0, 0.1);
-      border: 1px solid rgba(255, 165, 0, 0.3);
-      color: #ffb74d;
-      font-size: 12px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      margin-bottom: 16px;
-      line-height: 1.45;
-      text-align: left;
-    }
     .auth-feedback-msg {
       font-size: 12px;
       margin-top: 10px;
@@ -316,6 +305,11 @@
 
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -1139,19 +1133,6 @@
       flex-wrap: wrap;
     }
 
-    .star-icon {
-      cursor: pointer;
-      transition: var(--transition-fast);
-      position: relative;
-      display: inline-block;
-    }
-
-    .star-icon.active,
-    .star-icon:hover {
-      color: #ffd700;
-      transform: scale(1.12);
-    }
-
     .half-star-wrapper {
       position: relative;
       display: inline-flex;
@@ -1923,10 +1904,6 @@
       <i class="fa-solid fa-clapperboard supabase-auth-logo"></i>
       <h2 class="supabase-auth-title" id="authTitle">Sign In</h2>
       <p class="supabase-auth-subtitle" id="authSubtitle">Access your watchlist from any device</p>
-
-      <div id="supabaseSetupNotice" class="auth-notice-box" style="display: none;">
-        <i class="fa-solid fa-triangle-exclamation"></i> <strong>Cloud Sync Setup Needed:</strong> Replace <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in the script with your project keys to enable cloud login, or continue offline below.
-      </div>
      
       <div id="authFormArea">
         <div class="auth-tabs">
@@ -3157,6 +3134,11 @@
     let isPullingCloudUpdates = false;
     let cloudAutoSyncPollInterval = null;
 
+    // Ephemeral in-memory pools & safe modal item lookup registry (kept out of Supabase sync payload)
+    let ephemeralSuggestedCuratedPool = [];
+    let ephemeralSuggestedNewReleasesPool = [];
+    const modalItemLookupRegistry = new Map();
+
     // --- STRICTLY ISOLATED STORAGE KEYS (LOCAL GUEST VS PER-EMAIL CLOUD ACCOUNT) ---
     const LEGACY_STORAGE_KEY = "rollTheCredits_state";
     const GUEST_STORAGE_KEY = "rollTheCredits_state_local_guest";
@@ -3241,14 +3223,16 @@
       if (!rawObj || typeof rawObj !== "object") return fresh;
 
       const merged = { ...fresh, ...rawObj };
-      merged.viewSize = "compact";
-      merged.watchedViewSize = "compact";
+      // Strip legacy bloat properties so state stays lean
+      delete merged.viewSize;
+      delete merged.watchedViewSize;
+      delete merged.suggestedCuratedPool;
+      delete merged.suggestedNewReleasesPool;
+
       if (!Array.isArray(merged.profiles)) merged.profiles = [];
       if (!Array.isArray(merged.deletedProfileIds)) merged.deletedProfileIds = [];
       if (!merged.mediaTransitions || typeof merged.mediaTransitions !== "object") merged.mediaTransitions = {};
       if (!Array.isArray(merged.dismissedSuggestions)) merged.dismissedSuggestions = [];
-      if (!Array.isArray(merged.suggestedCuratedPool)) merged.suggestedCuratedPool = [];
-      if (!Array.isArray(merged.suggestedNewReleasesPool)) merged.suggestedNewReleasesPool = [];
       if (!merged.omdbApiKey || !merged.omdbApiKey.trim()) {
         merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       }
@@ -3420,8 +3404,6 @@
     // Save state strictly to the active mode's storage bucket (Guest Local Storage OR Cloud Account Cache + Supabase)
     function saveStateToLocalStorage(skipSync = false, immediateSync = false) {
       try {
-        appState.viewSize = "compact";
-        appState.watchedViewSize = "compact";
         const targetKey = getStorageKeyForCurrentSession();
         localStorage.setItem(targetKey, JSON.stringify(appState));
 
@@ -3622,12 +3604,8 @@
         pendingWatchedId: null,
         pendingWatchedFromSuggestedTitle: null,
         suggestedCurated: [],
-        suggestedCuratedPool: [],
         suggestedNewReleases: [],
-        suggestedNewReleasesPool: [],
         dismissedSuggestions: [],
-        viewSize: "compact",
-        watchedViewSize: "compact",
         settingsLanguage: "en",
         settingsCountry: "uk",
         settingsRollSpeed: "cinematic",
@@ -3911,9 +3889,9 @@
           if (inputEl) inputEl.value = "";
 
           appState.suggestedCurated = [];
-          appState.suggestedCuratedPool = [];
+          ephemeralSuggestedCuratedPool = [];
           appState.suggestedNewReleases = [];
-          appState.suggestedNewReleasesPool = [];
+          ephemeralSuggestedNewReleasesPool = [];
 
           const activeProfile = getActiveProfile();
           if (activeProfile) applyThemeColor(activeProfile.color);
@@ -4077,7 +4055,6 @@
     }
 
     let selectedFormColor = "#00b0ff";
-    let currentFormAvatarSeed = null;
 
     function selectProfileColor(color) {
       selectedFormColor = color;
@@ -4103,9 +4080,9 @@
     function selectActiveProfile(id) {
       appState.activeProfileId = id;
       appState.suggestedCurated = [];
-      appState.suggestedCuratedPool = [];
+      ephemeralSuggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
-      appState.suggestedNewReleasesPool = [];
+      ephemeralSuggestedNewReleasesPool = [];
       saveStateToLocalStorage(false, true);
       
       const activeProfile = getActiveProfile();
@@ -4233,7 +4210,6 @@
       document.getElementById("profileFavShow3").value = "";
       document.getElementById("btnDeleteProfile").style.display = "none";
       
-      currentFormAvatarSeed = Math.random();
       selectProfileColor("#e50914");
       updateFormAvatarPreview();
       
@@ -4265,7 +4241,6 @@
         document.getElementById("btnDeleteProfile").style.display = "none";
       }
 
-      currentFormAvatarSeed = p.avatarSeed || Math.random();
       selectProfileColor(p.color);
       updateFormAvatarPreview();
       
@@ -4296,7 +4271,6 @@
           p.household = householdVal;
           p.householdCode = appState.sharedHouseholdCode || p.householdCode || null;
           p.color = selectedFormColor;
-          p.avatarSeed = currentFormAvatarSeed;
           p.favMovie1 = favMovie1;
           p.favMovie2 = favMovie2;
           p.favMovie3 = favMovie3;
@@ -4319,7 +4293,6 @@
           ownerUserId: currentCloudUser ? currentCloudUser.id : null,
           ownerEmail: currentCloudUser ? (currentCloudUser.email || null) : null,
           color: selectedFormColor,
-          avatarSeed: currentFormAvatarSeed,
           isLocalOwner: true,
           updatedAt: nowIso,
           library: [],
@@ -4342,9 +4315,9 @@
       }
 
       appState.suggestedCurated = [];
-      appState.suggestedCuratedPool = [];
+      ephemeralSuggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
-      appState.suggestedNewReleasesPool = [];
+      ephemeralSuggestedNewReleasesPool = [];
 
       saveStateToLocalStorage(false, true);
       
@@ -6420,6 +6393,19 @@
       return null;
     }
 
+    function registerModalItem(key, itemObj) {
+      if (!key || !itemObj) return;
+      modalItemLookupRegistry.set(String(key), itemObj);
+    }
+
+    function openRegisteredModalItem(key, isWatched = false) {
+      const target = modalItemLookupRegistry.get(String(key)) || findMediaItemById(Number(key));
+      if (target) {
+        closeInfoModal();
+        showInfoModal(target, isWatched);
+      }
+    }
+
     // Detail View Modal Logic
     function parseTotalSeasonsCount(item) {
       let totalSeasons = 1;
@@ -6627,28 +6613,48 @@
         document.getElementById("infoAddedBy").innerText = `${item.addedByProfileName || 'Profile Owner'} (${(item.scope || 'household') === 'private' ? 'Private Watchlist' : 'Household Shared'})`;
         document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="font-size: 12px; color: var(--text-muted);">None tagged</span>';
         
-        const sortedCollectionItems = [...item.items].sort(compareMediaChronologically);
+        // Include any already-watched entries from this collection so multi-part progress is visible
+        const colKey = normalizeCollectionKey(item.collectionName);
+        const watchedInCollection = getConsolidatedHouseholdWatched()
+          .filter(w => normalizeCollectionKey(w.collection) === colKey)
+          .map(w => ({ ...w, _alreadyWatchedInCol: true }));
+
+        const mergedCollectionEntries = [...item.items, ...watchedInCollection].sort(compareMediaChronologically);
+        const firstUnwatchedIdx = mergedCollectionEntries.findIndex(entry => !entry._alreadyWatchedInCol);
+
         let listHtml = `<div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px;"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological Watch Order</div>`;
         listHtml += `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; max-height: 240px; overflow-y: auto;">`;
-        sortedCollectionItems.forEach((subItem, idx) => {
-          const isNextUp = idx === 0;
+        mergedCollectionEntries.forEach((subItem, idx) => {
+          const isAlreadyWatched = Boolean(subItem._alreadyWatchedInCol);
+          const isNextUp = !isAlreadyWatched && idx === firstUnwatchedIdx;
+          const regKey = `col_${subItem.id}_${idx}`;
+          registerModalItem(regKey, subItem);
+
+          const statusTag = isAlreadyWatched
+            ? `<span style="font-size: 10px; color: #00e676; font-weight: 800; margin-left: 4px;"><i class="fa-solid fa-circle-check"></i> WATCHED</span>`
+            : (isNextUp ? `<span style="font-size: 10px; color: var(--accent); font-weight: 800; margin-left: 4px;">(NEXT UP)</span>` : "");
+
+          const actionsHTML = isAlreadyWatched
+            ? `<span style="font-size: 11px; color: #00e676; font-weight: 700; padding: 4px 8px;"><i class="fa-solid fa-check"></i> Done</span>`
+            : `<button class="btn-card-action btn-mark-watched" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); openRateModal(${subItem.id})">
+                 <i class="fa-solid fa-check"></i> Mark Watched
+               </button>
+               <button class="btn-card-action" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); deleteFromLibrary(${subItem.id})">
+                 <i class="fa-solid fa-trash-can"></i>
+               </button>`;
+
           listHtml += `
-            <div style="display: flex; align-items: center; justify-content: space-between; background-color: ${isNextUp ? 'rgba(0, 176, 255, 0.08)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${isNextUp ? 'rgba(0, 176, 255, 0.4)' : 'var(--border-color)'}; border-radius: var(--radius-sm); padding: 8px 12px; gap: 12px;">
-              <div style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1;" onclick="closeInfoModal(); showInfoModal(${JSON.stringify(subItem).replace(/"/g, '&quot;')}, ${isWatched})">
-                <span style="min-width: 22px; height: 22px; border-radius: 50%; background: ${isNextUp ? 'var(--accent)' : 'rgba(255,255,255,0.1)'}; color: ${isNextUp ? '#000' : 'var(--text-main)'}; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">${idx + 1}</span>
+            <div style="display: flex; align-items: center; justify-content: space-between; background-color: ${isNextUp ? 'rgba(0, 176, 255, 0.08)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${isNextUp ? 'rgba(0, 176, 255, 0.4)' : 'var(--border-color)'}; border-radius: var(--radius-sm); padding: 8px 12px; gap: 12px; opacity: ${isAlreadyWatched ? '0.78' : '1'};">
+              <div style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1;" onclick="openRegisteredModalItem('${regKey}', ${isAlreadyWatched})">
+                <span style="min-width: 22px; height: 22px; border-radius: 50%; background: ${isAlreadyWatched ? '#00e676' : (isNextUp ? 'var(--accent)' : 'rgba(255,255,255,0.1)')}; color: ${(isAlreadyWatched || isNextUp) ? '#000' : 'var(--text-main)'}; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">${idx + 1}</span>
                 <img src="${getPoster(subItem.poster, subItem.title)}" onerror="handlePosterError(this)" style="width: 32px; height: 48px; border-radius: 3px; object-fit: cover;">
                 <div>
-                  <div style="font-size: 13px; font-weight: bold; color: var(--text-main);">${escapeHTML(subItem.title)} ${isNextUp ? '<span style="font-size: 10px; color: var(--accent); font-weight: 800; margin-left: 4px;">(NEXT UP)</span>' : ''}</div>
+                  <div style="font-size: 13px; font-weight: bold; color: var(--text-main);">${escapeHTML(subItem.title)} ${statusTag}</div>
                   <div style="font-size: 11px; color: var(--text-muted);">${escapeHTML(subItem.year)} &bull; ${escapeHTML(subItem.length)}</div>
                 </div>
               </div>
-              <div style="display: flex; gap: 6px;">
-                <button class="btn-card-action btn-mark-watched" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); openRateModal(${subItem.id})">
-                  <i class="fa-solid fa-check"></i> Mark Watched
-                </button>
-                <button class="btn-card-action" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); deleteFromLibrary(${subItem.id})">
-                  <i class="fa-solid fa-trash-can"></i>
-                </button>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                ${actionsHTML}
               </div>
             </div>
           `;
@@ -7504,7 +7510,7 @@
         .sort((a, b) => b.matchScore - a.matchScore)
         .map(x => x.item);
 
-      appState.suggestedCuratedPool = detailedCandidates;
+      ephemeralSuggestedCuratedPool = detailedCandidates;
       appState.suggestedCurated = pickBalancedQuartet(detailedCandidates, excluded);
       saveStateToLocalStorage();
     }
@@ -7589,7 +7595,7 @@
         .sort((a, b) => b.popularityScore - a.popularityScore)
         .map(x => x.item);
 
-      appState.suggestedNewReleasesPool = recentPopular;
+      ephemeralSuggestedNewReleasesPool = recentPopular;
       appState.suggestedNewReleases = pickBalancedQuartet(recentPopular, excluded);
       saveStateToLocalStorage();
     }
@@ -7816,7 +7822,7 @@
       const inNewReleases = (appState.suggestedNewReleases || []).some(i => i.title === title);
 
       if (sectionKey === "curated" || inCurated) {
-        appState.suggestedCurated = pickBalancedQuartet(appState.suggestedCuratedPool || [], excluded);
+        appState.suggestedCurated = pickBalancedQuartet(ephemeralSuggestedCuratedPool || [], excluded);
         if (appState.suggestedCurated.length < 4) {
           await fetchCuratedSuggestionsPool();
         }
@@ -7824,7 +7830,7 @@
       }
 
       if (sectionKey === "newReleases" || inNewReleases) {
-        appState.suggestedNewReleases = pickBalancedQuartet(appState.suggestedNewReleasesPool || [], excluded);
+        appState.suggestedNewReleases = pickBalancedQuartet(ephemeralSuggestedNewReleasesPool || [], excluded);
         if (appState.suggestedNewReleases.length < 4) {
           await fetchTrendingRecentReleasesPool();
         }
@@ -8130,38 +8136,42 @@
         };
       };
 
-      const renderCards = (items, grid) => {
-        grid.innerHTML = items.map(item => `
-          <div class="media-card" onclick='showInfoModal(${JSON.stringify(item).replace(/'/g, "&apos;")}, false)'>
-            <div class="media-poster-wrapper">
-              <span class="media-badge-type">${escapeHTML(item.type)}</span>
-              <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
-            </div>
-            <div class="media-card-info">
-              <div>
-                <div class="media-title-row">
-                  <h4 class="media-title">${escapeHTML(item.title)}</h4>
-                </div>
-                <div class="media-meta-row">
-                  <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                </div>
-                <div class="media-genres">
-                  ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
+      const renderCards = (items, grid, prefix) => {
+        grid.innerHTML = items.map((item, idx) => {
+          const regKey = `fav_${prefix}_${profile.id}_${idx}`;
+          registerModalItem(regKey, item);
+          return `
+            <div class="media-card" onclick="openRegisteredModalItem('${regKey}', false)">
+              <div class="media-poster-wrapper">
+                <span class="media-badge-type">${escapeHTML(item.type)}</span>
+                <span class="media-badge-age">${escapeHTML(item.age)}</span>
+                <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              </div>
+              <div class="media-card-info">
+                <div>
+                  <div class="media-title-row">
+                    <h4 class="media-title">${escapeHTML(item.title)}</h4>
+                  </div>
+                  <div class="media-meta-row">
+                    <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
+                  </div>
+                  <div class="media-genres">
+                    ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       };
 
       if (favMovies.length > 0) {
         const movieItems = await Promise.all(favMovies.map(t => fetchMeta(t, "movie")));
-        renderCards(movieItems, moviesGrid);
+        renderCards(movieItems, moviesGrid, "movie");
       }
       if (favShows.length > 0) {
         const showItems = await Promise.all(favShows.map(t => fetchMeta(t, "series")));
-        renderCards(showItems, showsGrid);
+        renderCards(showItems, showsGrid, "show");
       }
     }
 
@@ -8315,7 +8325,6 @@
           ownerUserId: currentCloudUser.id,
           ownerEmail: currentCloudUser.email || null,
           color: "#00b0ff",
-          avatarSeed: Math.random(),
           isLocalOwner: true,
           updatedAt: new Date().toISOString(),
           library: [],
@@ -8707,6 +8716,7 @@
       try {
         if (!window.supabase || !window.supabase.createClient) {
           console.warn("Supabase library not loaded.");
+          renderInitialGuestPass();
           return;
         }
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -8716,7 +8726,11 @@
             onCloudAuthenticated(session.user);
           } else {
             openSupabaseAuthOverlay();
+            renderInitialGuestPass();
           }
+        }).catch(() => {
+          openSupabaseAuthOverlay();
+          renderInitialGuestPass();
         });
 
         supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -8776,6 +8790,7 @@
         });
       } catch (e) {
         console.warn("Supabase initialization failed:", e);
+        renderInitialGuestPass();
       }
     }
 
@@ -9203,9 +9218,7 @@
             mediaTransitions: mergedTransitions,
             accountEmail: currentCloudUser.email || remote.accountEmail || null,
             accountUserId: expectedUserId,
-            omdbApiKey: resolvedApiKey,
-            viewSize: "compact",
-            watchedViewSize: "compact"
+            omdbApiKey: resolvedApiKey
           };
 
           bindProfilesToCloudUser(currentCloudUser);
@@ -9274,9 +9287,7 @@
               deletedProfileIds: mergedDeletedIds,
               mediaTransitions: mergedTransitions,
               accountEmail: currentCloudUser.email || remote.accountEmail || null,
-              accountUserId: subscribedUserId,
-              viewSize: "compact",
-              watchedViewSize: "compact"
+              accountUserId: subscribedUserId
             };
             bindProfilesToCloudUser(currentCloudUser);
             lastCloudSyncTimestamp = new Date().toISOString();
@@ -9287,6 +9298,21 @@
           }
         })
         .subscribe();
+    }
+
+    function renderInitialGuestPass() {
+      const activeProfile = getActiveProfile();
+      if (activeProfile) {
+        applyThemeColor(activeProfile.color);
+        updateProfileUI();
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      } else {
+        updateProfileUI();
+      }
     }
 
     // Initialize Application
@@ -9303,19 +9329,6 @@
           dropdown.style.display = "none";
         }
       });
-
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      } else {
-        updateProfileUI();
-      }
     });
 
     // Global click-outside handler for dropdowns and modals
