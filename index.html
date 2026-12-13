@@ -2309,6 +2309,7 @@
   <!-- Supabase Cloud Sync Auth Overlay -->
   <div id="supabaseAuthOverlay" class="modal-overlay open" style="z-index: 9999; backdrop-filter: blur(12px); pointer-events: auto;">
     <div class="supabase-auth-container">
+      <button type="button" id="btnCloseAuthOverlay" class="btn-close-modal" onclick="closeSupabaseAuthOverlay()" style="display: none; position: absolute; top: 14px; right: 16px;" aria-label="Close">&times;</button>
       <i class="fa-solid fa-clapperboard supabase-auth-logo"></i>
       <h2 class="supabase-auth-title" id="authTitle">Sign In</h2>
       <p class="supabase-auth-subtitle" id="authSubtitle">Access your watchlist from any device</p>
@@ -4203,204 +4204,23 @@
         openSupabaseAuthOverlay();
         return;
       }
-      if (lastCloudSyncError) {
-        openSupabaseAuthOverlay();
-        return;
-      }
+      const prevError = lastCloudSyncError;
       const badge = document.getElementById("dbStatusBadge");
       if (badge) {
         badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin" style="color: var(--accent);"></i> <span>Syncing Now...</span>`;
       }
-      if (hasPendingCloudSync) {
-        clearTimeout(cloudSyncDebounceTimer);
-        hasPendingCloudSync = false;
-        await syncToSupabase();
-      }
+      clearTimeout(cloudSyncDebounceTimer);
+      hasPendingCloudSync = false;
       await refreshFromSupabase();
+      await syncToSupabase();
       if (appState.sharedHouseholdCode) {
         await pushToSharedHousehold(appState.sharedHouseholdCode);
       }
       applySyncedStateToUI(true);
-      showToast("Synced with cloud!", "success");
-    }
-
-    function getPlatformBadgesHTML(platforms) {
-      if (!Array.isArray(platforms) || platforms.length === 0) return "";
-      const classMap = {
-        "netflix": "netflix",
-        "disney+": "disney",
-        "prime video": "prime",
-        "apple tv+": "appletv",
-        "now": "now",
-        "paramount+": "paramount",
-        "crunchyroll": "crunchyroll",
-        "cinema": "cinema"
-      };
-      const badges = platforms.map(p => {
-        const key = String(p || "").toLowerCase().trim();
-        const cls = classMap[key] || "";
-        return `<span class="platform-badge ${cls}">${escapeHTML(p)}</span>`;
-      }).join("");
-      return `<div class="platforms-container">${badges}</div>`;
-    }
-
-    // Studio/network & verified-cache platform detection (replaces random hash guessing)
-    function autoDetectPlatforms(title, genres, extraMeta = {}) {
-      const verified = getVerifiedPlatformsForTitle(
-        extraMeta.imdb || extraMeta.imdbID || "",
-        title,
-        extraMeta.type || ""
-      );
-      if (verified && verified.length > 0) {
-        return [...verified];
-      }
-
-      const normTitle = String(title || "").toLowerCase();
-      const normGenres = String(genres || "").toLowerCase();
-      const normProd = `${extraMeta.Production || ""} ${extraMeta.Writer || ""} ${extraMeta.Director || ""}`.toLowerCase();
-      const isTv = String(extraMeta.type || "").toLowerCase().includes("tv") || String(extraMeta.Type || "").toLowerCase() === "series";
-      const detected = [];
-      const addPlatform = (name) => {
-        if (name && !detected.includes(name)) detected.push(name);
-      };
-
-      // 1. Studio / Network Metadata Heuristics from OMDb
-      if (normProd.includes("marvel") || normProd.includes("lucasfilm") || normProd.includes("pixar") || normProd.includes("walt disney") || normProd.includes("20th century")) {
-        addPlatform("Disney+");
-      }
-      if (normProd.includes("amazon studios") || normProd.includes("amazon mgm") || normProd.includes("metro-goldwyn-mayer")) {
-        addPlatform("Prime Video");
-      }
-      if (normProd.includes("apple studios") || normProd.includes("apple original")) {
-        addPlatform("Apple TV+");
-      }
-      if (normProd.includes("hbo") || normProd.includes("sky studios") || (isTv && normProd.includes("warner bros"))) {
-        addPlatform("NOW");
-      }
-      if (normProd.includes("paramount") || normProd.includes("cbs") || normProd.includes("showtime") || normProd.includes("nickelodeon")) {
-        addPlatform("Paramount+");
-      }
-      if (normGenres.includes("animation") && (normProd.includes("crunchyroll") || normProd.includes("aniplex") || normProd.includes("mappa") || normProd.includes("ufotable") || normProd.includes("toei"))) {
-        addPlatform("Crunchyroll");
-      }
-
-      // 2. Known Flagship Platform Originals
-      if (normTitle.includes("stranger things") || normTitle.includes("wednesday") || normTitle.includes("the crown") || normTitle.includes("squid game") || normTitle.includes("black mirror") || normTitle.includes("the witcher") || normTitle.includes("breaking bad") || normTitle.includes("bridgerton")) {
-        addPlatform("Netflix");
-      }
-      if (normTitle.includes("mandalorian") || normTitle.includes("loki") || normTitle.includes("andor") || normTitle.includes("star wars") || normTitle.includes("avengers") || normTitle.includes("paddington")) {
-        addPlatform("Disney+");
-      }
-      if (normTitle.includes("the boys") || normTitle.includes("jack ryan") || normTitle.includes("invincible") || normTitle.includes("rings of power") || normTitle.includes("reacher") || normTitle.includes("fallout")) {
-        addPlatform("Prime Video");
-      }
-      if (normTitle.includes("ted lasso") || normTitle.includes("severance") || normTitle.includes("morning show") || normTitle.includes("foundation") || normTitle.includes("silo") || normTitle.includes("slow horses")) {
-        addPlatform("Apple TV+");
-      }
-      if (normTitle.includes("succession") || normTitle.includes("game of thrones") || normTitle.includes("house of the dragon") || normTitle.includes("last of us") || normTitle.includes("euphoria") || normTitle.includes("sopranos") || normTitle.includes("white lotus")) {
-        addPlatform("NOW");
-      }
-      if (normTitle.includes("yellowstone") || normTitle.includes("halo") || normTitle.includes("star trek")) {
-        addPlatform("Paramount+");
-      }
-      if (normGenres.includes("animation") && (normTitle.includes("demon slayer") || normTitle.includes("attack on titan") || normTitle.includes("naruto") || normTitle.includes("one piece") || normTitle.includes("jujutsu kaisen") || normTitle.includes("solo leveling"))) {
-        addPlatform("Crunchyroll");
-      }
-
-      return detected;
-    }
-
-    // Fresh Initial App State
-    function createFreshAppState() {
-      return {
-        profiles: [],
-        deletedProfileIds: [],
-        mediaTransitions: {},
-        activeProfileId: null,
-        accountEmail: null,
-        accountUserId: null,
-        sharedHouseholdCode: null,
-        omdbApiKey: DEFAULT_OMDB_API_KEY,
-        tmdbApiKey: "",
-        randomType: "all",
-        randomScope: "all",
-        selectedRating: 10,
-        pendingWatchedId: null,
-        pendingWatchedFromSuggestedTitle: null,
-        suggestedCurated: [],
-        suggestedNewReleases: [],
-        dismissedSuggestions: [],
-        settingsLanguage: "en",
-        settingsCountry: "uk",
-        settingsRollSpeed: "cinematic",
-        insightsScope: "household"
-      };
-    }
-
-    let appState = createFreshAppState();
-
-    // Load Guest / Unauthenticated State on initial boot (migrate legacy key ONLY into guest storage once)
-    (function bootstrapInitialGuestState() {
-      try {
-        const guestStored = loadStateFromStorageKey(GUEST_STORAGE_KEY);
-        if (guestStored) {
-          appState = guestStored;
-          return;
-        }
-        const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (legacyRaw) {
-          const parsedLegacy = sanitizeLoadedState(JSON.parse(legacyRaw));
-          appState = parsedLegacy;
-          localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(appState));
-          localStorage.removeItem(LEGACY_STORAGE_KEY);
-        }
-      } catch (e) {
-        console.warn("Initial guest storage bootstrap skipped:", e);
-      }
-    })();
-
-    function normalizeHouseholdName(name) {
-      return String(name || "Main Household").trim().toLowerCase();
-    }
-
-    function areProfilesInSameHousehold(profileA, profileB) {
-      if (!profileA || !profileB) return false;
-      if (profileA.id === profileB.id) return true;
-
-      const codeA = (profileA.householdCode || "").trim().toUpperCase();
-      const codeB = (profileB.householdCode || "").trim().toUpperCase();
-
-      if (codeA && codeB) {
-        return codeA === codeB;
-      }
-
-      if (appState.sharedHouseholdCode && !codeA && !codeB) {
-        return true;
-      }
-
-      if (!codeA && !codeB) {
-        return normalizeHouseholdName(profileA.household) === normalizeHouseholdName(profileB.household);
-      }
-
-      return false;
-    }
-
-    function getHouseholdMemberProfiles() {
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) return [];
-      return appState.profiles.filter(p => areProfilesInSameHousehold(activeProfile, p));
-    }
-
-    function updateGlobalStats() {
-      const libCount = getHouseholdLibrary().length;
-      const watchedCount = getConsolidatedHouseholdWatched().length;
-      const libEl = document.getElementById("statsLibraryCount");
-      const watchEl = document.getElementById("statsWatchedCount");
-      if (libEl) {
-        libEl.innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${libCount} Library Title${libCount === 1 ? "" : "s"}`;
-      }
-      if (watchEl) {
-        watchEl.innerHTML = `<i class="fa-solid fa-eye"></i> ${watchedCount} Watched`;
+      if (lastCloudSyncError) {
+        showToast(`Sync issue: ${lastCloudSyncError}`, "error");
+      } else {
+        showToast(prevError ? "Sync recovered and up to date!" : "Synced with cloud!", "success");
       }
     }
 
@@ -9302,11 +9122,23 @@
     async function pushToSharedHousehold(code) {
       if (!supabaseClient || !code) return;
       try {
-        const { data: existingRow } = await supabaseClient
+        let existingRow = null;
+        const primarySelect = await supabaseClient
           .from("shared_households")
           .select("profiles, media_transitions")
           .eq("invite_code", code)
           .maybeSingle();
+
+        if (primarySelect.error) {
+          const fallbackSelect = await supabaseClient
+            .from("shared_households")
+            .select("profiles")
+            .eq("invite_code", code)
+            .maybeSingle();
+          existingRow = fallbackSelect.data || null;
+        } else {
+          existingRow = primarySelect.data || null;
+        }
 
         const mergedTransitions = mergeMediaTransitions(
           appState.mediaTransitions || {},
@@ -9325,15 +9157,28 @@
         appState.profiles = mergedProfiles;
 
         const activeProf = getActiveProfile();
-        await supabaseClient
+        const fullPayload = {
+          invite_code: code,
+          household_name: activeProf?.household || "Main Household",
+          profiles: mergedProfiles,
+          media_transitions: mergedTransitions,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error: upsertErr } = await supabaseClient
           .from("shared_households")
-          .upsert({
-            invite_code: code,
-            household_name: activeProf?.household || "Main Household",
-            profiles: mergedProfiles,
-            media_transitions: mergedTransitions,
-            updated_at: new Date().toISOString()
-          }, { onConflict: "invite_code" });
+          .upsert(fullPayload, { onConflict: "invite_code" });
+
+        if (upsertErr) {
+          // Retry without media_transitions in case the table schema omits that optional column
+          const { media_transitions, ...compatPayload } = fullPayload;
+          const { error: compatErr } = await supabaseClient
+            .from("shared_households")
+            .upsert(compatPayload, { onConflict: "invite_code" });
+          if (compatErr) {
+            console.warn("Shared household push compat error:", compatErr);
+          }
+        }
       } catch (e) {
         console.warn("Shared household push error:", e);
       }
@@ -9396,9 +9241,11 @@
       if (isCloudConnected && currentCloudUser) {
         if (lastCloudSyncError) {
           badge.className = "badge-sample-data error";
+          badge.title = `Sync Error: ${lastCloudSyncError} (Click to retry)`;
           badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Sync Error • Retry</span>`;
         } else {
           badge.className = "badge-sample-data live";
+          badge.title = `Cloud Synced (${currentCloudUser.email}) — Click to sync now`;
           badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> <span>Cloud Synced • ${escapeHTML(currentCloudUser.email)}</span>`;
         }
         if (authDropItem) {
@@ -9406,6 +9253,7 @@
         }
       } else {
         badge.className = "badge-sample-data";
+        badge.title = "Click to sign in for Cloud Sync";
         badge.innerHTML = `<i class="fa-solid fa-hard-drive" style="color: #ffa500;"></i> <span>Local Storage Mode</span>`;
         if (authDropItem) {
           authDropItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
@@ -9413,20 +9261,73 @@
       }
     }
 
+    // Track working Supabase table/column layout so subsequent syncs succeed on the first try
+    let resolvedCloudSyncTarget = null;
+
+    function getCandidateCloudTargets(userId, email, stateObj) {
+      const nowIso = new Date().toISOString();
+      const allCandidates = [
+        {
+          key: "user_watchlists:state",
+          table: "user_watchlists",
+          selectCol: "state",
+          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "user_watchlists:data",
+          table: "user_watchlists",
+          selectCol: "data",
+          payload: { user_id: userId, data: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "user_sync_data:state",
+          table: "user_sync_data",
+          selectCol: "state",
+          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "user_sync_data:data",
+          table: "user_sync_data",
+          selectCol: "data",
+          payload: { user_id: userId, data: stateObj, updated_at: nowIso }
+        }
+      ];
+
+      if (resolvedCloudSyncTarget) {
+        allCandidates.sort((a, b) => (a.key === resolvedCloudSyncTarget ? -1 : b.key === resolvedCloudSyncTarget ? 1 : 0));
+      }
+      return allCandidates;
+    }
+
     async function syncToSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
       try {
-        const payload = {
-          user_id: currentCloudUser.id,
-          email: currentCloudUser.email || null,
-          state: appState,
-          updated_at: new Date().toISOString()
-        };
-        const { error } = await supabaseClient
-          .from("user_watchlists")
-          .upsert(payload, { onConflict: "user_id" });
+        const candidates = getCandidateCloudTargets(
+          currentCloudUser.id,
+          currentCloudUser.email || null,
+          appState
+        );
 
-        if (error) throw error;
+        let lastErr = null;
+        let succeeded = false;
+
+        for (const candidate of candidates) {
+          const { error } = await supabaseClient
+            .from(candidate.table)
+            .upsert(candidate.payload, { onConflict: "user_id" });
+
+          if (!error) {
+            resolvedCloudSyncTarget = candidate.key;
+            succeeded = true;
+            break;
+          }
+          lastErr = error;
+        }
+
+        if (!succeeded && lastErr) {
+          throw lastErr;
+        }
+
         lastCloudSyncError = null;
         lastCloudSyncTimestamp = new Date().toISOString();
 
@@ -9444,15 +9345,40 @@
     async function refreshFromSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
       try {
-        const { data, error } = await supabaseClient
-          .from("user_watchlists")
-          .select("state")
-          .eq("user_id", currentCloudUser.id)
-          .maybeSingle();
+        const candidates = getCandidateCloudTargets(
+          currentCloudUser.id,
+          currentCloudUser.email || null,
+          appState
+        );
 
-        if (error) throw error;
-        if (data && data.state) {
-          const remoteState = sanitizeLoadedState(data.state);
+        let loadedRemoteRaw = null;
+        let lastErr = null;
+        let querySucceeded = false;
+
+        for (const candidate of candidates) {
+          const { data, error } = await supabaseClient
+            .from(candidate.table)
+            .select("*")
+            .eq("user_id", currentCloudUser.id)
+            .maybeSingle();
+
+          if (!error) {
+            resolvedCloudSyncTarget = candidate.key;
+            querySucceeded = true;
+            if (data) {
+              loadedRemoteRaw = data.state || data.data || null;
+            }
+            break;
+          }
+          lastErr = error;
+        }
+
+        if (!querySucceeded && lastErr) {
+          throw lastErr;
+        }
+
+        if (loadedRemoteRaw) {
+          const remoteState = sanitizeLoadedState(loadedRemoteRaw);
           const mergedTransitions = mergeMediaTransitions(
             appState.mediaTransitions || {},
             remoteState.mediaTransitions || {}
@@ -9487,6 +9413,10 @@
 
     function openSupabaseAuthOverlay() {
       const overlay = document.getElementById("supabaseAuthOverlay");
+      const closeBtn = document.getElementById("btnCloseAuthOverlay");
+      if (closeBtn) {
+        closeBtn.style.display = (isCloudConnected && currentCloudUser) ? "block" : "none";
+      }
       if (overlay) overlay.classList.add("open");
     }
 
