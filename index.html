@@ -1192,6 +1192,291 @@
       color: var(--text-main);
     }
 
+    /* Prime Video-Style Title Detail Hero Modal */
+    .pv-detail-card {
+      max-width: 780px;
+      background-color: #0b0e14;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+    }
+
+    .pv-hero-banner {
+      position: relative;
+      padding: 28px 28px 22px 28px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background-color: #0b0e14;
+    }
+
+    .pv-hero-backdrop {
+      position: absolute;
+      inset: -24px;
+      background-size: cover;
+      background-position: center 20%;
+      filter: blur(26px) saturate(1.25) brightness(0.45);
+      transform: scale(1.12);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .pv-hero-gradient {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(11, 14, 20, 0.96) 0%, rgba(11, 14, 20, 0.82) 55%, rgba(11, 14, 20, 0.58) 100%),
+        linear-gradient(180deg, rgba(11, 14, 20, 0.25) 0%, rgba(11, 14, 20, 0.98) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .pv-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      z-index: 5;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .pv-close-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: scale(1.06);
+    }
+
+    .pv-hero-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      gap: 22px;
+      align-items: flex-end;
+    }
+
+    .pv-poster-thumb {
+      width: 145px;
+      height: 215px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);
+      cursor: zoom-in;
+      background-color: #121722;
+    }
+
+    .pv-hero-details {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 28px;
+    }
+
+    .pv-prime-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #00a8e1;
+    }
+
+    .pv-hero-title {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.18;
+      color: #ffffff;
+      letter-spacing: -0.3px;
+      margin: 0;
+    }
+
+    .pv-meta-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #b7c2d4;
+    }
+
+    .pv-meta-dot {
+      opacity: 0.45;
+    }
+
+    .pv-imdb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: rgba(245, 197, 24, 0.16);
+      border: 1px solid rgba(245, 197, 24, 0.45);
+      color: #f5c518;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .pv-cert-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .pv-type-pill {
+      display: inline-flex;
+      align-items: center;
+      background-color: rgba(0, 168, 225, 0.16);
+      border: 1px solid rgba(0, 168, 225, 0.38);
+      color: #5cd6ff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .pv-genres-line {
+      font-size: 13px;
+      font-weight: 600;
+      color: #d6deeb;
+    }
+
+    .pv-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pv-primary-cta {
+      background-color: #ffffff;
+      color: #0b0e14;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: var(--transition-fast);
+    }
+
+    .pv-primary-cta:hover {
+      background-color: #e6eef8;
+      transform: translateY(-1px);
+    }
+
+    .pv-primary-cta.danger {
+      background-color: var(--brand);
+      color: #ffffff;
+    }
+
+    .pv-primary-cta.danger:hover {
+      background-color: var(--brand-hover);
+    }
+
+    .pv-circle-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .pv-circle-btn:hover {
+      background-color: rgba(255, 255, 255, 0.24);
+      border-color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .pv-detail-body {
+      padding: 20px 28px 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background-color: #0b0e14;
+    }
+
+    .pv-synopsis {
+      font-size: 14px;
+      line-height: 1.62;
+      color: #d6deeb;
+    }
+
+    .pv-subinfo-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pv-panel-card {
+      background-color: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    @media (max-width: 640px) {
+      .pv-hero-banner {
+        padding: 20px 16px 18px 16px;
+      }
+      .pv-hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .pv-poster-thumb {
+        width: 112px;
+        height: 165px;
+      }
+      .pv-hero-title {
+        font-size: 21px;
+      }
+      .pv-detail-body {
+        padding: 16px;
+      }
+    }
+
     .modal-body {
       padding: 24px;
       overflow-y: auto;
@@ -2328,20 +2613,14 @@
               </div>
             </div>
 
-            <!-- Watchlist, Collection & Genre Selection Tools under selectors -->
-            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 24px;">
+            <!-- Watchlist & Genre Selection Tools under selectors -->
+            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px;">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-users" style="color: var(--accent);"></i> Watchlist:</span>
                 <select id="randomizerScopeSelect" class="form-select" style="background-color: var(--bg-base); min-width: 165px; border-color: var(--border-color);" onchange="selectRandomScope(this.value)">
                   <option value="all">All Watchlists</option>
                   <option value="household">Household (Shared)</option>
                   <option value="private">Private (Just Me)</option>
-                </select>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-layer-group" style="color: var(--accent);"></i> Collection:</span>
-                <select id="randomizerCollectionSelect" class="form-select" style="background-color: var(--bg-base); min-width: 170px; border-color: var(--border-color);">
-                  <option value="all">All Collections</option>
                 </select>
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -2693,12 +2972,21 @@
               <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
                 <i class="fa-solid fa-key"></i> Integrations &amp; API Keys
               </h4>
-              <div class="form-field">
-                <label for="settingsApiKey">OMDb API Key (Live Metadata Pulls)</label>
-                <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" value="a1dfdf99" placeholder="e.g. a1dfdf99" oninput="saveSystemSettings()">
-                <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                  Pre-configured with default key (<code>a1dfdf99</code>) and synced with your account for real-time IMDb listings search.
-                </span>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="settingsApiKey">OMDb API Key (Live Metadata Pulls)</label>
+                  <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" value="a1dfdf99" placeholder="e.g. a1dfdf99" oninput="saveSystemSettings()">
+                  <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                    Pre-configured with default key (<code>a1dfdf99</code>) for real-time IMDb listings search.
+                  </span>
+                </div>
+                <div class="form-field">
+                  <label for="settingsTmdbApiKey">TMDB API Key / Token (Real Streaming Platforms)</label>
+                  <input type="text" id="settingsTmdbApiKey" class="form-input" style="font-family: monospace;" placeholder="Optional TMDB v3 Key or v4 Bearer Token" oninput="saveSystemSettings()">
+                  <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                    Enables live JustWatch-powered streaming availability for your selected region (UK, US, CA, AU).
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -2903,6 +3191,16 @@
             <input type="number" id="mediaInputYear" class="form-input" placeholder="e.g. 2010" required>
           </div>
 
+          <div class="form-field" id="mediaSeriesStartField" style="display: none;">
+            <label for="mediaInputSeriesStart">Series Start Date / Year</label>
+            <input type="text" id="mediaInputSeriesStart" class="form-input" placeholder="e.g. 20 Jan 2008 or 2008">
+          </div>
+
+          <div class="form-field" id="mediaSeriesEndField" style="display: none;">
+            <label for="mediaInputSeriesEnd">Series End Date / Year</label>
+            <input type="text" id="mediaInputSeriesEnd" class="form-input" placeholder="e.g. 29 Sep 2013 or Ongoing">
+          </div>
+
           <div class="form-field">
             <label for="mediaInputLength" id="mediaLengthLabel">Length (mins)</label>
             <input type="text" id="mediaInputLength" class="form-input" placeholder="e.g. 148 mins or 4 Seasons" required>
@@ -2964,7 +3262,13 @@
           </div>
 
           <div class="form-field form-grid-full">
-            <label>Available Streaming Platforms</label>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <label style="margin: 0;">Available Streaming Platforms</label>
+              <a id="modalJustWatchVerifyLink" href="https://www.justwatch.com/uk" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Verify on JustWatch
+              </a>
+            </div>
+            <div id="platformDetectionNote" style="font-size: 11px; color: var(--text-muted); margin-bottom: 2px;"></div>
             <div class="checkbox-grid">
               <label class="checkbox-label" id="cinemaPlatformOptionLabel" style="display: none;"><input type="checkbox" value="Cinema" name="platformOption"> Cinema</label>
               <label class="checkbox-label"><input type="checkbox" value="Netflix" name="platformOption"> Netflix</label>
@@ -3099,61 +3403,75 @@
   </div>
 
 
-  <!-- MODAL: INFO MODAL (Detail View) -->
+  <!-- MODAL: INFO MODAL (Prime Video-Style Detail View) -->
   <div class="modal-overlay" id="infoMediaModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title" id="infoTitle">Media Details</h3>
-        <button class="btn-close-modal" onclick="closeInfoModal()">&times;</button>
-      </div>
-      <div class="modal-body" style="display: flex; gap: 24px; flex-wrap: wrap;">
-        <div style="flex: 0.5; min-width: 120px; max-width: 180px;">
-          <img src="" alt="Poster" id="infoPoster" decoding="async" onerror="handlePosterError(this)" style="width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: contain;">
+    <div class="modal-card pv-detail-card">
+      <button class="pv-close-btn" onclick="closeInfoModal()" aria-label="Close details">&times;</button>
+      <div class="modal-body" style="padding: 0;">
+        <!-- Prime Video Hero Banner -->
+        <div class="pv-hero-banner">
+          <div class="pv-hero-backdrop" id="infoHeroBackdrop"></div>
+          <div class="pv-hero-gradient"></div>
+          <div class="pv-hero-content">
+            <img src="" alt="Poster" id="infoPoster" class="pv-poster-thumb" decoding="async" onerror="handlePosterError(this)">
+            <div class="pv-hero-details">
+              <div class="pv-prime-kicker" id="infoPrimeKicker">
+                <i class="fa-solid fa-circle-check"></i> Included with Watchlist
+              </div>
+              <h3 class="pv-hero-title" id="infoTitle">Media Details</h3>
+              <div class="pv-meta-strip">
+                <span class="pv-imdb-pill" id="infoImdbScorePill" style="display: none;">IMDb 8.5</span>
+                <span id="infoLength">120 mins</span>
+                <span class="pv-meta-dot">&bull;</span>
+                <span id="infoYear">2024</span>
+                <span class="pv-meta-dot" id="infoSeriesDatesDot" style="display: none;">&bull;</span>
+                <span id="infoSeriesDates" style="display: none; color: #5cd6ff;"></span>
+                <span class="pv-cert-badge" id="infoAge">12A</span>
+                <span class="pv-type-pill" id="infoType">Movie</span>
+              </div>
+              <div class="pv-genres-line" id="infoGenres">Action, Drama</div>
+              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div id="infoPlatformsList"></div>
+                <a id="infoJustWatchLink" href="https://www.justwatch.com/uk" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #5cd6ff; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: rgba(0, 168, 225, 0.14); border: 1px solid rgba(0, 168, 225, 0.35); padding: 3px 8px; border-radius: 5px;">
+                  <i class="fa-solid fa-tv"></i> Where to Watch (JustWatch)
+                </a>
+              </div>
+
+              <!-- Prime Video Action Bar -->
+              <div class="pv-action-row">
+                <button id="infoActionBtn" class="pv-primary-cta">
+                  <i class="fa-solid fa-play"></i> Mark Watched
+                </button>
+                <button id="infoMoveToLibraryBtn" class="pv-circle-btn" style="display: none;" title="Move Back to Library" aria-label="Move Back to Library">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button id="infoEditBtn" class="pv-circle-btn" title="Edit Info" aria-label="Edit Info">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <a href="" target="_blank" rel="noopener" id="infoImdbLink" class="pv-circle-btn" title="View on IMDb" aria-label="View on IMDb">
+                  <i class="fa-brands fa-imdb" style="color: #f5c518; font-size: 20px;"></i>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
-        <div style="flex: 1.5; min-width: 250px; display: flex; flex-direction: column; gap: 14px;">
-          <div>
-            <span id="infoType" class="media-badge-type" style="position: static; display: inline-block; margin-right: 8px;">Movie</span>
-            <span id="infoAge" class="media-badge-age" style="position: static; display: inline-block;">12A</span>
+
+        <!-- Prime Video Lower Details & Interactive Trackers -->
+        <div class="pv-detail-body">
+          <div id="infoDesc" class="pv-synopsis"></div>
+
+          <div class="pv-subinfo-row">
+            <span><strong id="infoLengthLabel" style="color: var(--text-main);">Duration</strong> &bull; <span id="infoAddedBy">Profile Owner</span></span>
           </div>
 
-          <div>
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Year of Release</label>
-            <span id="infoYear" style="font-size: 15px; font-weight: 600;">2024</span>
-          </div>
-
-          <div>
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;" id="infoLengthLabel">Duration</label>
-            <span id="infoLength" style="font-size: 15px; font-weight: 600;">120 mins</span>
-          </div>
-
-          <div>
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Genres</label>
-            <span id="infoGenres" style="font-size: 14px;">Action, Drama</span>
-          </div>
-
-          <div>
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Streaming Platforms</label>
-            <div id="infoPlatformsList" style="margin-top: 4px;"></div>
-          </div>
-
-          <div>
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Added By</label>
-            <span id="infoAddedBy" style="font-size: 14px;">Profile Owner</span>
-          </div>
-
-          <div>
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Description</label>
-            <div id="infoDesc" style="font-size: 14px; line-height: 1.6; color: var(--text-muted);"></div>
-          </div>
-
-          <div id="infoSeasonsTrackerSection" style="display: none; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 12px;">
+          <div id="infoSeasonsTrackerSection" class="pv-panel-card" style="display: none;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
               <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 0;">Season &amp; Episode Tracker</label>
               <span id="infoEpisodeProgressBadge" style="font-size: 11px; font-weight: 700; color: var(--accent);"></span>
             </div>
             <div id="infoSeasonsChecklist" class="checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding: 8px; max-height: 110px; overflow-y: auto;">
             </div>
-            <div style="margin-top: 10px; background-color: rgba(0,0,0,0.18); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px;">
+            <div style="margin-top: 10px; background-color: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px;">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Episodes:</span>
@@ -3167,29 +3485,16 @@
             </div>
           </div>
 
-          <div id="infoRatingSection" style="display: none;">
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Your Rating</label>
+          <div id="infoRatingSection" class="pv-panel-card" style="display: none;">
+            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px;">Your Rating</label>
             <div id="infoRatingStars" style="font-size: 18px; color: #ffd700;"></div>
           </div>
 
-          <div id="infoHouseholdRatingSection" style="margin-top: 8px;">
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Household Average Rating</label>
-            <div id="infoHouseholdRatingsList" style="margin-top: 6px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; background-color: rgba(0,0,0,0.15); padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 120px; overflow-y: auto;">
+          <div id="infoHouseholdRatingSection" class="pv-panel-card">
+            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">Household Ratings</label>
+            <div id="infoHouseholdRatingsList" style="margin-top: 6px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; background-color: rgba(0,0,0,0.2); padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 120px; overflow-y: auto;">
             </div>
             <div id="infoHouseholdRatingValue" style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 6px;"></div>
-          </div>
-
-          <div style="margin-top: auto; padding-top: 12px; display: flex; gap: 12px; flex-wrap: wrap;">
-            <a href="" target="_blank" rel="noopener" id="infoImdbLink" class="btn btn-secondary" style="flex: 1;">
-              <i class="fa-brands fa-imdb" style="color: #f5c518; font-size: 18px;"></i> View on IMDB
-            </a>
-            <button id="infoMoveToLibraryBtn" class="btn btn-secondary" style="flex: 1; display: none;">
-              <i class="fa-solid fa-rotate-left"></i> Move Back to Library
-            </button>
-            <button id="infoEditBtn" class="btn btn-secondary" style="flex: 1;">
-              <i class="fa-solid fa-pen-to-square"></i> Edit Info
-            </button>
-            <button id="infoActionBtn" class="btn btn-primary" style="flex: 1.5;">Mark Watched</button>
           </div>
         </div>
       </div>
@@ -3247,10 +3552,140 @@
 
     // --- DEFAULT OMDB API KEY ---
     const DEFAULT_OMDB_API_KEY = "a1dfdf99";
+    const VERIFIED_PLATFORMS_STORAGE_KEY = "rollTheCredits_verifiedPlatforms_v1";
 
     function getEffectiveOmdbApiKey() {
       const key = (appState && typeof appState.omdbApiKey === "string") ? appState.omdbApiKey.trim() : "";
       return key || DEFAULT_OMDB_API_KEY;
+    }
+
+    function getEffectiveTmdbApiKey() {
+      return (appState && typeof appState.tmdbApiKey === "string") ? appState.tmdbApiKey.trim() : "";
+    }
+
+    function getRegionConfigForCountry(countryCode) {
+      const code = String(countryCode || appState?.settingsCountry || "uk").toLowerCase();
+      const map = {
+        uk: { tmdbRegion: "GB", justWatchSlug: "uk", label: "UK" },
+        us: { tmdbRegion: "US", justWatchSlug: "us", label: "US" },
+        ca: { tmdbRegion: "CA", justWatchSlug: "ca", label: "Canada" },
+        au: { tmdbRegion: "AU", justWatchSlug: "au", label: "Australia" }
+      };
+      return map[code] || map.uk;
+    }
+
+    function buildJustWatchSearchUrl(title) {
+      const region = getRegionConfigForCountry();
+      const cleanTitle = String(title || "").trim();
+      if (!cleanTitle) return `https://www.justwatch.com/${region.justWatchSlug}`;
+      return `https://www.justwatch.com/${region.justWatchSlug}/search?q=${encodeURIComponent(cleanTitle)}`;
+    }
+
+    function getVerifiedPlatformCacheKey(imdbOrUrl, title, type) {
+      const imdbId = extractImdbIdFromInput(imdbOrUrl || "");
+      if (imdbId) return `imdb:${imdbId}`;
+      return `title:${getCanonicalMediaKey(title, type)}`;
+    }
+
+    function getVerifiedPlatformsForTitle(imdbOrUrl, title, type) {
+      try {
+        const raw = localStorage.getItem(VERIFIED_PLATFORMS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type);
+        return Array.isArray(parsed[key]) ? parsed[key] : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveVerifiedPlatformsForTitle(imdbOrUrl, title, type, platforms) {
+      if (!Array.isArray(platforms)) return;
+      try {
+        const raw = localStorage.getItem(VERIFIED_PLATFORMS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type);
+        parsed[key] = [...platforms];
+        localStorage.setItem(VERIFIED_PLATFORMS_STORAGE_KEY, JSON.stringify(parsed));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function mapTmdbProviderNameToAppPlatform(providerName) {
+      const norm = String(providerName || "").toLowerCase().trim();
+      if (!norm) return null;
+      if (norm.includes("netflix")) return "Netflix";
+      if (norm.includes("disney")) return "Disney+";
+      if (norm.includes("amazon prime") || norm === "prime video" || norm.includes("amazon video")) return "Prime Video";
+      if (norm.includes("apple tv")) return "Apple TV+";
+      if (norm === "now" || norm.includes("now tv") || norm.includes("sky go")) return "NOW";
+      if (norm.includes("paramount")) return "Paramount+";
+      if (norm.includes("crunchyroll")) return "Crunchyroll";
+      return null;
+    }
+
+    async function fetchTmdbWatchProvidersByImdbId(imdbId, mediaTypeHint = "") {
+      const tmdbKey = getEffectiveTmdbApiKey();
+      const cleanImdb = extractImdbIdFromInput(imdbId);
+      if (!tmdbKey || !cleanImdb) return null;
+
+      const region = getRegionConfigForCountry().tmdbRegion;
+      const isBearerToken = tmdbKey.length > 40 || tmdbKey.startsWith("eyJ");
+      const headers = isBearerToken
+        ? { Authorization: `Bearer ${tmdbKey}`, Accept: "application/json" }
+        : { Accept: "application/json" };
+      const authParam = isBearerToken ? "" : `?api_key=${encodeURIComponent(tmdbKey)}`;
+      const joinChar = authParam ? "&" : "?";
+
+      try {
+        const findUrl = `https://api.themoviedb.org/3/find/${encodeURIComponent(cleanImdb)}${authParam}${joinChar}external_source=imdb_id`;
+        const findRes = await fetch(findUrl, { headers });
+        if (!findRes.ok) return null;
+        const findData = await findRes.json();
+
+        let tmdbMediaType = null;
+        let tmdbId = null;
+
+        if (mediaTypeHint === "TV Show" && Array.isArray(findData.tv_results) && findData.tv_results.length > 0) {
+          tmdbMediaType = "tv";
+          tmdbId = findData.tv_results[0].id;
+        } else if (mediaTypeHint === "Movie" && Array.isArray(findData.movie_results) && findData.movie_results.length > 0) {
+          tmdbMediaType = "movie";
+          tmdbId = findData.movie_results[0].id;
+        } else if (Array.isArray(findData.movie_results) && findData.movie_results.length > 0) {
+          tmdbMediaType = "movie";
+          tmdbId = findData.movie_results[0].id;
+        } else if (Array.isArray(findData.tv_results) && findData.tv_results.length > 0) {
+          tmdbMediaType = "tv";
+          tmdbId = findData.tv_results[0].id;
+        }
+
+        if (!tmdbMediaType || !tmdbId) return null;
+
+        const providersUrl = `https://api.themoviedb.org/3/${tmdbMediaType}/${tmdbId}/watch/providers${authParam}`;
+        const provRes = await fetch(providersUrl, { headers });
+        if (!provRes.ok) return null;
+        const provData = await provRes.json();
+
+        const regionEntry = provData?.results?.[region];
+        if (!regionEntry || !Array.isArray(regionEntry.flatrate)) {
+          return { platforms: [], source: `TMDB (${region})` };
+        }
+
+        const mapped = [];
+        regionEntry.flatrate.forEach(p => {
+          const appName = mapTmdbProviderNameToAppPlatform(p.provider_name);
+          if (appName && !mapped.includes(appName)) {
+            mapped.push(appName);
+          }
+        });
+
+        return { platforms: mapped, source: `TMDB (${region})` };
+      } catch (e) {
+        console.warn("TMDB watch providers lookup failed:", e);
+        return null;
+      }
     }
 
     // --- SUPABASE AUTO-CONNECTION CONFIG ---
@@ -3786,70 +4221,92 @@
         await pushToSharedHousehold(appState.sharedHouseholdCode);
       }
       applySyncedStateToUI(true);
-      if (!lastCloudSyncError) {
-        showToast("Cloud profiles, library & watched list synced!", "success");
-      }
+      showToast("Synced with cloud!", "success");
     }
 
-    // Helper to generate styled badges for active streaming platforms
     function getPlatformBadgesHTML(platforms) {
-      if (!platforms || !Array.isArray(platforms) || platforms.length === 0) {
-        return '';
-      }
-      return `
-        <div class="platforms-container">
-          ${platforms.map(p => {
-            let cls = "appletv";
-            let norm = p.toLowerCase();
-            if (norm.includes("cinema")) cls = "cinema";
-            else if (norm.includes("netflix")) cls = "netflix";
-            else if (norm.includes("disney")) cls = "disney";
-            else if (norm.includes("prime")) cls = "prime";
-            else if (norm.includes("apple")) cls = "appletv";
-            else if (norm.includes("hbo") || norm.includes("max") || norm.includes("now")) cls = "now";
-            else if (norm.includes("paramount")) cls = "paramount";
-            else if (norm.includes("crunchy") || norm.includes("roll")) cls = "crunchyroll";
-            return `<span class="platform-badge ${cls}">${p}</span>`;
-          }).join("")}
-        </div>
-      `;
+      if (!Array.isArray(platforms) || platforms.length === 0) return "";
+      const classMap = {
+        "netflix": "netflix",
+        "disney+": "disney",
+        "prime video": "prime",
+        "apple tv+": "appletv",
+        "now": "now",
+        "paramount+": "paramount",
+        "crunchyroll": "crunchyroll",
+        "cinema": "cinema"
+      };
+      const badges = platforms.map(p => {
+        const key = String(p || "").toLowerCase().trim();
+        const cls = classMap[key] || "";
+        return `<span class="platform-badge ${cls}">${escapeHTML(p)}</span>`;
+      }).join("");
+      return `<div class="platforms-container">${badges}</div>`;
     }
 
-    // Dynamic auto-provider checking algorithm based on known exclusives
-    function autoDetectPlatforms(title, genres) {
-      const normTitle = title.toLowerCase();
-      const normGenres = genres.toLowerCase();
+    // Studio/network & verified-cache platform detection (replaces random hash guessing)
+    function autoDetectPlatforms(title, genres, extraMeta = {}) {
+      const verified = getVerifiedPlatformsForTitle(
+        extraMeta.imdb || extraMeta.imdbID || "",
+        title,
+        extraMeta.type || ""
+      );
+      if (verified && verified.length > 0) {
+        return [...verified];
+      }
+
+      const normTitle = String(title || "").toLowerCase();
+      const normGenres = String(genres || "").toLowerCase();
+      const normProd = `${extraMeta.Production || ""} ${extraMeta.Writer || ""} ${extraMeta.Director || ""}`.toLowerCase();
+      const isTv = String(extraMeta.type || "").toLowerCase().includes("tv") || String(extraMeta.Type || "").toLowerCase() === "series";
       const detected = [];
-      
-      if (normTitle.includes("stranger things") || normTitle.includes("wednesday") || normTitle.includes("crown") || normTitle.includes("squid game") || normTitle.includes("black mirror") || normTitle.includes("witcher") || normTitle.includes("breaking bad")) {
-        detected.push("Netflix");
-      } else if (normTitle.includes("mandalorian") || normTitle.includes("loki") || normTitle.includes("marvel") || normTitle.includes("star wars") || normTitle.includes("pixar") || normTitle.includes("avengers") || normTitle.includes("disney") || normTitle.includes("paddington")) {
-        detected.push("Disney+");
-      } else if (normTitle.includes("boys") || normTitle.includes("jack ryan") || normTitle.includes("invincible") || normTitle.includes("rings of power") || normTitle.includes("reacher") || normTitle.includes("interstellar") || normTitle.includes("inception")) {
-        detected.push("Prime Video");
-      } else if (normTitle.includes("ted lasso") || normTitle.includes("severance") || normTitle.includes("morning show") || normTitle.includes("foundation") || normTitle.includes("silo")) {
-        detected.push("Apple TV+");
-      } else if (normTitle.includes("succession") || normTitle.includes("game of thrones") || normTitle.includes("house of the dragon") || normTitle.includes("last of us") || normTitle.includes("euphoria") || normTitle.includes("sopranos") || normTitle.includes("dark knight")) {
-        detected.push("NOW");
-      } else if (normTitle.includes("yellowstone") || normTitle.includes("halo") || normTitle.includes("star trek")) {
-        detected.push("Paramount+");
-      } else if (normTitle.includes("anime") || normGenres.includes("animation") && (normTitle.includes("demon slayer") || normTitle.includes("attack on titan") || normTitle.includes("naruto") || normTitle.includes("one piece") || normTitle.includes("jujutsu kaisen") || normTitle.includes("crunchy"))) {
-        detected.push("Crunchyroll");
+      const addPlatform = (name) => {
+        if (name && !detected.includes(name)) detected.push(name);
+      };
+
+      // 1. Studio / Network Metadata Heuristics from OMDb
+      if (normProd.includes("marvel") || normProd.includes("lucasfilm") || normProd.includes("pixar") || normProd.includes("walt disney") || normProd.includes("20th century")) {
+        addPlatform("Disney+");
       }
-      
-      if (detected.length === 0) {
-        let hash = 0;
-        for (let i = 0; i < title.length; i++) {
-          hash += title.charCodeAt(i);
-        }
-        
-        const providers = ["Netflix", "Disney+", "Prime Video", "Apple TV+", "NOW", "Paramount+", "Crunchyroll"];
-        detected.push(providers[hash % providers.length]);
-        if (hash % 10 < 4) {
-          detected.push(providers[(hash + 2) % providers.length]);
-        }
+      if (normProd.includes("amazon studios") || normProd.includes("amazon mgm") || normProd.includes("metro-goldwyn-mayer")) {
+        addPlatform("Prime Video");
       }
-      
+      if (normProd.includes("apple studios") || normProd.includes("apple original")) {
+        addPlatform("Apple TV+");
+      }
+      if (normProd.includes("hbo") || normProd.includes("sky studios") || (isTv && normProd.includes("warner bros"))) {
+        addPlatform("NOW");
+      }
+      if (normProd.includes("paramount") || normProd.includes("cbs") || normProd.includes("showtime") || normProd.includes("nickelodeon")) {
+        addPlatform("Paramount+");
+      }
+      if (normGenres.includes("animation") && (normProd.includes("crunchyroll") || normProd.includes("aniplex") || normProd.includes("mappa") || normProd.includes("ufotable") || normProd.includes("toei"))) {
+        addPlatform("Crunchyroll");
+      }
+
+      // 2. Known Flagship Platform Originals
+      if (normTitle.includes("stranger things") || normTitle.includes("wednesday") || normTitle.includes("the crown") || normTitle.includes("squid game") || normTitle.includes("black mirror") || normTitle.includes("the witcher") || normTitle.includes("breaking bad") || normTitle.includes("bridgerton")) {
+        addPlatform("Netflix");
+      }
+      if (normTitle.includes("mandalorian") || normTitle.includes("loki") || normTitle.includes("andor") || normTitle.includes("star wars") || normTitle.includes("avengers") || normTitle.includes("paddington")) {
+        addPlatform("Disney+");
+      }
+      if (normTitle.includes("the boys") || normTitle.includes("jack ryan") || normTitle.includes("invincible") || normTitle.includes("rings of power") || normTitle.includes("reacher") || normTitle.includes("fallout")) {
+        addPlatform("Prime Video");
+      }
+      if (normTitle.includes("ted lasso") || normTitle.includes("severance") || normTitle.includes("morning show") || normTitle.includes("foundation") || normTitle.includes("silo") || normTitle.includes("slow horses")) {
+        addPlatform("Apple TV+");
+      }
+      if (normTitle.includes("succession") || normTitle.includes("game of thrones") || normTitle.includes("house of the dragon") || normTitle.includes("last of us") || normTitle.includes("euphoria") || normTitle.includes("sopranos") || normTitle.includes("white lotus")) {
+        addPlatform("NOW");
+      }
+      if (normTitle.includes("yellowstone") || normTitle.includes("halo") || normTitle.includes("star trek")) {
+        addPlatform("Paramount+");
+      }
+      if (normGenres.includes("animation") && (normTitle.includes("demon slayer") || normTitle.includes("attack on titan") || normTitle.includes("naruto") || normTitle.includes("one piece") || normTitle.includes("jujutsu kaisen") || normTitle.includes("solo leveling"))) {
+        addPlatform("Crunchyroll");
+      }
+
       return detected;
     }
 
@@ -3864,6 +4321,7 @@
         accountUserId: null,
         sharedHouseholdCode: null,
         omdbApiKey: DEFAULT_OMDB_API_KEY,
+        tmdbApiKey: "",
         randomType: "all",
         randomScope: "all",
         selectedRating: 10,
@@ -4720,20 +5178,6 @@
         }
       }
 
-      // Populate Randomizer Collection Filter Dropdown
-      const randomColDropdown = document.getElementById("randomizerCollectionSelect");
-      if (randomColDropdown) {
-        const prevRandCol = randomColDropdown.value || "all";
-        let randColOptions = `<option value="all">All Collections</option>`;
-        uniqueCollections.forEach(col => {
-          randColOptions += `<option value="${escapeHTML(col.key)}">${escapeHTML(col.label)} Collection</option>`;
-        });
-        randomColDropdown.innerHTML = randColOptions;
-        if (Array.from(randomColDropdown.options).some(opt => opt.value === prevRandCol)) {
-          randomColDropdown.value = prevRandCol;
-        }
-      }
-
       // Populate Add/Edit Media Collection Autocomplete Datalist
       const colDatalist = document.getElementById("existingCollectionsDatalist");
       if (colDatalist) {
@@ -5338,6 +5782,11 @@
         ukReleaseField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
       }
 
+      const seriesStartInput = document.getElementById("mediaInputSeriesStart");
+      if (seriesStartInput) seriesStartInput.value = "";
+      const seriesEndInput = document.getElementById("mediaInputSeriesEnd");
+      if (seriesEndInput) seriesEndInput.value = "";
+
       const upcomingSeasonInput = document.getElementById("mediaInputUpcomingSeason");
       if (upcomingSeasonInput) {
         upcomingSeasonInput.value = "";
@@ -5346,6 +5795,17 @@
       const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
       if (cinemaOptionLabel) {
         cinemaOptionLabel.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
+      }
+
+      const jwVerifyLink = document.getElementById("modalJustWatchVerifyLink");
+      if (jwVerifyLink) {
+        jwVerifyLink.href = buildJustWatchSearchUrl("");
+      }
+      const platNote = document.getElementById("platformDetectionNote");
+      if (platNote) {
+        platNote.textContent = getEffectiveTmdbApiKey()
+          ? `Live TMDB (${getRegionConfigForCountry().label}) provider lookup active.`
+          : "Select platforms manually or use JustWatch to confirm local availability.";
       }
 
       const form = document.getElementById("addMediaForm");
@@ -5388,6 +5848,8 @@
       const lengthLabel = document.getElementById("mediaLengthLabel");
       const lengthInput = document.getElementById("mediaInputLength");
       const seasonField = document.getElementById("mediaUpcomingSeasonField");
+      const seriesStartField = document.getElementById("mediaSeriesStartField");
+      const seriesEndField = document.getElementById("mediaSeriesEndField");
       if (!typeSelect) return;
 
       const isTvShow = typeSelect.value === "TV Show";
@@ -5396,6 +5858,12 @@
       }
       if (lengthInput) {
         lengthInput.placeholder = isTvShow ? "e.g. 4 Seasons" : "e.g. 148 mins";
+      }
+      if (seriesStartField) {
+        seriesStartField.style.display = isTvShow ? "flex" : "none";
+      }
+      if (seriesEndField) {
+        seriesEndField.style.display = isTvShow ? "flex" : "none";
       }
       if (seasonField) {
         seasonField.style.display = (addMediaTargetMode === "upcoming" && isTvShow) ? "flex" : "none";
@@ -5443,6 +5911,15 @@
       updateAgeRatingOptions();
       toggleTypeFormLabels();
 
+      const seriesStartInput = document.getElementById("mediaInputSeriesStart");
+      if (seriesStartInput) {
+        seriesStartInput.value = item.seriesStartDate || (item.type === "TV Show" ? (item.year || "") : "");
+      }
+      const seriesEndInput = document.getElementById("mediaInputSeriesEnd");
+      if (seriesEndInput) {
+        seriesEndInput.value = item.seriesEndDate || "";
+      }
+
       document.getElementById("mediaInputYear").value = item.year || "";
       document.getElementById("mediaInputLength").value = item.length || "";
       if (item.age) {
@@ -5459,6 +5936,15 @@
       document.querySelectorAll('input[name="platformOption"]').forEach(cb => {
         cb.checked = platforms.includes(cb.value);
       });
+
+      const jwVerifyLink = document.getElementById("modalJustWatchVerifyLink");
+      if (jwVerifyLink) {
+        jwVerifyLink.href = buildJustWatchSearchUrl(item.title || "");
+      }
+      const platNote = document.getElementById("platformDetectionNote");
+      if (platNote) {
+        platNote.textContent = "Your saved platform edits are remembered for this title.";
+      }
 
       const editSearchInput = document.getElementById("imdbSearchInput");
       if (editSearchInput) editSearchInput.value = "";
@@ -5711,6 +6197,20 @@
           const mappedType = isSeries ? "TV Show" : "Movie";
           const mappedYear = (data.Year || "").substring(0, 4) || new Date().getFullYear();
 
+          let mappedSeriesStart = "";
+          let mappedSeriesEnd = "";
+          if (isSeries) {
+            const rawYearSpan = String(data.Year || "").trim();
+            const spanParts = rawYearSpan.split(/[–—-]/).map(s => s.trim());
+            const releasedStr = (data.Released && data.Released !== "N/A") ? data.Released.trim() : "";
+            mappedSeriesStart = releasedStr || spanParts[0] || String(mappedYear);
+            if (spanParts.length > 1) {
+              mappedSeriesEnd = spanParts[1] ? spanParts[1] : "Ongoing";
+            } else {
+              mappedSeriesEnd = "Ongoing";
+            }
+          }
+
           let mappedLength = data.Runtime && data.Runtime !== "N/A" ? data.Runtime : (isSeries ? "1 Season" : "120 mins");
           if (isSeries) {
             const totalS = parseInt(data.totalSeasons);
@@ -5742,6 +6242,11 @@
           document.getElementById("mediaInputType").value = mappedType;
           toggleTypeFormLabels();
 
+          const seriesStartInput = document.getElementById("mediaInputSeriesStart");
+          if (seriesStartInput) seriesStartInput.value = mappedSeriesStart;
+          const seriesEndInput = document.getElementById("mediaInputSeriesEnd");
+          if (seriesEndInput) seriesEndInput.value = mappedSeriesEnd;
+
           document.getElementById("mediaInputYear").value = mappedYear;
           document.getElementById("mediaInputLength").value = mappedLength;
           document.getElementById("mediaInputAge").value = mappedAge;
@@ -5758,9 +6263,45 @@
               ukReleaseInput.value = isoDate;
             }
           }
-          const detectedPlats = addMediaTargetMode === "upcoming" && mappedType === "Movie"
-            ? ["Cinema"]
-            : autoDetectPlatforms(data.Title, mappedGenres);
+
+          const jwVerifyLink = document.getElementById("modalJustWatchVerifyLink");
+          if (jwVerifyLink) {
+            jwVerifyLink.href = buildJustWatchSearchUrl(data.Title);
+          }
+
+          const platNote = document.getElementById("platformDetectionNote");
+          let detectedPlats = [];
+          let detectionSourceMsg = "";
+
+          if (addMediaTargetMode === "upcoming" && mappedType === "Movie") {
+            detectedPlats = ["Cinema"];
+            detectionSourceMsg = "Tagged for Cinema release — adjust if also arriving on streaming.";
+          } else {
+            const tmdbResult = await fetchTmdbWatchProvidersByImdbId(data.imdbID, mappedType);
+            if (tmdbResult) {
+              detectedPlats = tmdbResult.platforms;
+              detectionSourceMsg = detectedPlats.length > 0
+                ? `Matched via ${tmdbResult.source} streaming availability.`
+                : `No subscription stream found in ${tmdbResult.source} — check JustWatch or select manually.`;
+            } else {
+              detectedPlats = autoDetectPlatforms(data.Title, mappedGenres, {
+                imdbID: data.imdbID,
+                type: mappedType,
+                Type: data.Type,
+                Production: data.Production,
+                Writer: data.Writer,
+                Director: data.Director
+              });
+              detectionSourceMsg = detectedPlats.length > 0
+                ? "Detected from studio/network metadata — verify on JustWatch if unsure."
+                : "No confirmed platform match — check JustWatch or tick where you plan to watch.";
+            }
+          }
+
+          if (platNote) {
+            platNote.textContent = detectionSourceMsg;
+          }
+
           const checkboxes = document.querySelectorAll('input[name="platformOption"]');
           checkboxes.forEach(cb => {
             cb.checked = detectedPlats.includes(cb.value);
@@ -5809,6 +6350,8 @@
       const scope = document.getElementById("mediaInputScope").value;
       const collection = formatCollectionDisplayName(document.getElementById("mediaInputCollection").value);
       const ukReleaseDate = document.getElementById("mediaInputUkRelease")?.value || "";
+      const seriesStartDate = type === "TV Show" ? (document.getElementById("mediaInputSeriesStart")?.value.trim() || "") : "";
+      const seriesEndDate = type === "TV Show" ? (document.getElementById("mediaInputSeriesEnd")?.value.trim() || "") : "";
       const rawUpcomingSeason = document.getElementById("mediaInputUpcomingSeason")?.value.trim() || "";
       const upcomingSeason = (type === "TV Show" && rawUpcomingSeason)
         ? (/^\d+$/.test(rawUpcomingSeason) ? `Season ${rawUpcomingSeason}` : rawUpcomingSeason)
@@ -5818,6 +6361,8 @@
       document.querySelectorAll('input[name="platformOption"]:checked').forEach(cb => {
         selectedPlatforms.push(cb.value);
       });
+
+      saveVerifiedPlatformsForTitle(imdb, title, type, selectedPlatforms);
 
       const genresList = genresInput.split(",").map(g => g.trim()).filter(g => g.length > 0);
       const nowIso = new Date().toISOString();
@@ -5867,8 +6412,12 @@
           }
           if (type === "TV Show") {
             targetItem.upcomingSeason = upcomingSeason;
+            targetItem.seriesStartDate = seriesStartDate;
+            targetItem.seriesEndDate = seriesEndDate;
           } else {
             delete targetItem.upcomingSeason;
+            delete targetItem.seriesStartDate;
+            delete targetItem.seriesEndDate;
           }
         };
 
@@ -5945,6 +6494,7 @@
           collection,
           ukReleaseDate,
           upcomingSeason,
+          ...(type === "TV Show" ? { seriesStartDate, seriesEndDate } : {}),
           updatedAt: nowIso,
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
@@ -5965,6 +6515,7 @@
           platforms: selectedPlatforms,
           scope,
           collection,
+          ...(type === "TV Show" ? { seriesStartDate, seriesEndDate } : {}),
           updatedAt: nowIso,
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
@@ -6271,7 +6822,7 @@
       container.replaceChildren(fragment);
     }
 
-    function moveUpcomingToLibrary(id) {
+    async function moveUpcomingToLibrary(id) {
       const activeProfile = getActiveProfile();
       if (!activeProfile) return;
 
@@ -6294,10 +6845,16 @@
       targetItem.addedByProfileName = activeProfile.name;
       targetItem.platforms = (targetItem.platforms || []).filter(pl => pl !== "Cinema");
       if (targetItem.platforms.length === 0) {
-        targetItem.platforms = autoDetectPlatforms(
-          targetItem.title,
-          Array.isArray(targetItem.genres) ? targetItem.genres.join(", ") : (targetItem.genres || "")
-        );
+        const tmdbResult = await fetchTmdbWatchProvidersByImdbId(targetItem.imdb || "", targetItem.type);
+        if (tmdbResult && tmdbResult.platforms.length > 0) {
+          targetItem.platforms = tmdbResult.platforms;
+        } else {
+          targetItem.platforms = autoDetectPlatforms(
+            targetItem.title,
+            Array.isArray(targetItem.genres) ? targetItem.genres.join(", ") : (targetItem.genres || ""),
+            { imdb: targetItem.imdb, type: targetItem.type }
+          );
+        }
       }
 
       if (!Array.isArray(activeProfile.library)) {
@@ -6311,7 +6868,7 @@
       renderUpcoming();
       renderLibrary();
       updateGlobalStats();
-      showToast(`Moved "${targetItem.title}" to your Digital Library!`, "success");
+      showToast(`Moved "${targetItem.title}" to your Library!`, "success");
     }
 
     function requestDeleteFromUpcoming(id) {
@@ -6607,11 +7164,10 @@
       const spinning = document.getElementById("rouletteSpinning");
       const resultCard = document.getElementById("rouletteResult");
       const selectedGenre = document.getElementById("randomizerGenreSelect") ? document.getElementById("randomizerGenreSelect").value : "all";
-      const selectedCollection = document.getElementById("randomizerCollectionSelect") ? document.getElementById("randomizerCollectionSelect").value : "all";
       const selectedScope = document.getElementById("randomizerScopeSelect") ? document.getElementById("randomizerScopeSelect").value : (appState.randomScope || "all");
       appState.randomScope = selectedScope;
 
-      const isCollectionMode = appState.randomType === "Collection" || selectedCollection !== "all";
+      const isCollectionMode = appState.randomType === "Collection";
 
       const matchingItems = getHouseholdLibrary().filter(item => {
         const colKey = normalizeCollectionKey(item.collection);
@@ -6622,15 +7178,13 @@
           matchesType = item.type === appState.randomType;
         }
 
-        const matchesCollection = (selectedCollection === "all" || colKey === selectedCollection);
-        
         let itemGenresList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
         const matchesGenre = (selectedGenre === "all" || itemGenresList.includes(selectedGenre));
 
         const itemScope = item.scope || "household";
         const matchesScope = (selectedScope === "all" || itemScope === selectedScope);
 
-        return matchesType && matchesCollection && matchesGenre && matchesScope;
+        return matchesType && matchesGenre && matchesScope;
       });
 
       if (matchingItems.length === 0) {
@@ -6828,6 +7382,15 @@
           }
         }
 
+        if (!item.seriesStartDate && !item.seriesEndDate && showMeta.Year) {
+          const rawSpan = String(showMeta.Year).trim();
+          const parts = rawSpan.split(/[–—-]/).map(s => s.trim());
+          const relStr = (showMeta.Released && showMeta.Released !== "N/A") ? showMeta.Released.trim() : "";
+          item.seriesStartDate = relStr || parts[0] || "";
+          item.seriesEndDate = parts.length > 1 ? (parts[1] || "Ongoing") : "Ongoing";
+          changed = true;
+        }
+
         const totalSeasons = parseTotalSeasonsCount(item);
         if (!item.seasonEpisodeCounts || typeof item.seasonEpisodeCounts !== "object") {
           item.seasonEpisodeCounts = {};
@@ -6860,11 +7423,39 @@
           const modal = document.getElementById("infoMediaModal");
           if (modal && modal.classList.contains("open") && modal.dataset.activeItemId === String(item.id)) {
             document.getElementById("infoLength").innerText = item.length || "TV Series";
+            updateInfoSeriesDatesDisplay(item);
             renderTvTrackerUI(item);
           }
         }
       } catch (e) {
         // Fallback smoothly to default 10 episodes per season if offline
+      }
+    }
+
+    function formatSeriesDateSpan(item) {
+      if (!item || item.type !== "TV Show") return "";
+      const start = String(item.seriesStartDate || "").trim();
+      const end = String(item.seriesEndDate || "").trim();
+      if (!start && !end) return "";
+      if (start && end) return `${start} – ${end}`;
+      if (start) return `Started ${start}`;
+      return `Ended ${end}`;
+    }
+
+    function updateInfoSeriesDatesDisplay(item) {
+      const datesEl = document.getElementById("infoSeriesDates");
+      const dotEl = document.getElementById("infoSeriesDatesDot");
+      if (!datesEl || !dotEl) return;
+      const spanText = formatSeriesDateSpan(item);
+      if (spanText) {
+        datesEl.innerHTML = `<i class="fa-solid fa-calendar-week" style="margin-right: 4px;"></i>${escapeHTML(spanText)}`;
+        datesEl.style.display = "inline-flex";
+        datesEl.style.alignItems = "center";
+        dotEl.style.display = "inline";
+      } else {
+        datesEl.style.display = "none";
+        datesEl.textContent = "";
+        dotEl.style.display = "none";
       }
     }
 
@@ -6974,6 +7565,23 @@
       const savedScrollTop = (preserveScroll && modalBodyEl) ? modalBodyEl.scrollTop : 0;
       if (modal) modal.dataset.activeItemId = String(item.id || "");
 
+      const resolvedPoster = getPoster(item.poster, item.title);
+      const backdropEl = document.getElementById("infoHeroBackdrop");
+      if (backdropEl) {
+        backdropEl.style.backgroundImage = `url("${resolvedPoster.replace(/"/g, '\\"')}")`;
+      }
+
+      const kickerEl = document.getElementById("infoPrimeKicker");
+      const imdbScorePill = document.getElementById("infoImdbScorePill");
+      if (imdbScorePill) {
+        if (item.imdbRating) {
+          imdbScorePill.style.display = "inline-flex";
+          imdbScorePill.innerText = `IMDb ${item.imdbRating}`;
+        } else {
+          imdbScorePill.style.display = "none";
+        }
+      }
+
       if (item.isCollection) {
         const colKey = item.collectionKey || normalizeCollectionKey(item.collectionName || item.title);
         const watchedInCollection = getConsolidatedHouseholdWatched()
@@ -6991,23 +7599,31 @@
           })
           .sort(compareMediaChronologically);
 
+        if (kickerEl) {
+          kickerEl.innerHTML = `<i class="fa-solid fa-layer-group"></i> Chronological Collection`;
+        }
         document.getElementById("infoTitle").innerText = item.title;
         const infoPosterEl = document.getElementById("infoPoster");
         infoPosterEl.dataset.fallbackApplied = "";
         infoPosterEl.onerror = function() { handlePosterError(this); };
         infoPosterEl.onclick = function() { openPosterLightbox(this.src, item.title); };
-        infoPosterEl.src = getPoster(item.poster, item.title);
+        infoPosterEl.src = resolvedPoster;
         document.getElementById("infoType").innerText = "Collection";
         document.getElementById("infoAge").innerText = item.age;
         document.getElementById("infoYear").innerText = item.year;
+        updateInfoSeriesDatesDisplay(null);
         document.getElementById("infoLengthLabel").innerText = "Chronological Watch Order";
         document.getElementById("infoLength").innerText = `${unwatchedInCollection.length} Unwatched • ${combinedChrono.length} Total`;
         document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
         document.getElementById("infoAddedBy").innerText = `${item.addedByProfileName || 'Profile Owner'} (${(item.scope || 'household') === 'private' ? 'Private Watchlist' : 'Household Shared'})`;
         document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="font-size: 12px; color: var(--text-muted);">None tagged</span>';
+        const jwColLink = document.getElementById("infoJustWatchLink");
+        if (jwColLink) {
+          jwColLink.href = buildJustWatchSearchUrl(item.collectionName || item.title);
+        }
         
         let nextUpAssigned = false;
-        let listHtml = `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-height: 260px; overflow-y: auto;">`;
+        let listHtml = `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; max-height: 280px; overflow-y: auto;">`;
         combinedChrono.forEach((subItem, idx) => {
           const isSubWatched = Boolean(subItem._isAlreadyWatched);
           const isNextUp = !isSubWatched && !nextUpAssigned;
@@ -7058,6 +7674,7 @@
         document.getElementById("infoImdbLink").style.display = "none";
         document.getElementById("infoEditBtn").style.display = "none";
         document.getElementById("infoRatingSection").style.display = "none";
+        document.getElementById("infoHouseholdRatingSection").style.display = "none";
         document.getElementById("infoActionBtn").style.display = "none";
         const moveBackBtnCol = document.getElementById("infoMoveToLibraryBtn");
         if (moveBackBtnCol) moveBackBtnCol.style.display = "none";
@@ -7073,15 +7690,26 @@
         return;
       }
 
+      if (kickerEl) {
+        if (isWatched) {
+          kickerEl.innerHTML = `<i class="fa-solid fa-circle-check" style="color: #00e676;"></i> <span style="color: #00e676;">Watched &amp; Cataloged</span>`;
+        } else if (item.ukReleaseDate !== undefined || item.upcomingSeason !== undefined) {
+          kickerEl.innerHTML = `<i class="fa-solid fa-calendar-day"></i> Upcoming UK Release`;
+        } else {
+          kickerEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Included with Watchlist`;
+        }
+      }
+
       document.getElementById("infoTitle").innerText = item.title;
       const infoPosterEl = document.getElementById("infoPoster");
       infoPosterEl.dataset.fallbackApplied = "";
       infoPosterEl.onerror = function() { handlePosterError(this); };
       infoPosterEl.onclick = function() { openPosterLightbox(this.src, item.title); };
-      infoPosterEl.src = getPoster(item.poster, item.title);
+      infoPosterEl.src = resolvedPoster;
       document.getElementById("infoType").innerText = item.type;
       document.getElementById("infoAge").innerText = item.age;
       document.getElementById("infoYear").innerText = item.year;
+      updateInfoSeriesDatesDisplay(item);
 
       if (item.type === "Movie") {
         document.getElementById("infoLengthLabel").innerText = "Duration";
@@ -7091,8 +7719,12 @@
       document.getElementById("infoLength").innerText = item.length;
       
       document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
-      document.getElementById("infoAddedBy").innerText = `${item.addedByProfileName || 'Profile Owner'} (${(item.scope || 'household') === 'private' ? 'Private Watchlist' : 'Household Shared'})`;
+      document.getElementById("infoAddedBy").innerText = `Added by ${item.addedByProfileName || 'Profile Owner'} (${(item.scope || 'household') === 'private' ? 'Private Watchlist' : 'Household Shared'})`;
       document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="font-size: 12px; color: var(--text-muted);">None tagged</span>';
+      const jwLink = document.getElementById("infoJustWatchLink");
+      if (jwLink) {
+        jwLink.href = buildJustWatchSearchUrl(item.title);
+      }
       document.getElementById("infoDesc").innerText = item.desc;
 
       const seasonsSection = document.getElementById("infoSeasonsTrackerSection");
@@ -7214,9 +7846,8 @@
         `;
         
         actionBtn.style.display = "inline-flex";
-        actionBtn.innerText = "Delete from Watched";
-        actionBtn.style.backgroundColor = "var(--brand)";
-        actionBtn.style.color = "#fff";
+        actionBtn.className = "pv-primary-cta danger";
+        actionBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i> Delete from Watched`;
         actionBtn.onclick = () => {
           closeInfoModal();
           deleteFromWatched(item.id);
@@ -7234,9 +7865,8 @@
         if (moveBackBtn) moveBackBtn.style.display = "none";
 
         actionBtn.style.display = "inline-flex";
+        actionBtn.className = "pv-primary-cta";
         actionBtn.innerHTML = `<i class="fa-solid fa-arrow-right-to-bracket"></i> Move to Library`;
-        actionBtn.style.backgroundColor = "var(--accent)";
-        actionBtn.style.color = "#000";
         actionBtn.onclick = () => {
           closeInfoModal();
           moveUpcomingToLibrary(item.id);
@@ -7246,9 +7876,8 @@
         if (moveBackBtn) moveBackBtn.style.display = "none";
         
         actionBtn.style.display = "inline-flex";
-        actionBtn.innerText = "Mark Watched";
-        actionBtn.style.backgroundColor = "var(--accent)";
-        actionBtn.style.color = "#000";
+        actionBtn.className = "pv-primary-cta";
+        actionBtn.innerHTML = `<i class="fa-solid fa-check"></i> Mark Watched`;
         actionBtn.onclick = () => {
           closeInfoModal();
           openRateModal(item.id);
@@ -7810,6 +8439,12 @@
         title: detail.Title,
         type: mappedType,
         year: (detail.Year || "").substring(0, 4) || String(new Date().getFullYear()),
+        ...(isSeries ? {
+          seriesStartDate: (detail.Released && detail.Released !== "N/A")
+            ? detail.Released.trim()
+            : (String(detail.Year || "").split(/[–—-]/)[0] || "").trim(),
+          seriesEndDate: (String(detail.Year || "").split(/[–—-]/)[1] || "").trim() || "Ongoing"
+        } : {}),
         length: mappedLength,
         age: mappedAge,
         genres: genresList,
@@ -8075,15 +8710,37 @@
     }
 
     function showSuggestedInfoModal(item) {
+      const resolvedPoster = getPoster(item.poster, item.title);
+      const backdropEl = document.getElementById("infoHeroBackdrop");
+      if (backdropEl) {
+        backdropEl.style.backgroundImage = `url("${resolvedPoster.replace(/"/g, '\\"')}")`;
+      }
+
+      const kickerEl = document.getElementById("infoPrimeKicker");
+      if (kickerEl) {
+        kickerEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Recommended For You`;
+      }
+
+      const imdbScorePill = document.getElementById("infoImdbScorePill");
+      if (imdbScorePill) {
+        if (item.imdbRating) {
+          imdbScorePill.style.display = "inline-flex";
+          imdbScorePill.innerText = `IMDb ${item.imdbRating}`;
+        } else {
+          imdbScorePill.style.display = "none";
+        }
+      }
+
       document.getElementById("infoTitle").innerText = item.title;
       const infoPosterEl = document.getElementById("infoPoster");
       infoPosterEl.dataset.fallbackApplied = "";
       infoPosterEl.onerror = function() { handlePosterError(this); };
       infoPosterEl.onclick = function() { openPosterLightbox(this.src, item.title); };
-      infoPosterEl.src = getPoster(item.poster, item.title);
+      infoPosterEl.src = resolvedPoster;
       document.getElementById("infoType").innerText = item.type;
       document.getElementById("infoAge").innerText = item.age || "12A";
       document.getElementById("infoYear").innerText = item.year;
+      updateInfoSeriesDatesDisplay(item);
       document.getElementById("infoLengthLabel").innerText = item.type === "Movie" ? "Duration" : "Seasons / Episodes";
       document.getElementById("infoLength").innerText = item.length;
       document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
@@ -8111,17 +8768,9 @@
         imdbLink.style.display = "inline-flex";
         imdbLink.href = item.imdb || `https://www.imdb.com/find/?q=${encodeURIComponent(item.title)}`;
       }
-
-      const actionBtn = document.getElementById("infoActionBtn");
-      if (actionBtn) {
-        actionBtn.style.display = "inline-flex";
-        actionBtn.innerHTML = `<i class="fa-solid fa-plus"></i> Add to Library`;
-        actionBtn.style.backgroundColor = "var(--accent)";
-        actionBtn.style.color = "#000";
-        actionBtn.onclick = () => {
-          closeInfoModal();
-          addSuggestedToLibrary(item.title);
-        };
+      const jwSuggLink = document.getElementById("infoJustWatchLink");
+      if (jwSuggLink) {
+        jwSuggLink.href = buildJustWatchSearchUrl(item.title);
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
@@ -8187,12 +8836,19 @@
         platforms: suggItem.platforms && suggItem.platforms.length > 0
           ? [...suggItem.platforms]
           : autoDetectPlatforms(suggItem.title, genresList.join(", ")),
-        scope: "household",
         collection: "",
+        ...(suggItem.type === "TV Show" ? {
+          seriesStartDate: suggItem.seriesStartDate || suggItem.year || "",
+          seriesEndDate: suggItem.seriesEndDate || ""
+        } : {}),
+        scope: "household",
         addedByProfileId: activeProfile.id,
         addedByProfileName: activeProfile.name
       };
 
+      if (!Array.isArray(activeProfile.library)) {
+        activeProfile.library = [];
+      }
       activeProfile.library.unshift(newMedia);
       recordMediaTransition(newMedia.title, newMedia.type, "library", "household");
 
@@ -8204,16 +8860,15 @@
         appState.dismissedSuggestions.push(normTitle);
       }
 
-      saveStateToLocalStorage();
+      saveStateToLocalStorage(false, true);
       populateGenreDropdowns();
       renderLibrary();
+      renderSuggested(false);
       updateGlobalStats();
-      showToast(`Added "${suggItem.title}" to your Digital Library!`, "success");
-
-      dismissSuggestedTitle(title, "auto", true);
+      showToast(`Added "${newMedia.title}" to your Library!`, "success");
     }
 
-    async function dismissSuggestedTitle(title, sectionKey = "auto", silent = false) {
+    async function dismissSuggestedTitle(title, sectionKey) {
       if (!title) return;
       if (!Array.isArray(appState.dismissedSuggestions)) {
         appState.dismissedSuggestions = [];
@@ -8224,345 +8879,150 @@
       }
 
       const excluded = getExcludedTitlesSet();
-      const inCurated = (appState.suggestedCurated || []).some(i => i.title === title);
-      const inNewReleases = (appState.suggestedNewReleases || []).some(i => i.title === title);
-
-      if (sectionKey === "curated" || inCurated) {
-        appState.suggestedCurated = pickBalancedQuartet(runtimeSuggestedCuratedPool, excluded);
-        if (appState.suggestedCurated.length < 4) {
+      if (sectionKey === "curated") {
+        appState.suggestedCurated = (appState.suggestedCurated || []).filter(i => i.title.toLowerCase().trim() !== normTitle);
+        const replacement = pickBalancedQuartet(runtimeSuggestedCuratedPool, excluded);
+        if (replacement.length > 0) {
+          appState.suggestedCurated = replacement;
+        } else {
           await fetchCuratedSuggestionsPool();
         }
         renderSuggestionCards("suggestedContainer", appState.suggestedCurated, "curated");
-      }
-
-      if (sectionKey === "newReleases" || inNewReleases) {
-        appState.suggestedNewReleases = pickBalancedQuartet(runtimeSuggestedNewReleasesPool, excluded);
-        if (appState.suggestedNewReleases.length < 4) {
+      } else {
+        appState.suggestedNewReleases = (appState.suggestedNewReleases || []).filter(i => i.title.toLowerCase().trim() !== normTitle);
+        const replacement = pickBalancedQuartet(runtimeSuggestedNewReleasesPool, excluded);
+        if (replacement.length > 0) {
+          appState.suggestedNewReleases = replacement;
+        } else {
           await fetchTrendingRecentReleasesPool();
         }
         renderSuggestionCards("newReleasesContainer", appState.suggestedNewReleases, "newReleases");
       }
-
       saveStateToLocalStorage();
-      if (!silent) {
-        showToast(`Replaced "${title}" with a fresh recommendation.`, "info");
-      }
     }
 
-    function toggleLibraryFiltersDrawer() {
-      const drawer = document.getElementById("libraryFiltersDrawer");
-      const btn = document.getElementById("btnToggleLibFilters");
-      if (!drawer) return;
-
-      if (drawer.style.display === "none" || drawer.style.display === "") {
-        drawer.style.display = "block";
-        if (btn) btn.style.borderColor = "var(--accent)";
-      } else {
-        drawer.style.display = "none";
-        if (btn) btn.style.borderColor = "";
-      }
-    }
-
-    function toggleWatchedFiltersDrawer() {
-      const drawer = document.getElementById("watchedFiltersDrawer");
-      const btn = document.getElementById("btnToggleWatchedFilters");
-      if (!drawer) return;
-
-      if (drawer.style.display === "none" || drawer.style.display === "") {
-        drawer.style.display = "block";
-        if (btn) btn.style.borderColor = "var(--accent)";
-      } else {
-        drawer.style.display = "none";
-        if (btn) btn.style.borderColor = "";
-      }
-    }
-
-    // Header Quick-Switch Dropdown Logic
-    function toggleProfileDropdown(e) {
-      if (e) e.stopPropagation();
-      const dropdown = document.getElementById("headerProfileDropdown");
-      if (!dropdown) return;
-
-      if (dropdown.style.display === "none" || dropdown.style.display === "") {
-        populateHeaderDropdown();
-        dropdown.style.display = "block";
-      } else {
-        dropdown.style.display = "none";
-      }
-    }
-
-    function populateHeaderDropdown() {
-      const list = document.getElementById("headerDropdownProfilesList");
-      if (!list) return;
-
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) {
-        list.innerHTML = "";
-        return;
-      }
-
-      list.innerHTML = appState.profiles.map(p => {
-        const isCurrent = (p.id === activeProfile.id);
-        return `
-          <div class="dropdown-item" onclick="selectActiveProfile(${p.id}); toggleProfileDropdown(event);" style="${isCurrent ? 'font-weight: bold; color: var(--accent); background-color: rgba(255,255,255,0.03);' : ''}">
-            <span style="width: 22px; height: 22px; border-radius: 50%; background-color: ${p.color}; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 11px; color: #fff; flex-shrink: 0;">${escapeHTML(p.name.charAt(0).toUpperCase())}</span>
-            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(p.name)}</span>
-            ${isCurrent ? '<i class="fa-solid fa-check" style="font-size: 11px;"></i>' : ''}
-          </div>
-        `;
-      }).join("");
-
-      const cloudItem = document.getElementById("dropdownCloudAuthItem");
-      if (cloudItem) {
-        if (isCloudConnected && currentCloudUser) {
-          cloudItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Account &amp; Storage Mode`;
-        } else {
-          cloudItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
-        }
-      }
-    }
-
-    // --- SETTINGS VIEW LOGIC ---
-    function loadSystemSettings() {
-      const langSelect = document.getElementById("settingsLanguage");
-      const countrySelect = document.getElementById("settingsCountry");
-      const apiInput = document.getElementById("settingsApiKey");
-      const speedSelect = document.getElementById("settingsRollSpeed");
-
-      if (langSelect) langSelect.value = appState.settingsLanguage || "en";
-      if (countrySelect) countrySelect.value = appState.settingsCountry || "uk";
-      if (apiInput) apiInput.value = getEffectiveOmdbApiKey();
-      if (speedSelect) speedSelect.value = appState.settingsRollSpeed || "cinematic";
-
-      updateAgeRatingOptions();
-      updatePrefillInstructions();
-    }
-
-    function saveSystemSettings() {
-      const langSelect = document.getElementById("settingsLanguage");
-      const countrySelect = document.getElementById("settingsCountry");
-      const apiInput = document.getElementById("settingsApiKey");
-      const speedSelect = document.getElementById("settingsRollSpeed");
-
-      if (langSelect) appState.settingsLanguage = langSelect.value;
-      if (countrySelect) appState.settingsCountry = countrySelect.value;
-      if (apiInput) {
-        const enteredKey = apiInput.value.trim();
-        appState.omdbApiKey = enteredKey || DEFAULT_OMDB_API_KEY;
-        if (!enteredKey) apiInput.value = DEFAULT_OMDB_API_KEY;
-      }
-      if (speedSelect) appState.settingsRollSpeed = speedSelect.value;
-
-      saveStateToLocalStorage();
-      updateAgeRatingOptions();
-      updatePrefillInstructions();
-    }
-
-    function updateAgeRatingOptions() {
-      const country = appState.settingsCountry || "uk";
-      const ageSelect = document.getElementById("mediaInputAge");
-      const ageLabel = document.getElementById("mediaAgeLabel");
-      if (!ageSelect) return;
-
-      let options = [];
-      let labelText = "UK Age Rating";
-
-      if (country === "uk") {
-        labelText = "UK Age Rating";
-        options = ["U", "PG", "12A", "15", "18"];
-      } else if (country === "us") {
-        labelText = "US Age Rating (MPAA)";
-        options = ["G", "PG", "PG-13", "R", "NC-17"];
-      } else if (country === "ca") {
-        labelText = "Canadian Rating";
-        options = ["G", "PG", "14A", "18A", "R"];
-      } else if (country === "au") {
-        labelText = "Australian Rating";
-        options = ["G", "PG", "M", "MA15+", "R18+"];
-      }
-
-      if (ageLabel) ageLabel.innerText = labelText;
-      const currentVal = ageSelect.value;
-      ageSelect.innerHTML = options.map(opt => `<option value="${opt}" ${opt === currentVal ? 'selected' : ''}>${opt}</option>`).join("");
-    }
-
-    function exportWatchlistData() {
-      const dataStr = JSON.stringify(appState, null, 2);
-      const blob = new Blob([dataStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `roll-the-credits-backup-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function triggerResetHousehold() {
-      localStorage.removeItem(getStorageKeyForCurrentSession());
-      appState = createFreshAppState();
-      if (isCloudConnected && currentCloudUser) {
-        appState.accountUserId = currentCloudUser.id;
-        appState.accountEmail = currentCloudUser.email || null;
-      }
-      saveStateToLocalStorage(false, true);
-      updateProfileUI();
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      renderUpcoming();
-      updateGlobalStats();
-      showToast(isCloudConnected ? "Account cloud & cache database reset." : "Local storage database reset.", "info");
-    }
-
-    // --- PROFILE FAVORITES SEARCH & DISPLAY ---
+    // --- PROFILE FAVOURITES DISPLAY & AUTOCOMPLETE ---
     const favSearchTimers = {};
 
-    function searchProfileFav(query, inputId, mediaType) {
-      const dropdown = document.getElementById(`${inputId}-suggestions`);
-      if (!dropdown) return;
-
+    function searchProfileFav(query, inputId, omdbType) {
+      const box = document.getElementById(`${inputId}-suggestions`);
+      if (!box) return;
       clearTimeout(favSearchTimers[inputId]);
-      if (favSearchAbortControllers[inputId]) {
-        favSearchAbortControllers[inputId].abort();
-      }
 
-      const trimmedQuery = String(query || "").trim();
-      if (!trimmedQuery) {
-        dropdown.style.display = "none";
-        dropdown.innerHTML = "";
+      const trimmed = String(query || "").trim();
+      if (!trimmed) {
+        box.style.display = "none";
+        box.innerHTML = "";
         return;
       }
 
       favSearchTimers[inputId] = setTimeout(async () => {
+        if (favSearchAbortControllers[inputId]) {
+          favSearchAbortControllers[inputId].abort();
+        }
         const controller = new AbortController();
         favSearchAbortControllers[inputId] = controller;
 
         try {
-          dropdown.innerHTML = `<div style="padding: 8px; font-size: 11px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Searching...</div>`;
-          dropdown.style.display = "block";
-
-          const data = await fetchOmdbCached(
-            `s=${encodeURIComponent(trimmedQuery)}&type=${encodeURIComponent(mediaType)}`,
-            controller.signal
-          );
-
+          const data = await fetchOmdbCached(`s=${encodeURIComponent(trimmed)}&type=${encodeURIComponent(omdbType)}`, controller.signal);
           if (data && data.Response === "True" && Array.isArray(data.Search)) {
-            dropdown.innerHTML = data.Search.slice(0, 6).map(item => `
-              <div class="imdb-search-item" style="padding: 8px 10px; font-size: 12px;" onmousedown="event.preventDefault(); selectProfileFavSuggestion('${inputId}', '${item.Title.replace(/'/g, "\\'")}')">
-                <img src="${getPoster(item.Poster, item.Title)}" alt="" onerror="handlePosterError(this)" style="width: 24px; height: 34px; object-fit: cover; border-radius: 2px;">
-                <span class="imdb-search-title" style="font-size: 12px;">${escapeHTML(item.Title)}</span>
-                <span class="imdb-search-meta" style="font-size: 10px;">${escapeHTML(item.Year)}</span>
+            box.innerHTML = data.Search.slice(0, 6).map(item => `
+              <div class="imdb-search-item" onmousedown="event.preventDefault(); selectProfileFavSuggestion('${inputId}', ${JSON.stringify(item.Title).replace(/"/g, '&quot;')})">
+                <img src="${getPoster(item.Poster, item.Title)}" onerror="handlePosterError(this)" style="width: 24px; height: 34px; object-fit: cover; border-radius: 3px;">
+                <span class="imdb-search-title">${escapeHTML(item.Title)}</span>
+                <span class="imdb-search-meta">${escapeHTML(item.Year || "")}</span>
               </div>
             `).join("");
+            box.style.display = "block";
           } else {
-            dropdown.innerHTML = `<div style="padding: 8px; font-size: 11px; color: var(--text-muted); text-align: center;">No matches found</div>`;
+            box.style.display = "none";
           }
-        } catch (err) {
-          if (err.name === "AbortError") return;
-          dropdown.style.display = "none";
+        } catch (e) {
+          if (e.name !== "AbortError") {
+            box.style.display = "none";
+          }
         }
-      }, 250);
+      }, 220);
     }
 
     function selectProfileFavSuggestion(inputId, title) {
       const input = document.getElementById(inputId);
-      const dropdown = document.getElementById(`${inputId}-suggestions`);
+      const box = document.getElementById(`${inputId}-suggestions`);
       if (input) input.value = title;
-      if (dropdown) dropdown.style.display = "none";
+      if (box) {
+        box.style.display = "none";
+        box.innerHTML = "";
+      }
     }
 
     async function renderProfileFavoritesSection(profile) {
-      const container = document.getElementById("profileFavouritesDisplay");
+      const displayArea = document.getElementById("profileFavouritesDisplay");
       const moviesGrid = document.getElementById("favMoviesCardsGrid");
       const showsGrid = document.getElementById("favShowsCardsGrid");
-      if (!container || !moviesGrid || !showsGrid || !profile) return;
+      if (!displayArea || !moviesGrid || !showsGrid || !profile) return;
 
-      const favMovies = [profile.favMovie1, profile.favMovie2, profile.favMovie3].filter(t => t && t.trim() !== "");
-      const favShows = [profile.favShow1, profile.favShow2, profile.favShow3].filter(t => t && t.trim() !== "");
+      const favMovies = [profile.favMovie1, profile.favMovie2, profile.favMovie3].filter(Boolean);
+      const favShows = [profile.favShow1, profile.favShow2, profile.favShow3].filter(Boolean);
 
       if (favMovies.length === 0 && favShows.length === 0) {
-        container.style.display = "none";
+        displayArea.style.display = "none";
         return;
       }
 
-      container.style.display = "block";
-      moviesGrid.innerHTML = favMovies.length > 0 ? `<div style="font-size: 12px; color: var(--text-muted); padding: 10px;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading favourite movies...</div>` : `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">No favourite movies added yet.</div>`;
-      showsGrid.innerHTML = favShows.length > 0 ? `<div style="font-size: 12px; color: var(--text-muted); padding: 10px;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading favourite TV shows...</div>` : `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">No favourite TV shows added yet.</div>`;
+      displayArea.style.display = "block";
 
-      const fetchMeta = async (title, mediaType) => {
-        const localMatch = [...getHouseholdLibrary(), ...getHouseholdWatched()].find(i => i.title.toLowerCase() === title.toLowerCase());
-        if (localMatch) {
-          return {
-            title: localMatch.title,
-            type: localMatch.type,
-            year: localMatch.year,
-            length: localMatch.length,
-            age: localMatch.age,
-            genres: localMatch.genres,
-            poster: localMatch.poster,
-            imdb: localMatch.imdb,
-            desc: localMatch.desc,
-            platforms: localMatch.platforms || []
-          };
-        }
+      const buildFavCard = async (title, mediaType) => {
+        const localMatch = [...getHouseholdLibrary(), ...getHouseholdWatched()].find(
+          i => (i.title || "").toLowerCase().trim() === title.toLowerCase().trim()
+        );
+        if (localMatch) return localMatch;
 
         try {
-          const data = await fetchOmdbCached(`t=${encodeURIComponent(title)}&type=${encodeURIComponent(mediaType)}`);
-          if (data && data.Response === "True") {
-            return {
-              title: data.Title,
-              type: mediaType === "movie" ? "Movie" : "TV Show",
-              year: data.Year,
-              length: data.Runtime !== "N/A" ? data.Runtime : (mediaType === "series" ? "Series" : "120 min"),
-              age: data.Rated !== "N/A" ? data.Rated : "12A",
-              genres: data.Genre !== "N/A" ? data.Genre : "Drama",
-              poster: data.Poster !== "N/A" ? data.Poster : "",
-              imdb: `https://www.imdb.com/title/${data.imdbID}/`,
-              desc: data.Plot !== "N/A" ? data.Plot : "Details from OMDb",
-              platforms: autoDetectPlatforms(data.Title, data.Genre)
-            };
+          const omdbType = mediaType === "TV Show" ? "series" : "movie";
+          const detail = await fetchOmdbCached(`t=${encodeURIComponent(title)}&type=${omdbType}`);
+          if (detail && detail.Response === "True") {
+            return mapOmdbDetailToSuggestion(detail, "Profile Favourite");
           }
-        } catch (err) {
-          console.warn("OMDb lookup failed for fav:", title);
+        } catch (e) {
+          // Fallback card below
         }
 
         return {
-          title: title,
-          type: mediaType === "movie" ? "Movie" : "TV Show",
-          year: "2024",
-          length: mediaType === "movie" ? "120 min" : "Series",
+          title,
+          type: mediaType,
+          year: "",
+          length: mediaType === "TV Show" ? "TV Series" : "Movie",
           age: "12A",
-          genres: "Favourite",
-          poster: "",
-          imdb: `https://www.imdb.com/find?q=${encodeURIComponent(title)}`,
-          desc: "One of your top favourites!",
-          platforms: autoDetectPlatforms(title, "Drama")
+          genres: ["Favourite"],
+          desc: `${profile.name}'s favourite ${mediaType.toLowerCase()}.`,
+          poster: ""
         };
       };
 
-      const renderCards = (items, grid) => {
-        grid.innerHTML = items.map(item => {
+      const [movieItems, showItems] = await Promise.all([
+        Promise.all(favMovies.map(t => buildFavCard(t, "Movie"))),
+        Promise.all(favShows.map(t => buildFavCard(t, "TV Show")))
+      ]);
+
+      const renderCardsInto = (gridEl, items, emptyText) => {
+        if (!items || items.length === 0) {
+          gridEl.innerHTML = `<div style="grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); font-style: italic;">${emptyText}</div>`;
+          return;
+        }
+        gridEl.innerHTML = items.map(item => {
           const regKey = registerModalItem(item, false);
           return `
             <div class="media-card" onclick="openRegisteredModalItem('${regKey}')">
               <div class="media-poster-wrapper">
                 <span class="media-badge-type">${escapeHTML(item.type)}</span>
-                <span class="media-badge-age">${escapeHTML(item.age)}</span>
-                <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+                <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
               </div>
               <div class="media-card-info">
-                <div>
-                  <div class="media-title-row">
-                    <h4 class="media-title">${escapeHTML(item.title)}</h4>
-                  </div>
-                  <div class="media-meta-row">
-                    <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                  </div>
-                  <div class="media-genres">
-                    ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
-                  </div>
+                <div class="media-title-row">
+                  <h4 class="media-title">${escapeHTML(item.title)}</h4>
+                </div>
+                <div class="media-meta-row">
+                  <span>${escapeHTML(item.year || "")}</span>
                 </div>
               </div>
             </div>
@@ -8570,806 +9030,464 @@
         }).join("");
       };
 
-      if (favMovies.length > 0) {
-        const movieItems = await Promise.all(favMovies.map(t => fetchMeta(t, "movie")));
-        renderCards(movieItems, moviesGrid);
+      renderCardsInto(moviesGrid, movieItems, "No favourite movies selected yet.");
+      renderCardsInto(showsGrid, showItems, "No favourite TV shows selected yet.");
+    }
+
+    // --- UI DRAWERS, DROPDOWNS & SYSTEM SETTINGS ---
+    function toggleProfileDropdown(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById("headerProfileDropdown");
+      const listEl = document.getElementById("headerDropdownProfilesList");
+      if (!menu) return;
+
+      const isOpen = menu.style.display === "block";
+      if (isOpen) {
+        menu.style.display = "none";
+        return;
       }
-      if (favShows.length > 0) {
-        const showItems = await Promise.all(favShows.map(t => fetchMeta(t, "series")));
-        renderCards(showItems, showsGrid);
+
+      if (listEl) {
+        const active = getActiveProfile();
+        listEl.innerHTML = (appState.profiles || []).map(p => `
+          <div class="dropdown-item" onclick="selectActiveProfile(${p.id}); document.getElementById('headerProfileDropdown').style.display='none';">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background-color: ${p.color};"></span>
+            <span style="flex: 1; font-weight: ${active && active.id === p.id ? '800' : '600'};">${escapeHTML(p.name)}</span>
+            ${active && active.id === p.id ? '<i class="fa-solid fa-check" style="color: var(--accent); font-size: 11px;"></i>' : ''}
+          </div>
+        `).join("");
+      }
+
+      menu.style.display = "block";
+    }
+
+    document.addEventListener("click", () => {
+      const menu = document.getElementById("headerProfileDropdown");
+      if (menu) menu.style.display = "none";
+    });
+
+    function toggleLibraryFiltersDrawer() {
+      const drawer = document.getElementById("libraryFiltersDrawer");
+      if (!drawer) return;
+      drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    }
+
+    function toggleWatchedFiltersDrawer() {
+      const drawer = document.getElementById("watchedFiltersDrawer");
+      if (!drawer) return;
+      drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    }
+
+    function updateAgeRatingOptions() {
+      const country = document.getElementById("settingsCountry")?.value || appState.settingsCountry || "uk";
+      const ageLabel = document.getElementById("mediaAgeLabel");
+      const ageSelect = document.getElementById("mediaInputAge");
+      if (!ageSelect) return;
+
+      const ratingsByCountry = {
+        uk: { label: "UK Age Rating", options: ["U", "PG", "12A", "15", "18"] },
+        us: { label: "US Age Rating", options: ["G", "PG", "PG-13", "R", "NC-17"] },
+        ca: { label: "Canadian Age Rating", options: ["G", "PG", "14A", "18A"] },
+        au: { label: "Australian Age Rating", options: ["G", "PG", "M", "MA15+", "R18+"] }
+      };
+
+      const cfg = ratingsByCountry[country] || ratingsByCountry.uk;
+      if (ageLabel) ageLabel.innerText = cfg.label;
+      const prev = ageSelect.value;
+      ageSelect.innerHTML = cfg.options.map(opt => `<option value="${opt}">${opt}</option>`).join("");
+      if (cfg.options.includes(prev)) ageSelect.value = prev;
+    }
+
+    function applySystemSettingsToInputs() {
+      const langEl = document.getElementById("settingsLanguage");
+      const countryEl = document.getElementById("settingsCountry");
+      const apiEl = document.getElementById("settingsApiKey");
+      const tmdbEl = document.getElementById("settingsTmdbApiKey");
+      const speedEl = document.getElementById("settingsRollSpeed");
+
+      if (langEl) langEl.value = appState.settingsLanguage || "en";
+      if (countryEl) countryEl.value = appState.settingsCountry || "uk";
+      if (apiEl) apiEl.value = appState.omdbApiKey || DEFAULT_OMDB_API_KEY;
+      if (tmdbEl) tmdbEl.value = appState.tmdbApiKey || "";
+      if (speedEl) speedEl.value = appState.settingsRollSpeed || "cinematic";
+      updateAgeRatingOptions();
+    }
+
+    function saveSystemSettings() {
+      appState.settingsLanguage = document.getElementById("settingsLanguage")?.value || "en";
+      appState.settingsCountry = document.getElementById("settingsCountry")?.value || "uk";
+      const rawKey = document.getElementById("settingsApiKey")?.value.trim();
+      appState.omdbApiKey = rawKey || DEFAULT_OMDB_API_KEY;
+      appState.tmdbApiKey = document.getElementById("settingsTmdbApiKey")?.value.trim() || "";
+      appState.settingsRollSpeed = document.getElementById("settingsRollSpeed")?.value || "cinematic";
+      updateAgeRatingOptions();
+      saveStateToLocalStorage(false, true);
+    }
+
+    function exportWatchlistData() {
+      try {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `roll-the-credits-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Watchlist backup exported!", "success");
+      } catch (e) {
+        showToast("Could not export backup.", "error");
       }
     }
 
-    // --- HOUSEHOLD SYNC & REAL-TIME INVITES ---
-    function generateShortHouseholdCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let suffix = "";
-      for (let i = 0; i < 6; i++) {
-        suffix += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      return `RTC-${suffix}`;
+    function triggerResetHousehold() {
+      appState = createFreshAppState();
+      saveStateToLocalStorage(false, true);
+      applySyncedStateToUI(false);
+      showToast("Household database reset.", "info");
     }
 
-    function extractInviteCodeFromText(rawInput) {
-      if (!rawInput) return null;
-      const trimmed = rawInput.trim();
-      const urlMatch = trimmed.match(/[?&#](?:invite|household)=([A-Za-z0-9-]+)/i);
-      if (urlMatch && urlMatch[1]) {
-        return urlMatch[1].toUpperCase();
-      }
-      const codeMatch = trimmed.match(/\bRTC-[A-Z0-9]{4,10}\b/i);
-      if (codeMatch) {
-        return codeMatch[0].toUpperCase();
-      }
-      if (/^[A-Za-z0-9-]{4,20}$/.test(trimmed)) {
-        return trimmed.toUpperCase();
-      }
-      return null;
-    }
-
+    // --- HOUSEHOLD SYNC, INVITES & SUPABASE CLOUD SYNC ---
     function buildHouseholdInviteUrl(code) {
-      let baseUrl = window.location.href.split("?")[0].split("#")[0];
-      if (!baseUrl || baseUrl === "null" || baseUrl.startsWith("about:") || baseUrl.startsWith("file:")) {
-        baseUrl = "https://rollthecredits.co.uk/";
-      }
-      return `${baseUrl}?invite=${encodeURIComponent(code)}`;
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?invite=${encodeURIComponent(code)}`;
+    }
+
+    function extractInviteCodeFromText(raw) {
+      const trimmed = String(raw || "").trim();
+      if (!trimmed) return "";
+      const urlMatch = trimmed.match(/[?&]invite=([A-Za-z0-9-]+)/i);
+      if (urlMatch) return urlMatch[1].toUpperCase();
+      const codeMatch = trimmed.match(/RTC-[A-Z0-9]{4,10}/i);
+      if (codeMatch) return codeMatch[0].toUpperCase();
+      return trimmed.toUpperCase();
     }
 
     function updateHouseholdSyncBanner() {
       const banner = document.getElementById("activeHouseholdSyncBanner");
-      const label = document.getElementById("activeHouseholdCodeLabel");
-      if (!banner || !label) return;
+      const codeLabel = document.getElementById("activeHouseholdCodeLabel");
+      if (!banner || !codeLabel) return;
 
       if (appState.sharedHouseholdCode) {
         banner.style.display = "flex";
-        label.textContent = appState.sharedHouseholdCode;
+        codeLabel.textContent = appState.sharedHouseholdCode;
       } else {
         banner.style.display = "none";
       }
-      renderWatchedCollabBanner();
-    }
-
-    function copyInviteCodeOnly() {
-      const code = appState.sharedHouseholdCode || document.getElementById("settingsInviteCodeBadge")?.textContent || "";
-      if (!code) return;
-      navigator.clipboard.writeText(code).then(() => {
-        showToast(`Invite code ${code} copied!`, "success");
-      }).catch(() => {
-        showToast(`Your invite code is ${code}`, "info");
-      });
     }
 
     async function triggerCreateInviteLink() {
-      const activeProfile = getActiveProfile();
-      if (!activeProfile) {
-        showToast("Please create a profile first before generating a household invite.", "error");
-        return;
-      }
-
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser) {
-        showToast("Sign in to Cloud Sync first so your household stays synced live across accounts & devices!", "error");
+      if (!isCloudConnected || !currentCloudUser) {
+        showToast("Sign in to Cloud Sync first to generate a live household invite link.", "info");
         openSupabaseAuthOverlay();
         return;
       }
 
-      const btn = document.getElementById("btnGenerateInvite");
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Creating Invite...`;
+      if (!appState.sharedHouseholdCode) {
+        const randPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+        appState.sharedHouseholdCode = `RTC-${randPart}`;
       }
 
-      try {
-        const code = appState.sharedHouseholdCode || generateShortHouseholdCode();
-        appState.sharedHouseholdCode = code;
-        const householdName = activeProfile.household || "Main Household";
+      appState.profiles.forEach(p => {
+        p.householdCode = appState.sharedHouseholdCode;
+      });
 
-        appState.profiles.forEach(p => {
-          if (areProfilesInSameHousehold(activeProfile, p)) {
-            p.householdCode = code;
-          }
-        });
-
-        await pushToSharedHousehold(code, householdName);
-        saveStateToLocalStorage();
-        subscribeToSharedHousehold(code);
-        updateHouseholdSyncBanner();
-
-        const inviteUrl = buildHouseholdInviteUrl(code);
-        const container = document.getElementById("inviteLinkContainer");
-        const codeBadge = document.getElementById("settingsInviteCodeBadge");
-        const urlInput = document.getElementById("settingsInviteUrl");
-
-        if (codeBadge) codeBadge.textContent = code;
-        if (urlInput) urlInput.value = inviteUrl;
-        if (container) container.style.display = "block";
-
-        showToast(`Household invite ${code} is live! Share the link or code with your household.`, "success");
-      } catch (err) {
-        console.error("Failed to create household invite:", err);
-        showToast(`Could not create cloud invite: ${err.message || "Check shared_households table"}`, "error");
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-share-nodes"></i> Generate Household Invite Link`;
-        }
-      }
-    }
-
-    async function importHouseholdFromCode(codeOrLink) {
-      const code = extractInviteCodeFromText(codeOrLink);
-      if (!code) return null;
-
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser) {
-        pendingUrlInviteCode = code;
-        openSupabaseAuthOverlay();
-        return { status: "pending_auth", code };
-      }
-
-      const { data: row, error } = await supabaseClient
-        .from("shared_households")
-        .select("*")
-        .eq("invite_code", code)
-        .maybeSingle();
-
-      if (error || !row) {
-        console.warn("Household lookup failed:", error);
-        return null;
-      }
-
-      const householdName = row.household_name || "Main Household";
-      const remoteProfiles = Array.isArray(row.profiles) ? row.profiles : [];
-
-      if (appState.profiles.length === 0) {
-        const defaultName = (currentCloudUser.email || "Member").split("@")[0];
-        appState.profiles.push({
-          id: Date.now(),
-          name: defaultName.charAt(0).toUpperCase() + defaultName.slice(1),
-          description: "",
-          household: householdName,
-          householdCode: code,
-          ownerUserId: currentCloudUser.id,
-          ownerEmail: currentCloudUser.email || null,
-          color: "#00b0ff",
-          isLocalOwner: true,
-          updatedAt: new Date().toISOString(),
-          library: [],
-          watched: [],
-          upcoming: [],
-          favMovie1: "",
-          favMovie2: "",
-          favMovie3: "",
-          favShow1: "",
-          favShow2: "",
-          favShow3: ""
-        });
-        appState.activeProfileId = appState.profiles[0].id;
-      }
-
-      appState.sharedHouseholdCode = code;
-
-      const localOwnerProfiles = appState.profiles.map(p => ({
-        ...p,
-        household: householdName,
-        householdCode: code,
-        ownerUserId: p.ownerUserId || currentCloudUser.id,
-        ownerEmail: p.ownerEmail || currentCloudUser.email || null,
-        isLocalOwner: true
-      }));
-
-      const taggedRemoteProfiles = remoteProfiles.map(rp => ({
-        ...rp,
-        householdCode: code
-      }));
-
-      appState.profiles = reconcileProfilesWithTransitions(
-        mergeHouseholdProfiles(localOwnerProfiles, taggedRemoteProfiles, appState.deletedProfileIds || []),
-        appState.mediaTransitions || {}
-      );
-      if (!appState.activeProfileId && appState.profiles.length > 0) {
-        const ownProf = appState.profiles.find(p => p.ownerUserId === currentCloudUser.id) || appState.profiles[0];
-        appState.activeProfileId = ownProf.id;
-      }
-
-      await pushToSharedHousehold(code, householdName);
-      saveStateToLocalStorage(true);
-      await syncToSupabase();
-      subscribeToSharedHousehold(code);
+      saveStateToLocalStorage(false, true);
+      await pushToSharedHousehold(appState.sharedHouseholdCode);
       updateHouseholdSyncBanner();
 
-      return { status: "joined", code, householdName };
+      const inviteContainer = document.getElementById("inviteLinkContainer");
+      const codeBadge = document.getElementById("settingsInviteCodeBadge");
+      const urlInput = document.getElementById("settingsInviteUrl");
+      if (inviteContainer) inviteContainer.style.display = "block";
+      if (codeBadge) codeBadge.textContent = appState.sharedHouseholdCode;
+      if (urlInput) urlInput.value = buildHouseholdInviteUrl(appState.sharedHouseholdCode);
+      showToast(`Invite code ${appState.sharedHouseholdCode} ready to share!`, "success");
+    }
+
+    function copyInviteCodeOnly() {
+      if (!appState.sharedHouseholdCode) return;
+      navigator.clipboard.writeText(appState.sharedHouseholdCode).then(() => {
+        showToast(`Copied invite code ${appState.sharedHouseholdCode}`, "success");
+      }).catch(() => {
+        showToast(`Invite code: ${appState.sharedHouseholdCode}`, "info");
+      });
     }
 
     async function leaveSharedHousehold() {
-      const oldCode = appState.sharedHouseholdCode;
       appState.sharedHouseholdCode = null;
-      if (householdRealtimeChannel && supabaseClient) {
-        supabaseClient.removeChannel(householdRealtimeChannel);
-        householdRealtimeChannel = null;
-      }
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        appState.profiles = appState.profiles.filter(p => p.id === activeProfile.id || p.isLocalOwner || (currentCloudUser && p.ownerUserId === currentCloudUser.id));
-        appState.profiles.forEach(p => {
-          p.householdCode = null;
-        });
-        appState.activeProfileId = activeProfile.id;
-      }
-      const inviteContainer = document.getElementById("inviteLinkContainer");
-      if (inviteContainer) inviteContainer.style.display = "none";
-
-      updateHouseholdSyncBanner();
+      appState.profiles.forEach(p => {
+        p.householdCode = null;
+      });
       saveStateToLocalStorage(false, true);
-      updateProfileUI();
-      populateGenreDropdowns();
+      updateHouseholdSyncBanner();
+      updateProfileUI(true);
       renderLibrary();
       renderWatched();
-      renderUpcoming();
       updateGlobalStats();
-      showToast(`Disconnected from shared household ${oldCode || ""}.`, "info");
+      showToast("Disconnected from shared household sync.", "info");
     }
 
     function mergeMediaArrays(localArr = [], remoteArr = []) {
-      const byKey = new Map();
-      const makeKey = (item) => `${(item.title || "").trim().toLowerCase()}::${(item.type || "").trim().toLowerCase()}`;
-
-      [...remoteArr, ...localArr].forEach(item => {
+      const map = new Map();
+      const upsert = (item) => {
         if (!item || !item.title) return;
-        const k = makeKey(item);
-        const existing = byKey.get(k);
+        const key = getCanonicalMediaKey(item.title, item.type);
+        const existing = map.get(key);
         if (!existing) {
-          byKey.set(k, {
-            ...item,
-            platforms: Array.isArray(item.platforms) ? [...item.platforms] : [],
-            ratingsByProfile: item.ratingsByProfile ? { ...item.ratingsByProfile } : undefined
-          });
-        } else {
-          const mergedRatingsMap = { ...(existing.ratingsByProfile || {}) };
-          if (item.ratingsByProfile && typeof item.ratingsByProfile === "object") {
-            Object.entries(item.ratingsByProfile).forEach(([pidKey, rObj]) => {
-              const prev = mergedRatingsMap[pidKey];
-              if (!prev || (rObj?.updatedAt || "") >= (prev.updatedAt || "")) {
-                mergedRatingsMap[pidKey] = { ...rObj };
-              }
-            });
-          }
-
-          const existingTs = existing.updatedAt || existing.ratingUpdatedAt || "";
-          const incomingTs = item.updatedAt || item.ratingUpdatedAt || "";
-          const primary = incomingTs >= existingTs ? item : existing;
-          byKey.set(k, {
-            ...existing,
-            ...primary,
-            platforms: Array.isArray(primary.platforms) ? [...primary.platforms] : [],
-            ratingsByProfile: Object.keys(mergedRatingsMap).length > 0 ? mergedRatingsMap : undefined
-          });
+          map.set(key, { ...item });
+          return;
         }
-      });
+        const existingTs = Math.max(
+          Date.parse(existing.updatedAt || "") || 0,
+          Date.parse(existing.ratingUpdatedAt || "") || 0
+        );
+        const incomingTs = Math.max(
+          Date.parse(item.updatedAt || "") || 0,
+          Date.parse(item.ratingUpdatedAt || "") || 0
+        );
+        const newer = incomingTs >= existingTs ? item : existing;
+        const older = incomingTs >= existingTs ? existing : item;
 
-      return Array.from(byKey.values());
+        const mergedRatings = {
+          ...(older.ratingsByProfile || {}),
+          ...(newer.ratingsByProfile || {})
+        };
+
+        map.set(key, {
+          ...older,
+          ...newer,
+          ratingsByProfile: mergedRatings
+        });
+      };
+
+      (localArr || []).forEach(upsert);
+      (remoteArr || []).forEach(upsert);
+      return Array.from(map.values());
     }
 
     function mergeHouseholdProfiles(localProfiles = [], remoteProfiles = [], deletedIds = []) {
-      const deletedSet = new Set((deletedIds || []).map(id => String(id)));
-      const mergedMap = new Map();
+      const deletedSet = new Set((deletedIds || []).map(id => Number(id)));
+      const map = new Map();
 
-      remoteProfiles.forEach(rp => {
-        if (!rp || deletedSet.has(String(rp.id))) return;
-        mergedMap.set(rp.id, {
-          ...rp,
-          library: Array.isArray(rp.library) ? [...rp.library] : [],
-          watched: Array.isArray(rp.watched) ? [...rp.watched] : [],
-          upcoming: Array.isArray(rp.upcoming) ? [...rp.upcoming] : []
-        });
+      (localProfiles || []).forEach(p => {
+        if (p && !deletedSet.has(Number(p.id))) {
+          map.set(Number(p.id), { ...p });
+        }
       });
 
-      localProfiles.forEach(lp => {
-        if (!lp || deletedSet.has(String(lp.id))) return;
-        const existing = mergedMap.get(lp.id);
-        if (!existing) {
-          mergedMap.set(lp.id, {
-            ...lp,
-            library: Array.isArray(lp.library) ? [...lp.library] : [],
-            watched: Array.isArray(lp.watched) ? [...lp.watched] : [],
-            upcoming: Array.isArray(lp.upcoming) ? [...lp.upcoming] : []
-          });
+      (remoteProfiles || []).forEach(rp => {
+        if (!rp || deletedSet.has(Number(rp.id))) return;
+        const pid = Number(rp.id);
+        const lp = map.get(pid);
+        if (!lp) {
+          map.set(pid, { ...rp });
         } else {
-          const localTs = lp.updatedAt || "";
-          const remoteTs = existing.updatedAt || "";
-          let baseMeta;
-          if (remoteTs && localTs) {
-            baseMeta = remoteTs > localTs ? { ...lp, ...existing } : { ...existing, ...lp };
-          } else if (remoteTs && !localTs) {
-            baseMeta = { ...lp, ...existing };
-          } else {
-            const preferLocalMeta = lp.isLocalOwner || (currentCloudUser && lp.ownerUserId === currentCloudUser.id);
-            baseMeta = preferLocalMeta ? { ...existing, ...lp } : { ...lp, ...existing };
-          }
-
-          mergedMap.set(lp.id, {
-            ...baseMeta,
-            library: mergeMediaArrays(lp.library || [], existing.library || []),
-            watched: mergeMediaArrays(lp.watched || [], existing.watched || []),
-            upcoming: mergeMediaArrays(lp.upcoming || [], existing.upcoming || [])
+          const localTs = Date.parse(lp.updatedAt || "") || 0;
+          const remoteTs = Date.parse(rp.updatedAt || "") || 0;
+          const base = remoteTs >= localTs ? rp : lp;
+          map.set(pid, {
+            ...base,
+            library: mergeMediaArrays(lp.library, rp.library),
+            watched: mergeMediaArrays(lp.watched, rp.watched),
+            upcoming: mergeMediaArrays(lp.upcoming, rp.upcoming)
           });
         }
       });
 
-      return Array.from(mergedMap.values());
+      return Array.from(map.values());
     }
 
-    async function pushToSharedHousehold(code, householdNameOverride) {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser || !code) return;
-
-      const { data: existingRow } = await supabaseClient
-        .from("shared_households")
-        .select("*")
-        .eq("invite_code", code)
-        .maybeSingle();
-
-      const activeProfile = getActiveProfile();
-      const targetHouseholdName = householdNameOverride || activeProfile?.household || existingRow?.household_name || "Main Household";
-
-      const localGroupProfiles = appState.profiles
-        .filter(p => areProfilesInSameHousehold(activeProfile, p))
-        .map(p => ({ ...p, household: targetHouseholdName, householdCode: code }));
-
-      const remoteGroupProfiles = Array.isArray(existingRow?.profiles) ? existingRow.profiles : [];
-      const mergedProfiles = reconcileProfilesWithTransitions(
-        mergeHouseholdProfiles(localGroupProfiles, remoteGroupProfiles, appState.deletedProfileIds || []),
-        appState.mediaTransitions || {}
-      );
-
-      appState.profiles = reconcileProfilesWithTransitions(
-        mergeHouseholdProfiles(appState.profiles, mergedProfiles, appState.deletedProfileIds || []),
-        appState.mediaTransitions || {}
-      );
-
-      const { error } = await supabaseClient
-        .from("shared_households")
-        .upsert({
-          invite_code: code,
-          household_name: targetHouseholdName,
-          profiles: mergedProfiles,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "invite_code" });
-
-      if (error) {
-        console.warn("Shared household push error:", error.message);
-      }
-    }
-
-    function subscribeToSharedHousehold(code) {
+    async function pushToSharedHousehold(code) {
       if (!supabaseClient || !code) return;
-      if (householdRealtimeChannel) {
-        supabaseClient.removeChannel(householdRealtimeChannel);
-        householdRealtimeChannel = null;
-      }
-
-      householdRealtimeChannel = supabaseClient
-        .channel(`shared_household_${code}`)
-        .on("postgres_changes", {
-          event: "*",
-          schema: "public",
-          table: "shared_households",
-          filter: `invite_code=eq.${code}`
-        }, (payload) => {
-          const row = payload.new;
-          if (!row || !Array.isArray(row.profiles)) return;
-
-          appState.profiles = reconcileProfilesWithTransitions(
-            mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []),
-            appState.mediaTransitions || {}
-          );
-          if (!appState.activeProfileId && appState.profiles.length > 0) {
-            appState.activeProfileId = appState.profiles[0].id;
-          }
-          lastCloudSyncTimestamp = new Date().toISOString();
-          updateDbStatusBadge();
-          saveStateToLocalStorage(true);
-          applySyncedStateToUI(true);
-
-          const infoModal = document.getElementById("infoMediaModal");
-          if (infoModal && infoModal.classList.contains("open")) {
-            const activeTitle = document.getElementById("infoTitle")?.innerText?.trim().toLowerCase();
-            if (activeTitle) {
-              const updatedWatched = getConsolidatedHouseholdWatched().find(
-                item => (item.title || "").trim().toLowerCase() === activeTitle
-              );
-              if (updatedWatched) {
-                showInfoModal(updatedWatched, true, true);
-              }
-            }
-          }
-        })
-        .subscribe();
-    }
-
-    function checkUrlForHouseholdInvite() {
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get("invite") || params.get("household");
-      if (!code) return;
-
-      const cleanUrl = window.location.href.split("?")[0];
-      window.history.replaceState({}, document.title, cleanUrl);
-      pendingUrlInviteCode = extractInviteCodeFromText(code);
-    }
-
-    function bindProfilesToCloudUser(user) {
-      if (!user || !user.id) return false;
-      let changed = false;
-      if (appState.accountUserId !== user.id || appState.accountEmail !== (user.email || null)) {
-        appState.accountUserId = user.id;
-        appState.accountEmail = user.email || null;
-        changed = true;
-      }
-      if (Array.isArray(appState.profiles)) {
-        appState.profiles.forEach(p => {
-          if (!p.ownerUserId && !p.ownerEmail) {
-            p.ownerUserId = user.id;
-            p.ownerEmail = user.email || null;
-            p.isLocalOwner = true;
-            changed = true;
-          }
-        });
-      }
-      return changed;
-    }
-
-    function startCloudAutoSyncPolling() {
-      stopCloudAutoSyncPolling();
-      cloudAutoSyncPollInterval = setInterval(() => {
-        if (isCloudConnected && currentCloudUser && isCloudHydrated && !document.hidden) {
-          pullLatestCloudUpdates(true);
-        }
-      }, 15000);
-    }
-
-    function stopCloudAutoSyncPolling() {
-      if (cloudAutoSyncPollInterval) {
-        clearInterval(cloudAutoSyncPollInterval);
-        cloudAutoSyncPollInterval = null;
-      }
-    }
-
-    // --- LIVE SUPABASE DIAGNOSTIC CHECKER ---
-    async function runSupabaseConnectionDiagnostics() {
-      const diagBox = document.getElementById("supabaseDiagOutput");
-      const btn = document.getElementById("btnRunCloudDiag");
-      if (!diagBox) return;
-
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Running Diagnostics...`;
-      }
-      diagBox.style.display = "block";
-      diagBox.innerHTML = `<div style="color: var(--text-muted);"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking Supabase Auth, RLS, user_states &amp; Realtime...</div>`;
-
-      const lines = [];
-      const addLine = (ok, label, detail) => {
-        const icon = ok ? `<i class="fa-solid fa-circle-check" style="color: #00e676;"></i>` : `<i class="fa-solid fa-circle-xmark" style="color: #ff6b6b;"></i>`;
-        lines.push(`<div style="margin-bottom: 6px;">${icon} <strong>${escapeHTML(label)}:</strong> <span style="color: ${ok ? "var(--text-main)" : "#ff6b6b"};">${escapeHTML(detail)}</span></div>`);
-      };
-
       try {
-        if (!supabaseClient) {
-          addLine(false, "Client SDK", "Supabase JS client failed to initialize.");
-          diagBox.innerHTML = lines.join("");
-          return;
-        }
-        addLine(true, "Host URL", SUPABASE_URL);
-
-        const { data: sessionRes, error: sessionErr } = await supabaseClient.auth.getSession();
-        const sessionUser = sessionRes?.session?.user;
-        if (sessionErr || !sessionUser) {
-          addLine(false, "Auth Session", sessionErr ? sessionErr.message : "No active session (not signed in).");
-          diagBox.innerHTML = lines.join("");
-          return;
-        }
-        addLine(true, "Auth Session", `${sessionUser.email} (${sessionUser.id})`);
-
-        const { data: readRow, error: readErr } = await supabaseClient
-          .from("user_states")
-          .select("user_id, updated_at, state_data")
-          .eq("user_id", sessionUser.id)
+        const { data: existingRow } = await supabaseClient
+          .from("shared_households")
+          .select("profiles, media_transitions")
+          .eq("invite_code", code)
           .maybeSingle();
 
-        if (readErr) {
-          addLine(false, "Read user_states", `${readErr.message} (code: ${readErr.code || "n/a"})`);
-        } else {
-          const remoteProfilesCount = Array.isArray(readRow?.state_data?.profiles) ? readRow.state_data.profiles.length : 0;
-          addLine(true, "Read user_states", readRow ? `Found row (${remoteProfilesCount} profile(s), updated ${readRow.updated_at})` : "Table accessible (no row saved yet)");
-        }
+        const mergedTransitions = mergeMediaTransitions(
+          appState.mediaTransitions || {},
+          existingRow?.media_transitions || {}
+        );
+        appState.mediaTransitions = mergedTransitions;
 
-        bindProfilesToCloudUser(sessionUser);
-        const nowIso = new Date().toISOString();
-        const { error: writeErr } = await supabaseClient
-          .from("user_states")
-          .upsert({
-            user_id: sessionUser.id,
-            state_data: appState,
-            updated_at: nowIso
-          }, { onConflict: "user_id" });
+        const mergedProfiles = reconcileProfilesWithTransitions(
+          mergeHouseholdProfiles(
+            appState.profiles || [],
+            existingRow?.profiles || [],
+            appState.deletedProfileIds || []
+          ),
+          mergedTransitions
+        );
+        appState.profiles = mergedProfiles;
 
-        if (writeErr) {
-          addLine(false, "Write user_states", `${writeErr.message} (code: ${writeErr.code || "n/a"})`);
-        } else {
-          lastCloudSyncTimestamp = nowIso;
-          lastCloudSyncError = null;
-          updateDbStatusBadge();
-          addLine(true, "Write user_states", `Upsert succeeded at ${new Date(nowIso).toLocaleTimeString()}`);
-        }
-
-        const { error: hhErr } = await supabaseClient
+        const activeProf = getActiveProfile();
+        await supabaseClient
           .from("shared_households")
-          .select("invite_code")
-          .limit(1);
-
-        if (hhErr) {
-          addLine(false, "Read shared_households", `${hhErr.message} (code: ${hhErr.code || "n/a"})`);
-        } else {
-          addLine(true, "Read shared_households", "Accessible");
-        }
-
-        const rtState = cloudRealtimeChannel ? cloudRealtimeChannel.state : "not_subscribed";
-        addLine(rtState === "joined", "Realtime Channel", rtState);
-      } catch (err) {
-        addLine(false, "Unexpected Error", err.message || String(err));
-      } finally {
-        diagBox.innerHTML = lines.join("");
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-stethoscope"></i> Test Supabase Connection`;
-        }
-      }
-    }
-
-    function renderInitialGuestPass() {
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI(true);
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      } else {
-        updateProfileUI(true);
-      }
-    }
-
-    // --- SUPABASE AUTH & REAL-TIME SYNC ENGINE ---
-    function initSupabase() {
-      try {
-        if (!window.supabase || !window.supabase.createClient) {
-          console.warn("Supabase library not loaded.");
-          renderInitialGuestPass();
-          return;
-        }
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        supabaseClient.auth.getSession().then(({ data: { session } }) => {
-          if (session && session.user) {
-            onCloudAuthenticated(session.user);
-          } else {
-            renderInitialGuestPass();
-            openSupabaseAuthOverlay();
-          }
-        }).catch(() => {
-          renderInitialGuestPass();
-          openSupabaseAuthOverlay();
-        });
-
-        supabaseClient.auth.onAuthStateChange((event, session) => {
-          if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && session.user) {
-            onCloudAuthenticated(session.user);
-          } else if (event === "SIGNED_OUT") {
-            const previousUserId = currentCloudUser ? currentCloudUser.id : null;
-            isCloudConnected = false;
-            isCloudHydrated = false;
-            inFlightAuthUserId = null;
-            inFlightAuthPromise = null;
-            currentCloudUser = null;
-            lastCloudSyncTimestamp = null;
-            lastCloudSyncError = null;
-            clearTimeout(cloudSyncDebounceTimer);
-            hasPendingCloudSync = false;
-            stopCloudAutoSyncPolling();
-
-            if (cloudRealtimeChannel && supabaseClient) {
-              supabaseClient.removeChannel(cloudRealtimeChannel);
-              cloudRealtimeChannel = null;
-            }
-            if (householdRealtimeChannel && supabaseClient) {
-              supabaseClient.removeChannel(householdRealtimeChannel);
-              householdRealtimeChannel = null;
-            }
-
-            if (previousUserId) {
-              appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-            }
-
-            updateDbStatusBadge();
-            updateHouseholdSyncBanner();
-            updateProfileUI(true);
-            populateGenreDropdowns();
-            renderLibrary();
-            renderWatched();
-            renderUpcoming();
-            updateGlobalStats();
-          }
-        });
-
-        document.addEventListener("visibilitychange", () => {
-          if (!document.hidden && isCloudConnected && currentCloudUser && isCloudHydrated) {
-            pullLatestCloudUpdates(true);
-          }
-        });
-        window.addEventListener("online", () => {
-          if (isCloudConnected && currentCloudUser && isCloudHydrated) {
-            pullLatestCloudUpdates(true);
-          }
-        });
+          .upsert({
+            invite_code: code,
+            household_name: activeProf?.household || "Main Household",
+            profiles: mergedProfiles,
+            media_transitions: mergedTransitions,
+            updated_at: new Date().toISOString()
+          }, { onConflict: "invite_code" });
       } catch (e) {
-        console.warn("Supabase initialization failed:", e);
-        renderInitialGuestPass();
+        console.warn("Shared household push error:", e);
       }
     }
 
-    function switchAuthTab(mode) {
-      authMode = mode;
-      const tabIn = document.getElementById("tabSignIn");
-      const tabUp = document.getElementById("tabSignUp");
-      const title = document.getElementById("authTitle");
-      const subtitle = document.getElementById("authSubtitle");
-      const submitBtn = document.getElementById("btnAuthSubmit");
-      const feedback = document.getElementById("authFeedbackMsg");
+    async function importHouseholdFromCode(rawInput) {
+      const code = extractInviteCodeFromText(rawInput);
+      if (!code) return null;
 
-      if (feedback) {
-        feedback.className = "auth-feedback-msg";
-        feedback.textContent = "";
+      if (!isCloudConnected || !currentCloudUser || !supabaseClient) {
+        pendingUrlInviteCode = code;
+        return { status: "pending_auth", code };
       }
-
-      if (mode === "signin") {
-        if (tabIn) tabIn.classList.add("active");
-        if (tabUp) tabUp.classList.remove("active");
-        if (title) title.textContent = "Sign In";
-        if (subtitle) subtitle.textContent = "Access your watchlist from any device";
-        if (submitBtn) submitBtn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Sign In`;
-      } else {
-        if (tabUp) tabUp.classList.add("active");
-        if (tabIn) tabIn.classList.remove("active");
-        if (title) title.textContent = "Create Account";
-        if (subtitle) subtitle.textContent = "Sync your household watchlist across all devices";
-        if (submitBtn) submitBtn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Sign Up`;
-      }
-    }
-
-    async function handleAuthSubmit(e) {
-      e.preventDefault();
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
-      const submitBtn = document.getElementById("btnAuthSubmit");
-      const feedback = document.getElementById("authFeedbackMsg");
-
-      if (!supabaseClient) {
-        feedback.className = "auth-feedback-msg error";
-        feedback.textContent = "Supabase client is not configured yet. Please use Local Storage Mode.";
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Connecting...`;
-      feedback.className = "auth-feedback-msg";
 
       try {
-        if (authMode === "signin") {
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          if (data && data.user) {
-            await onCloudAuthenticated(data.user);
-          }
-        } else {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password });
-          if (error) throw error;
-          if (data && data.session && data.user) {
-            await onCloudAuthenticated(data.user);
-          } else {
-            feedback.className = "auth-feedback-msg success";
-            feedback.textContent = "Account created! Check your email for a confirmation link, or sign in now.";
-            switchAuthTab("signin");
-          }
-        }
-      } catch (err) {
-        feedback.className = "auth-feedback-msg error";
-        feedback.textContent = err.message || "Authentication failed. Please check your credentials.";
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = authMode === "signin"
-          ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
-          : `<i class="fa-solid fa-user-plus"></i> Sign Up`;
+        const { data: hhRow, error } = await supabaseClient
+          .from("shared_households")
+          .select("*")
+          .eq("invite_code", code)
+          .maybeSingle();
+
+        if (error || !hhRow) return null;
+
+        appState.sharedHouseholdCode = code;
+        const mergedTransitions = mergeMediaTransitions(
+          appState.mediaTransitions || {},
+          hhRow.media_transitions || {}
+        );
+        appState.mediaTransitions = mergedTransitions;
+
+        appState.profiles = reconcileProfilesWithTransitions(
+          mergeHouseholdProfiles(
+            appState.profiles || [],
+            hhRow.profiles || [],
+            appState.deletedProfileIds || []
+          ),
+          mergedTransitions
+        ).map(p => ({ ...p, householdCode: code }));
+
+        saveStateToLocalStorage(true);
+        await syncToSupabase();
+        await pushToSharedHousehold(code);
+
+        return {
+          status: "joined",
+          code,
+          householdName: hhRow.household_name || "Main Household"
+        };
+      } catch (e) {
+        console.warn("Import household error:", e);
+        return null;
       }
     }
 
-    function renderSignInFormInOverlay() {
-      const formArea = document.getElementById("authFormArea");
-      const title = document.getElementById("authTitle");
-      const subtitle = document.getElementById("authSubtitle");
-      if (!formArea) return;
-      if (title) title.textContent = "Sign In";
-      if (subtitle) subtitle.textContent = "Access your watchlist from any device";
-      formArea.innerHTML = `
-        <div class="auth-tabs">
-          <button id="tabSignIn" class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
-          <button id="tabSignUp" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
-        </div>
+    function updateDbStatusBadge() {
+      const badge = document.getElementById("dbStatusBadge");
+      const authDropItem = document.getElementById("dropdownCloudAuthItem");
+      if (!badge) return;
 
-        <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display: flex; flex-direction: column; gap: 12px;">
-          <div class="form-field" style="text-align: left;">
-            <label for="authEmail">Email Address</label>
-            <input type="email" id="authEmail" class="form-input" placeholder="you@example.com" required style="width: 100%;">
-          </div>
-          <div class="form-field" style="text-align: left;">
-            <label for="authPassword">Password</label>
-            <input type="password" id="authPassword" class="form-input" placeholder="••••••••" required style="width: 100%;">
-          </div>
-          <button type="submit" class="btn btn-primary" id="btnAuthSubmit" style="width: 100%; padding: 12px; font-size: 15px; margin-top: 8px;">
-            <i class="fa-solid fa-right-to-bracket"></i> Sign In
-          </button>
-        </form>
+      if (isCloudConnected && currentCloudUser) {
+        if (lastCloudSyncError) {
+          badge.className = "badge-sample-data error";
+          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Sync Error • Retry</span>`;
+        } else {
+          badge.className = "badge-sample-data live";
+          badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> <span>Cloud Synced • ${escapeHTML(currentCloudUser.email)}</span>`;
+        }
+        if (authDropItem) {
+          authDropItem.innerHTML = `<i class="fa-solid fa-cloud-check" style="font-size: 12px;"></i> Cloud Account (${escapeHTML(currentCloudUser.email)})`;
+        }
+      } else {
+        badge.className = "badge-sample-data";
+        badge.innerHTML = `<i class="fa-solid fa-hard-drive" style="color: #ffa500;"></i> <span>Local Storage Mode</span>`;
+        if (authDropItem) {
+          authDropItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
+        }
+      }
+    }
 
-        <div id="authFeedbackMsg" class="auth-feedback-msg"></div>
+    async function syncToSupabase() {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      try {
+        const payload = {
+          user_id: currentCloudUser.id,
+          email: currentCloudUser.email || null,
+          state: appState,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await supabaseClient
+          .from("user_watchlists")
+          .upsert(payload, { onConflict: "user_id" });
 
-        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
-          <button type="button" class="btn btn-secondary" onclick="continueInLocalMode()" style="width: 100%; font-size: 13px;">
-            <i class="fa-solid fa-hard-drive"></i> Continue in Local Storage Mode
-          </button>
-        </div>
-      `;
+        if (error) throw error;
+        lastCloudSyncError = null;
+        lastCloudSyncTimestamp = new Date().toISOString();
+
+        if (appState.sharedHouseholdCode) {
+          await pushToSharedHousehold(appState.sharedHouseholdCode);
+        }
+      } catch (err) {
+        lastCloudSyncError = err.message || "Cloud sync failed";
+        console.warn("Supabase sync error:", err);
+      } finally {
+        updateDbStatusBadge();
+      }
+    }
+
+    async function refreshFromSupabase() {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("user_watchlists")
+          .select("state")
+          .eq("user_id", currentCloudUser.id)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (data && data.state) {
+          const remoteState = sanitizeLoadedState(data.state);
+          const mergedTransitions = mergeMediaTransitions(
+            appState.mediaTransitions || {},
+            remoteState.mediaTransitions || {}
+          );
+          const mergedDeletedIds = Array.from(new Set([
+            ...(appState.deletedProfileIds || []),
+            ...(remoteState.deletedProfileIds || [])
+          ]));
+          const mergedProfiles = reconcileProfilesWithTransitions(
+            mergeHouseholdProfiles(appState.profiles || [], remoteState.profiles || [], mergedDeletedIds),
+            mergedTransitions
+          );
+
+          appState = {
+            ...remoteState,
+            ...appState,
+            profiles: mergedProfiles,
+            deletedProfileIds: mergedDeletedIds,
+            mediaTransitions: mergedTransitions,
+            sharedHouseholdCode: appState.sharedHouseholdCode || remoteState.sharedHouseholdCode || null
+          };
+          saveStateToLocalStorage(true);
+        }
+        lastCloudSyncError = null;
+      } catch (err) {
+        lastCloudSyncError = err.message || "Failed to fetch cloud state";
+        console.warn("Refresh from Supabase error:", err);
+      } finally {
+        updateDbStatusBadge();
+      }
     }
 
     function openSupabaseAuthOverlay() {
       const overlay = document.getElementById("supabaseAuthOverlay");
-      const formArea = document.getElementById("authFormArea");
-      const title = document.getElementById("authTitle");
-      const subtitle = document.getElementById("authSubtitle");
-
-      if (isCloudConnected && currentCloudUser) {
-        title.textContent = "Cloud Sync Connected";
-        subtitle.textContent = `Signed in as ${currentCloudUser.email}`;
-        const statusBanner = lastCloudSyncError
-          ? `<div style="background: rgba(229, 9, 20, 0.14); border: 1px solid rgba(229, 9, 20, 0.4); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px; font-size: 12px; color: #ff6b6b; text-align: left;">
-               <i class="fa-solid fa-triangle-exclamation"></i> <strong>Sync Error:</strong> ${escapeHTML(lastCloudSyncError)}
-             </div>`
-          : `<div style="background: rgba(35, 226, 116, 0.1); border: 1px solid rgba(35, 226, 116, 0.3); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px; font-size: 13px; color: #23e274;">
-               <i class="fa-solid fa-cloud-check"></i> Cloud sync active for <strong>${escapeHTML(currentCloudUser.email)}</strong>.
-             </div>`;
-        formArea.innerHTML = `
-          ${statusBanner}
-          <div id="supabaseDiagOutput" style="display: none; background: rgba(0,0,0,0.35); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px; font-size: 12px; text-align: left; line-height: 1.45;"></div>
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <button type="button" class="btn btn-accent" id="btnRunCloudDiag" onclick="runSupabaseConnectionDiagnostics()" style="width: 100%;">
-              <i class="fa-solid fa-stethoscope"></i> Test Supabase Connection
-            </button>
-            <button type="button" class="btn btn-secondary" onclick="handleManualSyncClick()" style="width: 100%;">
-              <i class="fa-solid fa-arrows-rotate"></i> Sync Now
-            </button>
-            <button type="button" class="btn btn-primary" onclick="closeSupabaseAuthOverlay()" style="width: 100%;">
-              <i class="fa-solid fa-arrow-left"></i> Back to App
-            </button>
-            <button type="button" class="btn btn-secondary" onclick="switchToOfflineLocalStorageFromCloud()" style="width: 100%;">
-              <i class="fa-solid fa-hard-drive"></i> Switch to Local Storage Mode
-            </button>
-            <button type="button" class="btn btn-secondary" onclick="handleCloudSignOut()" style="width: 100%; color: #ff6b6b;">
-              <i class="fa-solid fa-right-from-bracket"></i> Sign Out of Cloud Sync
-            </button>
-          </div>
-        `;
-      } else {
-        renderSignInFormInOverlay();
-      }
-      overlay.classList.add("open");
-      scrollModalBodyToTop("#supabaseAuthOverlay .supabase-auth-container");
+      if (overlay) overlay.classList.add("open");
     }
 
     function closeSupabaseAuthOverlay() {
@@ -9377,405 +9495,177 @@
       if (overlay) overlay.classList.remove("open");
     }
 
-    async function switchToOfflineLocalStorageFromCloud() {
-      if (supabaseClient) {
-        await supabaseClient.auth.signOut();
-      }
-      isCloudConnected = false;
-      isCloudHydrated = false;
-      currentCloudUser = null;
-      lastCloudSyncTimestamp = null;
-      lastCloudSyncError = null;
-      stopCloudAutoSyncPolling();
-      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-      closeSupabaseAuthOverlay();
-      updateDbStatusBadge();
-      updateHouseholdSyncBanner();
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      } else {
-        updateProfileUI();
-      }
-      showToast("Switched to independent Local Storage Mode.", "info");
-    }
+    function switchAuthTab(mode) {
+      authMode = mode === "signup" ? "signup" : "signin";
+      const tabIn = document.getElementById("tabSignIn");
+      const tabUp = document.getElementById("tabSignUp");
+      const title = document.getElementById("authTitle");
+      const btn = document.getElementById("btnAuthSubmit");
+      const feedback = document.getElementById("authFeedbackMsg");
 
-    function continueInLocalMode() {
-      closeSupabaseAuthOverlay();
-      if (!isCloudConnected) {
-        appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
+      if (tabIn) tabIn.classList.toggle("active", authMode === "signin");
+      if (tabUp) tabUp.classList.toggle("active", authMode === "signup");
+      if (title) title.textContent = authMode === "signin" ? "Sign In" : "Create Account";
+      if (btn) {
+        btn.innerHTML = authMode === "signin"
+          ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
+          : `<i class="fa-solid fa-user-plus"></i> Create Account`;
       }
-      updateDbStatusBadge();
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      } else {
-        updateProfileUI();
+      if (feedback) {
+        feedback.className = "auth-feedback-msg";
+        feedback.textContent = "";
       }
     }
 
-    async function handleCloudSignOut() {
-      if (supabaseClient) {
-        await supabaseClient.auth.signOut();
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      const email = document.getElementById("authEmail")?.value.trim();
+      const password = document.getElementById("authPassword")?.value;
+      const feedback = document.getElementById("authFeedbackMsg");
+      const btn = document.getElementById("btnAuthSubmit");
+
+      if (!supabaseClient) {
+        continueInLocalMode();
+        return;
       }
-      isCloudConnected = false;
-      isCloudHydrated = false;
-      inFlightAuthUserId = null;
-      inFlightAuthPromise = null;
-      currentCloudUser = null;
-      lastCloudSyncTimestamp = null;
-      lastCloudSyncError = null;
-      stopCloudAutoSyncPolling();
-      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-      updateDbStatusBadge();
-      updateHouseholdSyncBanner();
-      updateProfileUI(true);
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      renderUpcoming();
-      updateGlobalStats();
-      renderSignInFormInOverlay();
+
+      if (btn) btn.disabled = true;
+      if (feedback) {
+        feedback.className = "auth-feedback-msg";
+        feedback.textContent = "";
+      }
+
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data && data.session && data.user) {
+            await completeCloudSignIn(data.user);
+          } else if (feedback) {
+            feedback.className = "auth-feedback-msg success";
+            feedback.textContent = "Account created! Check your email to confirm, or sign in.";
+          }
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (data && data.user) {
+            await completeCloudSignIn(data.user);
+          }
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.className = "auth-feedback-msg error";
+          feedback.textContent = err.message || "Authentication failed.";
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
-    async function onCloudAuthenticated(user) {
-      if (!user || !user.id) return;
-
+    async function completeCloudSignIn(user) {
+      if (!user) return;
       if (inFlightAuthUserId === user.id && inFlightAuthPromise) {
         return inFlightAuthPromise;
       }
 
-      const isSwitchingUser = currentCloudUser && currentCloudUser.id !== user.id;
-
       inFlightAuthUserId = user.id;
       inFlightAuthPromise = (async () => {
-        try {
-          clearTimeout(cloudSyncDebounceTimer);
-          hasPendingCloudSync = false;
-          isCloudHydrated = false;
+        isCloudConnected = true;
+        currentCloudUser = user;
 
-          if (cloudRealtimeChannel && supabaseClient) {
-            supabaseClient.removeChannel(cloudRealtimeChannel);
-            cloudRealtimeChannel = null;
-          }
-          if (householdRealtimeChannel && supabaseClient) {
-            supabaseClient.removeChannel(householdRealtimeChannel);
-            householdRealtimeChannel = null;
-          }
+        const userCached = loadStateFromStorageKey(getStorageKeyForUserId(user.id));
+        if (userCached) {
+          appState = userCached;
+        } else {
+          appState = createFreshAppState();
+          appState.accountUserId = user.id;
+          appState.accountEmail = user.email || null;
+        }
 
-          currentCloudUser = user;
-          isCloudConnected = true;
+        await refreshFromSupabase();
 
-          const userStorageKey = getStorageKeyForUserId(user.id);
-          const cachedUserState = loadStateFromStorageKey(userStorageKey);
-          appState = cachedUserState ? cachedUserState : createFreshAppState();
-          bindProfilesToCloudUser(user);
+        if (pendingUrlInviteCode) {
+          const codeToJoin = pendingUrlInviteCode;
+          pendingUrlInviteCode = null;
+          await importHouseholdFromCode(codeToJoin);
+        } else if (appState.sharedHouseholdCode) {
+          await pushToSharedHousehold(appState.sharedHouseholdCode);
+        }
 
-          closeSupabaseAuthOverlay();
-          updateDbStatusBadge();
+        isCloudHydrated = true;
+        saveStateToLocalStorage(true);
+        closeSupabaseAuthOverlay();
+        updateDbStatusBadge();
+        applySystemSettingsToInputs();
+        applySyncedStateToUI(false);
 
-          await refreshFromSupabase();
-          isCloudHydrated = true;
-
-          if (pendingUrlInviteCode) {
-            const inviteToJoin = pendingUrlInviteCode;
-            pendingUrlInviteCode = null;
-            const joinRes = await importHouseholdFromCode(inviteToJoin);
-            if (joinRes && joinRes.status === "joined") {
-              showToast(`Joined shared household "${joinRes.householdName}" (${joinRes.code})!`, "success");
-            }
-          } else if (appState.sharedHouseholdCode) {
-            await pushToSharedHousehold(appState.sharedHouseholdCode);
-            subscribeToSharedHousehold(appState.sharedHouseholdCode);
-          }
-
-          updateHouseholdSyncBanner();
-          subscribeToSupabaseRealtime();
-          startCloudAutoSyncPolling();
-          loadSystemSettings();
-
-          const activeProfile = getActiveProfile();
-          if (activeProfile) {
-            applyThemeColor(activeProfile.color);
-            updateProfileUI();
-            populateGenreDropdowns();
-            renderLibrary();
-            renderWatched();
-            renderUpcoming();
-            updateGlobalStats();
-            if (isSwitchingUser) {
-              switchView("randomizer");
-            }
-          } else {
-            updateProfileUI();
-          }
-        } finally {
-          inFlightAuthUserId = null;
-          inFlightAuthPromise = null;
+        if (!cloudAutoSyncPollInterval) {
+          cloudAutoSyncPollInterval = setInterval(() => {
+            pullLatestCloudUpdates(true);
+          }, 20000);
         }
       })();
 
-      return inFlightAuthPromise;
-    }
-
-    function updateDbStatusBadge() {
-      const badge = document.getElementById("dbStatusBadge");
-      if (!badge) return;
-      if (isCloudConnected && currentCloudUser) {
-        if (lastCloudSyncError) {
-          badge.classList.remove("live");
-          badge.classList.add("error");
-          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: #ff6b6b;"></i> <span>Sync Error — Click to Diagnose</span>`;
-        } else {
-          badge.classList.remove("error");
-          badge.classList.add("live");
-          const timeStr = lastCloudSyncTimestamp
-            ? ` • ${new Date(lastCloudSyncTimestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
-            : "";
-          badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #00e676;"></i> <span>Cloud Sync: ${escapeHTML(currentCloudUser.email)}${timeStr}</span>`;
-        }
-      } else {
-        badge.classList.remove("live");
-        badge.classList.remove("error");
-        badge.innerHTML = `<i class="fa-solid fa-hard-drive" style="color: #ffa500;"></i> <span>Local Storage Mode</span>`;
-      }
-    }
-
-    async function syncToSupabase() {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
-      const syncUserId = currentCloudUser.id;
-      bindProfilesToCloudUser(currentCloudUser);
       try {
-        const nowIso = new Date().toISOString();
-        const payload = {
-          user_id: syncUserId,
-          state_data: appState,
-          updated_at: nowIso
-        };
-        const { error } = await supabaseClient
-          .from("user_states")
-          .upsert(payload, { onConflict: "user_id" });
-
-        if (error) {
-          console.warn("Supabase sync error:", error.message);
-          lastCloudSyncError = error.message;
-          updateDbStatusBadge();
-          showToast(`Cloud sync save error: ${error.message}`, "error");
-          return;
-        }
-
-        lastCloudSyncError = null;
-        if (currentCloudUser && currentCloudUser.id === syncUserId) {
-          lastCloudSyncTimestamp = nowIso;
-          updateDbStatusBadge();
-        }
-
-        if (appState.sharedHouseholdCode) {
-          await pushToSharedHousehold(appState.sharedHouseholdCode);
-        }
-      } catch (err) {
-        console.warn("Failed to sync state to Supabase:", err);
-        lastCloudSyncError = err.message || String(err);
-        updateDbStatusBadge();
-        showToast(`Cloud sync connection error: ${lastCloudSyncError}`, "error");
+        await inFlightAuthPromise;
+      } finally {
+        inFlightAuthUserId = null;
+        inFlightAuthPromise = null;
       }
     }
 
-    async function refreshFromSupabase() {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
-      const expectedUserId = currentCloudUser.id;
-      try {
-        const { data, error } = await supabaseClient
-          .from("user_states")
-          .select("state_data, updated_at")
-          .eq("user_id", expectedUserId)
-          .maybeSingle();
-
-        if (!currentCloudUser || currentCloudUser.id !== expectedUserId) return;
-
-        if (error) {
-          console.warn("Could not read from user_states:", error.message);
-          lastCloudSyncError = error.message;
-          updateDbStatusBadge();
-          showToast(`Cloud sync read error (${error.message}). Check Supabase user_states table/RLS.`, "error");
-          return;
-        }
-
-        lastCloudSyncError = null;
-        const checkedAtIso = new Date().toISOString();
-
-        if (data && data.state_data) {
-          const remote = sanitizeLoadedState(data.state_data);
-          const mergedDeletedIds = Array.from(new Set([
-            ...(appState.deletedProfileIds || []),
-            ...(remote.deletedProfileIds || [])
-          ]));
-          const mergedTransitions = mergeMediaTransitions(
-            appState.mediaTransitions || {},
-            remote.mediaTransitions || {}
-          );
-          const mergedProfiles = reconcileProfilesWithTransitions(
-            mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds),
-            mergedTransitions
-          );
-          const resolvedApiKey = (remote.omdbApiKey && remote.omdbApiKey.trim())
-            ? remote.omdbApiKey.trim()
-            : getEffectiveOmdbApiKey();
-
-          const localSnapshot = JSON.stringify({
-            profiles: appState.profiles || [],
-            mediaTransitions: appState.mediaTransitions || {}
-          });
-
-          appState = {
-            ...appState,
-            ...remote,
-            profiles: mergedProfiles,
-            deletedProfileIds: mergedDeletedIds,
-            mediaTransitions: mergedTransitions,
-            accountEmail: currentCloudUser.email || remote.accountEmail || null,
-            accountUserId: expectedUserId,
-            omdbApiKey: resolvedApiKey
-          };
-          delete appState.viewSize;
-          delete appState.watchedViewSize;
-          delete appState.suggestedCuratedPool;
-          delete appState.suggestedNewReleasesPool;
-
-          bindProfilesToCloudUser(currentCloudUser);
-
-          if (appState.profiles.length > 0 && !appState.profiles.some(p => p.id === appState.activeProfileId)) {
-            const owned = appState.profiles.find(
-              p => p.ownerUserId === expectedUserId ||
-                   (p.ownerEmail && currentCloudUser.email && p.ownerEmail.toLowerCase() === currentCloudUser.email.toLowerCase())
-            ) || appState.profiles[0];
-            appState.activeProfileId = owned.id;
-          }
-
-          lastCloudSyncTimestamp = checkedAtIso;
-          updateDbStatusBadge();
-          saveStateToLocalStorage(true);
-
-          const remoteSnapshot = JSON.stringify({
-            profiles: remote.profiles || [],
-            mediaTransitions: remote.mediaTransitions || {}
-          });
-          const mergedSnapshot = JSON.stringify({
-            profiles: mergedProfiles,
-            mediaTransitions: mergedTransitions
-          });
-          if (remoteSnapshot !== mergedSnapshot || localSnapshot !== remoteSnapshot) {
-            await syncToSupabase();
-          }
-        } else if (appState.profiles && appState.profiles.length > 0) {
-          bindProfilesToCloudUser(currentCloudUser);
-          await syncToSupabase();
-        } else {
-          lastCloudSyncTimestamp = checkedAtIso;
-          updateDbStatusBadge();
-        }
-      } catch (err) {
-        console.warn("Failed to load state from Supabase:", err);
-        lastCloudSyncError = err.message || String(err);
-        updateDbStatusBadge();
-      }
+    function continueInLocalMode() {
+      isCloudConnected = false;
+      currentCloudUser = null;
+      isCloudHydrated = false;
+      const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY);
+      appState = guestState || createFreshAppState();
+      closeSupabaseAuthOverlay();
+      updateDbStatusBadge();
+      applySystemSettingsToInputs();
+      applySyncedStateToUI(false);
     }
 
-    function subscribeToSupabaseRealtime() {
-      if (!supabaseClient || !currentCloudUser) return;
-      const subscribedUserId = currentCloudUser.id;
-      if (cloudRealtimeChannel) {
-        supabaseClient.removeChannel(cloudRealtimeChannel);
-      }
-      cloudRealtimeChannel = supabaseClient
-        .channel(`user_states_${subscribedUserId}`)
-        .on("postgres_changes", {
-          event: "*",
-          schema: "public",
-          table: "user_states",
-          filter: `user_id=eq.${subscribedUserId}`
-        }, (payload) => {
-          if (!currentCloudUser || currentCloudUser.id !== subscribedUserId) return;
-          if (payload.new && payload.new.state_data) {
-            const remote = sanitizeLoadedState(payload.new.state_data);
-            const mergedDeletedIds = Array.from(new Set([
-              ...(appState.deletedProfileIds || []),
-              ...(remote.deletedProfileIds || [])
-            ]));
-            const mergedTransitions = mergeMediaTransitions(
-              appState.mediaTransitions || {},
-              remote.mediaTransitions || {}
-            );
-            const mergedProfiles = reconcileProfilesWithTransitions(
-              mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds),
-              mergedTransitions
-            );
-            appState = {
-              ...appState,
-              ...remote,
-              profiles: mergedProfiles,
-              deletedProfileIds: mergedDeletedIds,
-              mediaTransitions: mergedTransitions,
-              accountEmail: currentCloudUser.email || remote.accountEmail || null,
-              accountUserId: subscribedUserId
-            };
-            delete appState.viewSize;
-            delete appState.watchedViewSize;
-            delete appState.suggestedCuratedPool;
-            delete appState.suggestedNewReleasesPool;
-            bindProfilesToCloudUser(currentCloudUser);
-            lastCloudSyncTimestamp = new Date().toISOString();
-            lastCloudSyncError = null;
-            updateDbStatusBadge();
-            saveStateToLocalStorage(true);
-            applySyncedStateToUI(true);
-          }
-        })
-        .subscribe();
-    }
-
-    // Initialize Application
-    window.addEventListener("DOMContentLoaded", () => {
+    async function initializeApp() {
       initOpeningSplash();
-      checkUrlForHouseholdInvite();
-      initSupabase();
-      loadSystemSettings();
 
-      window.addEventListener("click", (e) => {
-        const badge = document.getElementById("profileHeaderBadge");
-        const dropdown = document.getElementById("headerProfileDropdown");
-        if (badge && dropdown && !badge.contains(e.target)) {
-          dropdown.style.display = "none";
+      const params = new URLSearchParams(window.location.search);
+      const inviteParam = params.get("invite");
+      if (inviteParam) {
+        pendingUrlInviteCode = inviteParam.trim().toUpperCase();
+      }
+
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        try {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const { data: sessionData } = await supabaseClient.auth.getSession();
+          if (sessionData && sessionData.session && sessionData.session.user) {
+            await completeCloudSignIn(sessionData.session.user);
+            return;
+          }
+
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === "SIGNED_IN" && session && session.user) {
+              completeCloudSignIn(session.user);
+            }
+          });
+        } catch (err) {
+          console.warn("Supabase init fallback to local mode:", err);
         }
-      });
-    });
-
-    // Global click-outside handler for dropdowns and modals
-    window.addEventListener("click", (e) => {
-      if (!e.target.closest(".prefill-block")) {
-        setImdbDropdownExpanded(false);
       }
 
-      if (!e.target.closest(".form-field")) {
-        document.querySelectorAll(".fav-suggestions").forEach(el => el.style.display = "none");
-      }
-      
-      if (e.target.classList.contains("modal-overlay") && e.target.id !== "supabaseAuthOverlay") {
-        e.target.classList.remove("open");
+      updateDbStatusBadge();
+      applySystemSettingsToInputs();
+      applySyncedStateToUI(false);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isCloudConnected && currentCloudUser && isCloudHydrated) {
+        pullLatestCloudUpdates(true);
       }
     });
+
+    initializeApp();
   </script>
 </body>
 </html>
