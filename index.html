@@ -6585,7 +6585,7 @@
     // Modal Add Media Control
     let addMediaTargetMode = "library";
     const STANDARD_GENRE_PRESETS = [
-      "Action", "Adventure", "Animation", "Biography", "Comedy", "Crime",
+      "Action", "Adventure", "Animation", "Biography", "Christmas", "Comedy", "Crime",
       "Documentary", "Drama", "Family", "Fantasy", "History", "Horror",
       "Music", "Mystery", "Romance", "Sci-Fi", "Sport", "Thriller", "War", "Western"
     ];
@@ -6596,6 +6596,9 @@
       if (!cleaned) return "";
       if (cleaned.toLowerCase() === "sci-fi" || cleaned.toLowerCase() === "scifi" || cleaned.toLowerCase() === "science fiction") {
         return "Sci-Fi";
+      }
+      if (cleaned.toLowerCase() === "xmas" || cleaned.toLowerCase() === "x-mas" || cleaned.toLowerCase() === "holiday") {
+        return "Christmas";
       }
       const presetMatch = STANDARD_GENRE_PRESETS.find(p => p.toLowerCase() === cleaned.toLowerCase());
       if (presetMatch) return presetMatch;
@@ -9400,6 +9403,7 @@
       Action: ["Mad Max: Fury Road", "John Wick", "Mission: Impossible", "Gladiator", "Top Gun: Maverick", "The Batman", "Spider-Man: Across the Spider-Verse", "Edge of Tomorrow"],
       Adventure: ["Dune", "The Lord of the Rings", "Pirates of the Caribbean", "Indiana Jones", "Jurassic Park", "Avatar", "The Martian", "Interstellar"],
       Animation: ["Spirited Away", "Into the Spider-Verse", "Arcane", "Attack on Titan", "Demon Slayer", "Coco", "Ratatouille", "WALL-E"],
+      Christmas: ["Home Alone", "Elf", "Love Actually", "The Holiday", "Klaus", "Die Hard", "It's a Wonderful Life", "The Polar Express"],
       Comedy: ["The Grand Budapest Hotel", "Knives Out", "Superbad", "The Office", "Brooklyn Nine-Nine", "Ted Lasso", "Parks and Recreation", "What We Do in the Shadows"],
       Crime: ["The Godfather", "Pulp Fiction", "Goodfellas", "Breaking Bad", "Better Call Saul", "True Detective", "Fargo", "Mindhunter"],
       Drama: ["The Shawshank Redemption", "Oppenheimer", "Succession", "The Last of Us", "Severance", "Parasite", "Whiplash", "Chernobyl"],
