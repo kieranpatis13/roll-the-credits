@@ -456,7 +456,7 @@
       border-radius: var(--radius-md);
       overflow: hidden;
       border: 1px solid var(--border-color);
-      transition: var(--transition-smooth);
+      transition: transform var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
       position: relative;
       cursor: pointer;
       display: flex;
@@ -4754,7 +4754,6 @@
       const scopeFilter = document.getElementById("libraryFilterScope") ? document.getElementById("libraryFilterScope").value : "all";
 
       container.className = "cards-grid size-compact";
-      container.innerHTML = "";
 
       const allLibraryItems = getHouseholdLibrary();
       const filteredList = allLibraryItems.filter(item => {
@@ -4899,7 +4898,7 @@
             <div class="media-poster-wrapper">
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -4933,7 +4932,7 @@
             <div class="media-poster-wrapper">
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -4971,7 +4970,7 @@
         }
         fragment.appendChild(card);
       });
-      container.appendChild(fragment);
+      container.replaceChildren(fragment);
     }
 
     function renderWatchedCollabBanner() {
@@ -5022,7 +5021,6 @@
       const scopeFilter = document.getElementById("watchedFilterScope") ? document.getElementById("watchedFilterScope").value : "all";
 
       container.className = "cards-grid size-compact";
-      container.innerHTML = "";
 
       const consolidatedAll = getConsolidatedHouseholdWatched();
       const filteredList = consolidatedAll.filter(item => {
@@ -5118,7 +5116,7 @@
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
             <div class="media-rating-overlay">${posterBadgeText}</div>
-            <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -5158,7 +5156,7 @@
         `;
         fragment.appendChild(card);
       });
-      container.appendChild(fragment);
+      container.replaceChildren(fragment);
     }
 
     function syncWatchedTitleAcrossHousehold(activeProfile, baseWatchedObj, ratingForActive, chosenScope) {
@@ -6179,7 +6177,6 @@
       const sortBy = document.getElementById("upcomingSortBy")?.value || "release-asc";
 
       container.className = "cards-grid size-compact";
-      container.innerHTML = "";
 
       const allUpcoming = getHouseholdUpcoming();
       const filtered = allUpcoming.filter(item => {
@@ -6239,7 +6236,7 @@
             <div class="media-rating-overlay" style="color: var(--accent);">
               <i class="fa-solid fa-calendar-day"></i> ${escapeHTML(formatUkReleaseDate(item.ukReleaseDate))}
             </div>
-            <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -6271,7 +6268,7 @@
         `;
         fragment.appendChild(card);
       });
-      container.appendChild(fragment);
+      container.replaceChildren(fragment);
     }
 
     function moveUpcomingToLibrary(id) {
@@ -8013,7 +8010,6 @@
       const container = document.getElementById(containerId);
       if (!container) return;
 
-      container.innerHTML = "";
       if (!itemsList || itemsList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1; padding: 32px;">
@@ -8041,7 +8037,7 @@
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
             ${imdbBadge}
-            <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -8075,7 +8071,7 @@
         `;
         fragment.appendChild(card);
       });
-      container.appendChild(fragment);
+      container.replaceChildren(fragment);
     }
 
     function showSuggestedInfoModal(item) {
