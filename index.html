@@ -26,6 +26,7 @@
     window.handlePosterError = function(imgEl) {
       if (!imgEl || imgEl.dataset.fallbackApplied === "true") return;
       imgEl.dataset.fallbackApplied = "true";
+      imgEl.onerror = null;
       imgEl.src = window.FALLBACK_POSTER_URL;
     };
   </script>
@@ -514,6 +515,7 @@
       height: 100%;
       object-fit: contain;
       transition: var(--transition-smooth);
+      cursor: zoom-in;
     }
 
     .media-card:hover {
@@ -717,6 +719,127 @@
     .search-input-wrapper .form-input {
       width: 100%;
       padding-left: 36px;
+      padding-right: 34px;
+    }
+
+    .btn-clear-search {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 3;
+      transition: var(--transition-fast);
+    }
+
+    .btn-clear-search:hover {
+      background: rgba(255, 255, 255, 0.24);
+      color: var(--text-main);
+    }
+
+    .btn-clear-search.visible {
+      display: inline-flex;
+    }
+
+    /* Enlarged Poster Lightbox */
+    .poster-lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 15000;
+      background: rgba(5, 7, 10, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .poster-lightbox-overlay.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .poster-lightbox-content {
+      position: relative;
+      max-width: min(92vw, 480px);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: default;
+    }
+
+    .poster-lightbox-img {
+      max-width: 100%;
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+      background-color: #0b0c10;
+    }
+
+    .poster-lightbox-caption {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+      background: rgba(24, 28, 36, 0.9);
+      border: 1px solid var(--border-color);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .poster-lightbox-close {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 20px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: var(--transition-fast);
+      z-index: 2;
+    }
+
+    .poster-lightbox-close:hover {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .roulette-result-poster, #infoPoster {
+      cursor: zoom-in;
     }
 
     /* Randomizer View Specifics */
@@ -761,27 +884,28 @@
     .randomizer-selector {
       display: flex;
       justify-content: center;
-      gap: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
       margin-bottom: 32px;
     }
 
     .selector-option {
-      flex: 1;
-      max-width: 160px;
+      flex: 1 1 120px;
+      max-width: 150px;
       border: 2px solid var(--border-color);
       background-color: rgba(0, 0, 0, 0.2);
       border-radius: var(--radius-md);
-      padding: 16px;
+      padding: 14px 10px;
       cursor: pointer;
       transition: var(--transition-smooth);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .selector-option i {
-      font-size: 28px;
+      font-size: 24px;
       color: var(--text-muted);
       transition: var(--transition-fast);
     }
@@ -797,7 +921,7 @@
 
     .selector-title {
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     /* Slot-Machine / Roulette Visual */
@@ -2013,7 +2137,8 @@
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
           <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
-            <input type="text" id="librarySearch" class="form-input" placeholder="Search titles, description, genres..." oninput="renderLibrary()" style="width: 100%; padding-left: 36px;">
+            <input type="text" id="librarySearch" class="form-input" placeholder="Search titles, collections, genres..." oninput="syncClearSearchBtn('librarySearch', 'btnClearLibrarySearch'); renderLibrary()">
+            <button type="button" id="btnClearLibrarySearch" class="btn-clear-search" onclick="clearSearchInput('librarySearch', 'btnClearLibrarySearch', renderLibrary)" title="Clear search" aria-label="Clear library search">&times;</button>
           </div>
           
           <div class="filter-group">
@@ -2033,7 +2158,7 @@
 
         <!-- Collapsible Advanced Settings Drawer -->
         <div id="libraryFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 24px; animation: slideDown var(--transition-fast); width: 100%;">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; width: 100%;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 16px; width: 100%;">
             
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Media Type</span>
@@ -2041,6 +2166,15 @@
                 <option value="all">All Types</option>
                 <option value="Movie">Movies</option>
                 <option value="TV Show">TV Shows</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Collections</span>
+              <select id="libraryFilterCollection" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+                <option value="all">All Titles &amp; Collections</option>
+                <option value="collections-only">All Collections</option>
+                <option value="standalone-only">Standalone Titles Only</option>
               </select>
             </div>
 
@@ -2070,15 +2204,6 @@
                 <option value="all">All Watchlists</option>
                 <option value="household">Household (Shared)</option>
                 <option value="private">Private (Just Me)</option>
-              </select>
-            </div>
-
-            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-              <span class="filter-label">Collections</span>
-              <select id="libraryFilterCollection" class="form-select" onchange="renderLibrary()" style="width: 100%;">
-                <option value="all">All Titles &amp; Collections</option>
-                <option value="collections-only">Collections Only</option>
-                <option value="standalone-only">Standalone Titles Only</option>
               </select>
             </div>
           </div>
@@ -2121,7 +2246,8 @@
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
           <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
-            <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles..." oninput="renderWatched()" style="width: 100%; padding-left: 36px;">
+            <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles..." oninput="syncClearSearchBtn('watchedSearch', 'btnClearWatchedSearch'); renderWatched()">
+            <button type="button" id="btnClearWatchedSearch" class="btn-clear-search" onclick="clearSearchInput('watchedSearch', 'btnClearWatchedSearch', renderWatched)" title="Clear search" aria-label="Clear watched search">&times;</button>
           </div>
 
           <div class="filter-group">
@@ -2203,14 +2329,20 @@
               </div>
             </div>
 
-            <!-- Genre Selection Tool under selectors -->
-            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px;">
+            <!-- Watchlist, Collection & Genre Selection Tools under selectors -->
+            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 24px;">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-users" style="color: var(--accent);"></i> Watchlist:</span>
                 <select id="randomizerScopeSelect" class="form-select" style="background-color: var(--bg-base); min-width: 165px; border-color: var(--border-color);" onchange="selectRandomScope(this.value)">
                   <option value="all">All Watchlists</option>
                   <option value="household">Household (Shared)</option>
                   <option value="private">Private (Just Me)</option>
+                </select>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-layer-group" style="color: var(--accent);"></i> Collection:</span>
+                <select id="randomizerCollectionSelect" class="form-select" style="background-color: var(--bg-base); min-width: 170px; border-color: var(--border-color);">
+                  <option value="all">All Collections</option>
                 </select>
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -2232,6 +2364,7 @@
                   <div class="roulette-result-title" id="resultTitle">Title</div>
                   <div class="roulette-result-meta">
                     <span class="roulette-result-badge" id="resultType">Movie</span>
+                    <span id="resultCollectionBadge" style="display: none; background-color: rgba(0, 176, 255, 0.16); color: var(--accent); border: 1px solid rgba(0, 176, 255, 0.4); padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 700; font-size: 10px;"></span>
                     <span id="resultDuration">120 min</span>
                     <span id="resultGenre">Sci-Fi</span>
                   </div>
@@ -2297,7 +2430,8 @@
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
           <div class="search-input-wrapper" style="flex: 2 1 360px; min-width: 240px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
-            <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films &amp; TV shows..." oninput="renderUpcoming()" style="width: 100%; padding-left: 36px;">
+            <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films &amp; TV shows..." oninput="syncClearSearchBtn('upcomingSearch', 'btnClearUpcomingSearch'); renderUpcoming()">
+            <button type="button" id="btnClearUpcomingSearch" class="btn-clear-search" onclick="clearSearchInput('upcomingSearch', 'btnClearUpcomingSearch', renderUpcoming)" title="Clear search" aria-label="Clear upcoming search">&times;</button>
           </div>
 
           <div class="filter-group">
@@ -2697,7 +2831,7 @@
                 type="text"
                 id="imdbSearchInput"
                 class="form-input"
-                style="width: 100%; padding-right: 36px;"
+                style="width: 100%; padding-left: 34px; padding-right: 32px;"
                 placeholder="Title or IMDb ID (e.g. tt1375666)..."
                 role="combobox"
                 aria-autocomplete="list"
@@ -2705,10 +2839,11 @@
                 aria-controls="imdbSearchDropdown"
                 aria-haspopup="listbox"
                 autocomplete="off"
-                oninput="searchImdbDatabase(this.value, 1)"
+                oninput="syncClearSearchBtn('imdbSearchInput', 'btnClearImdbSearch'); searchImdbDatabase(this.value, 1)"
                 onkeydown="handleImdbSearchKeydown(event)"
               >
-              <i class="fa-solid fa-magnifying-glass" aria-hidden="true" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+              <button type="button" id="btnClearImdbSearch" class="btn-clear-search" onclick="clearSearchInput('imdbSearchInput', 'btnClearImdbSearch', () => searchImdbDatabase('', 1))" title="Clear search" aria-label="Clear IMDB prefill search">&times;</button>
             </div>
 
             <div style="flex: 1; min-width: 110px;">
@@ -2825,7 +2960,7 @@
 
           <div class="form-field form-grid-full">
             <label for="mediaInputCollection">Collection / Series Name (Optional)</label>
-            <input type="text" id="mediaInputCollection" class="form-input" list="existingCollectionsDatalist" placeholder="e.g. Lord of the Rings, Harry Potter (Leave blank for standalone)">
+            <input type="text" id="mediaInputCollection" list="existingCollectionsDatalist" class="form-input" placeholder="e.g. Lord of the Rings, Harry Potter (Leave blank for standalone)">
             <datalist id="existingCollectionsDatalist"></datalist>
           </div>
 
@@ -3009,7 +3144,7 @@
 
           <div>
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Description</label>
-            <p id="infoDesc" style="font-size: 14px; line-height: 1.6; color: var(--text-muted);"></p>
+            <div id="infoDesc" style="font-size: 14px; line-height: 1.6; color: var(--text-muted);"></div>
           </div>
 
           <div id="infoSeasonsTrackerSection" style="display: none; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 12px;">
@@ -3065,6 +3200,14 @@
   <!-- Toast Notification Container -->
   <div id="toastContainer" style="position: fixed; bottom: 64px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
 
+  <!-- Enlarged Poster Lightbox Modal -->
+  <div id="posterLightboxOverlay" class="poster-lightbox-overlay" onclick="closePosterLightbox()">
+    <div class="poster-lightbox-content" onclick="event.stopPropagation()">
+      <button type="button" class="poster-lightbox-close" onclick="closePosterLightbox()" aria-label="Close enlarged poster">&times;</button>
+      <img id="posterLightboxImg" class="poster-lightbox-img" src="" alt="Enlarged Poster" onerror="handlePosterError(this)">
+      <div id="posterLightboxCaption" class="poster-lightbox-caption">Poster Preview</div>
+    </div>
+  </div>
 
   <!-- Core State, Supabase Cloud Sync & Logic Script -->
   <script>
@@ -3134,10 +3277,24 @@
     let isPullingCloudUpdates = false;
     let cloudAutoSyncPollInterval = null;
 
-    // Ephemeral in-memory pools & safe modal item lookup registry (kept out of Supabase sync payload)
-    let ephemeralSuggestedCuratedPool = [];
-    let ephemeralSuggestedNewReleasesPool = [];
-    const modalItemLookupRegistry = new Map();
+    // In-memory recommendation pools & modal item registry (kept out of Supabase sync payload)
+    let runtimeSuggestedCuratedPool = [];
+    let runtimeSuggestedNewReleasesPool = [];
+    const runtimeModalItemsRegistry = new Map();
+    let runtimeModalItemSeq = 1;
+
+    function registerModalItem(item, isWatched = false) {
+      const key = `m_${runtimeModalItemSeq++}`;
+      runtimeModalItemsRegistry.set(key, { item, isWatched });
+      return key;
+    }
+
+    function openRegisteredModalItem(key) {
+      const entry = runtimeModalItemsRegistry.get(key);
+      if (!entry) return;
+      closeInfoModal();
+      showInfoModal(entry.item, entry.isWatched);
+    }
 
     // --- STRICTLY ISOLATED STORAGE KEYS (LOCAL GUEST VS PER-EMAIL CLOUD ACCOUNT) ---
     const LEGACY_STORAGE_KEY = "rollTheCredits_state";
@@ -3154,66 +3311,106 @@
       return GUEST_STORAGE_KEY;
     }
 
-    // Normalize media identity keys for reliable deduplication & state transitions across devices
-    function getMediaCanonicalKey(item) {
-      if (!item) return "";
-      const titleNorm = String(item.title || "").trim().toLowerCase();
-      const typeNorm = String(item.type || "").trim().toLowerCase();
-      return `${titleNorm}::${typeNorm}`;
+    // --- CANONICAL MEDIA KEY & CROSS-DEVICE TRANSITION TRACKING ---
+    function getCanonicalMediaKey(title, type) {
+      return `${String(title || "").trim().toLowerCase()}::${String(type || "").trim().toLowerCase()}`;
     }
 
-    function recordMediaTransition(key, targetState) {
-      if (!key) return;
+    function normalizeCollectionKey(name) {
+      return String(name || "")
+        .trim()
+        .replace(/\s+collection$/i, "")
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+    }
+
+    function formatCollectionDisplayName(name) {
+      const cleaned = String(name || "")
+        .trim()
+        .replace(/\s+collection$/i, "")
+        .replace(/\s+/g, " ");
+      return cleaned;
+    }
+
+    function compareMediaChronologically(a, b) {
+      const yearA = parseInt(String(a?.year || "0").slice(0, 4), 10) || 0;
+      const yearB = parseInt(String(b?.year || "0").slice(0, 4), 10) || 0;
+      if (yearA !== yearB) return yearA - yearB;
+      const idA = Number(a?.id) || 0;
+      const idB = Number(b?.id) || 0;
+      if (idA !== idB) return idA - idB;
+      return String(a?.title || "").localeCompare(String(b?.title || ""));
+    }
+
+    function recordMediaTransition(title, type, status, scope = "household") {
+      if (!title) return;
       if (!appState.mediaTransitions || typeof appState.mediaTransitions !== "object") {
         appState.mediaTransitions = {};
       }
+      const key = getCanonicalMediaKey(title, type);
       appState.mediaTransitions[key] = {
-        state: targetState, // "library" | "watched" | "deleted"
+        status,
+        scope: scope || "household",
         updatedAt: new Date().toISOString()
       };
     }
 
     function mergeMediaTransitions(localMap = {}, remoteMap = {}) {
       const merged = { ...(localMap || {}) };
-      Object.entries(remoteMap || {}).forEach(([k, v]) => {
-        if (!v || !v.state) return;
-        const prev = merged[k];
-        if (!prev || (v.updatedAt || "") >= (prev.updatedAt || "")) {
-          merged[k] = { ...v };
+      Object.entries(remoteMap || {}).forEach(([key, remoteEntry]) => {
+        if (!remoteEntry || typeof remoteEntry !== "object") return;
+        const localEntry = merged[key];
+        const remoteTs = remoteEntry.updatedAt || "";
+        const localTs = localEntry?.updatedAt || "";
+        if (!localEntry || remoteTs >= localTs) {
+          merged[key] = { ...remoteEntry };
         }
       });
       return merged;
     }
 
     function reconcileProfilesWithTransitions(profiles = [], transitionsMap = {}) {
-      if (!transitionsMap || typeof transitionsMap !== "object") return profiles;
+      if (!Array.isArray(profiles) || !transitionsMap || typeof transitionsMap !== "object") {
+        return profiles;
+      }
+
+      const movedToWatchedKeys = new Set();
+      const movedToLibraryKeys = new Set();
+      const deletedKeys = new Set();
+
+      Object.entries(transitionsMap).forEach(([key, entry]) => {
+        if (!entry || !entry.status) return;
+        if (entry.status === "watched" && (entry.scope || "household") === "household") {
+          movedToWatchedKeys.add(key);
+        } else if (entry.status === "library") {
+          movedToLibraryKeys.add(key);
+        } else if (entry.status === "deleted") {
+          deletedKeys.add(key);
+        }
+      });
+
       return profiles.map(prof => {
-        const filteredLibrary = (prof.library || []).filter(item => {
-          const k = getMediaCanonicalKey(item);
-          const tr = transitionsMap[k];
-          if (!tr) return true;
-          const itemTs = item.updatedAt || "";
-          if ((tr.state === "watched" || tr.state === "deleted") && (!itemTs || tr.updatedAt >= itemTs)) {
-            return false;
-          }
+        const lib = Array.isArray(prof.library) ? prof.library : [];
+        const wat = Array.isArray(prof.watched) ? prof.watched : [];
+
+        const cleanedLibrary = lib.filter(item => {
+          const key = getCanonicalMediaKey(item.title, item.type);
+          if (deletedKeys.has(key)) return false;
+          if (movedToWatchedKeys.has(key)) return false;
           return true;
         });
 
-        const filteredWatched = (prof.watched || []).filter(item => {
-          const k = getMediaCanonicalKey(item);
-          const tr = transitionsMap[k];
-          if (!tr) return true;
-          const itemTs = item.ratingUpdatedAt || item.updatedAt || "";
-          if ((tr.state === "library" || tr.state === "deleted") && (!itemTs || tr.updatedAt >= itemTs)) {
-            return false;
-          }
+        const cleanedWatched = wat.filter(item => {
+          const key = getCanonicalMediaKey(item.title, item.type);
+          if (deletedKeys.has(key)) return false;
+          if (movedToLibraryKeys.has(key)) return false;
           return true;
         });
 
         return {
           ...prof,
-          library: filteredLibrary,
-          watched: filteredWatched
+          library: cleanedLibrary,
+          watched: cleanedWatched
         };
       });
     }
@@ -3223,7 +3420,6 @@
       if (!rawObj || typeof rawObj !== "object") return fresh;
 
       const merged = { ...fresh, ...rawObj };
-      // Strip legacy bloat properties so state stays lean
       delete merged.viewSize;
       delete merged.watchedViewSize;
       delete merged.suggestedCuratedPool;
@@ -3231,8 +3427,10 @@
 
       if (!Array.isArray(merged.profiles)) merged.profiles = [];
       if (!Array.isArray(merged.deletedProfileIds)) merged.deletedProfileIds = [];
-      if (!merged.mediaTransitions || typeof merged.mediaTransitions !== "object") merged.mediaTransitions = {};
       if (!Array.isArray(merged.dismissedSuggestions)) merged.dismissedSuggestions = [];
+      if (!merged.mediaTransitions || typeof merged.mediaTransitions !== "object") {
+        merged.mediaTransitions = {};
+      }
       if (!merged.omdbApiKey || !merged.omdbApiKey.trim()) {
         merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       }
@@ -3386,20 +3584,85 @@
         .replace(/'/g, "&#39;");
     }
 
-    const FALLBACK_POSTER_URL = window.FALLBACK_POSTER_URL;
+    const FALLBACK_POSTER_URL = window.FALLBACK_POSTER_URL || "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=400&auto=format&fit=crop";
 
     function getPoster(url, title) {
       if (url && url.trim() !== "" && url !== "N/A") return url;
       return FALLBACK_POSTER_URL;
     }
 
-    function handlePosterError(imgEl) {
+    window.handlePosterError = function(imgEl) {
       if (!imgEl || imgEl.dataset.fallbackApplied === "true") return;
       imgEl.dataset.fallbackApplied = "true";
       imgEl.onerror = null;
       imgEl.src = FALLBACK_POSTER_URL;
+    };
+    const handlePosterError = window.handlePosterError;
+
+    // --- ENLARGED POSTER LIGHTBOX & SCROLL/SEARCH HELPERS ---
+    function openPosterLightbox(url, title) {
+      const overlay = document.getElementById("posterLightboxOverlay");
+      const imgEl = document.getElementById("posterLightboxImg");
+      const captionEl = document.getElementById("posterLightboxCaption");
+      if (!overlay || !imgEl) return;
+
+      imgEl.dataset.fallbackApplied = "";
+      imgEl.onerror = function() { handlePosterError(this); };
+      imgEl.src = getPoster(url, title);
+      imgEl.alt = title ? `${title} Poster` : "Enlarged Poster";
+      if (captionEl) {
+        captionEl.textContent = title || "Poster Preview";
+      }
+      overlay.classList.add("open");
     }
-    window.handlePosterError = handlePosterError;
+
+    function closePosterLightbox() {
+      const overlay = document.getElementById("posterLightboxOverlay");
+      if (overlay) overlay.classList.remove("open");
+    }
+
+    function scrollWindowToTop(modalBodySelector = null) {
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        if (modalBodySelector) {
+          const el = document.querySelector(modalBodySelector);
+          if (el) el.scrollTop = 0;
+        }
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    function syncClearSearchBtn(inputId, btnId) {
+      const input = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (!input || !btn) return;
+      if (input.value && input.value.length > 0) {
+        btn.classList.add("visible");
+      } else {
+        btn.classList.remove("visible");
+      }
+    }
+
+    function clearSearchInput(inputId, btnId, callbackFn) {
+      const input = document.getElementById(inputId);
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      syncClearSearchBtn(inputId, btnId);
+      if (typeof callbackFn === "function") {
+        callbackFn();
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePosterLightbox();
+      }
+    });
 
     // Save state strictly to the active mode's storage bucket (Guest Local Storage OR Cloud Account Cache + Supabase)
     function saveStateToLocalStorage(skipSync = false, immediateSync = false) {
@@ -3471,8 +3734,10 @@
             .maybeSingle();
 
           if (hhRow && Array.isArray(hhRow.profiles)) {
-            const merged = mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []);
-            appState.profiles = reconcileProfilesWithTransitions(merged, appState.mediaTransitions);
+            appState.profiles = reconcileProfilesWithTransitions(
+              mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []),
+              appState.mediaTransitions || {}
+            );
             saveStateToLocalStorage(true);
           }
         }
@@ -3705,12 +3970,12 @@
       return appState.profiles[0];
     }
 
-    // Household-scoped Library & Watched getters (respects private vs household visibility)
+    // Household-scoped Library & Watched getters (deduplicates shared titles & respects private vs household visibility)
     function getHouseholdLibrary() {
       try {
         const activeProfile = getActiveProfile();
         if (!activeProfile) return [];
-        const combined = [];
+        const byKey = new Map();
 
         appState.profiles.forEach(profile => {
           if (!areProfilesInSameHousehold(activeProfile, profile)) return;
@@ -3718,16 +3983,21 @@
           (profile.library || []).forEach(item => {
             const scope = item.scope || "household";
             if (scope === "household" || profile.id === activeProfile.id) {
-              combined.push({
+              const key = getCanonicalMediaKey(item.title, item.type);
+              const existing = byKey.get(key);
+              const enriched = {
                 ...item,
                 addedByProfileId: item.addedByProfileId || profile.id,
                 addedByProfileName: item.addedByProfileName || profile.name
-              });
+              };
+              if (!existing || profile.id === activeProfile.id) {
+                byKey.set(key, enriched);
+              }
             }
           });
         });
 
-        return combined;
+        return Array.from(byKey.values());
       } catch (e) {
         console.warn("Failed to collect household library:", e);
         return [];
@@ -3889,9 +4159,9 @@
           if (inputEl) inputEl.value = "";
 
           appState.suggestedCurated = [];
-          ephemeralSuggestedCuratedPool = [];
+          runtimeSuggestedCuratedPool = [];
           appState.suggestedNewReleases = [];
-          ephemeralSuggestedNewReleasesPool = [];
+          runtimeSuggestedNewReleasesPool = [];
 
           const activeProfile = getActiveProfile();
           if (activeProfile) applyThemeColor(activeProfile.color);
@@ -4080,9 +4350,9 @@
     function selectActiveProfile(id) {
       appState.activeProfileId = id;
       appState.suggestedCurated = [];
-      ephemeralSuggestedCuratedPool = [];
+      runtimeSuggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
-      ephemeralSuggestedNewReleasesPool = [];
+      runtimeSuggestedNewReleasesPool = [];
       saveStateToLocalStorage(false, true);
       
       const activeProfile = getActiveProfile();
@@ -4176,6 +4446,7 @@
       };
 
       document.getElementById("profileInfoModal").classList.add("open");
+      scrollWindowToTop("#profileInfoModal .modal-body");
     }
 
     function closeProfileInfoModal() {
@@ -4187,6 +4458,7 @@
       const input = document.getElementById("librarySearch");
       if (input) {
         input.value = title;
+        syncClearSearchBtn("librarySearch", "btnClearLibrarySearch");
         renderLibrary();
       }
     }
@@ -4215,6 +4487,7 @@
       
       document.getElementById("profileSwitcherArea").style.display = "none";
       document.getElementById("profileFormArea").style.display = "block";
+      scrollWindowToTop();
     }
 
     function openEditProfileForm(id) {
@@ -4246,6 +4519,7 @@
       
       document.getElementById("profileSwitcherArea").style.display = "none";
       document.getElementById("profileFormArea").style.display = "block";
+      scrollWindowToTop();
     }
 
     function saveProfile(e) {
@@ -4315,9 +4589,9 @@
       }
 
       appState.suggestedCurated = [];
-      ephemeralSuggestedCuratedPool = [];
+      runtimeSuggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
-      ephemeralSuggestedNewReleasesPool = [];
+      runtimeSuggestedNewReleasesPool = [];
 
       saveStateToLocalStorage(false, true);
       
@@ -4380,7 +4654,7 @@
       showProfileSwitcher();
     }
 
-    // Genre Management and Dropdown Generation
+    // Genre & Collection Management and Dropdown Generation
     function extractUniqueGenres(dataList) {
       const genres = new Set();
       dataList.forEach(item => {
@@ -4393,9 +4667,26 @@
       return Array.from(genres).sort();
     }
 
+    function extractUniqueCollections(dataList) {
+      const map = new Map();
+      (dataList || []).forEach(item => {
+        const key = normalizeCollectionKey(item.collection);
+        if (!key) return;
+        const label = formatCollectionDisplayName(item.collection);
+        if (!map.has(key) || (label && label[0] === label[0].toUpperCase() && map.get(key).label[0] !== map.get(key).label[0].toUpperCase())) {
+          map.set(key, { key, label });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+    }
+
     function populateGenreDropdowns() {
-      const combined = [...getHouseholdLibrary(), ...getHouseholdWatched()];
+      const libraryItems = getHouseholdLibrary();
+      const watchedItems = getHouseholdWatched();
+      const combined = [...libraryItems, ...watchedItems];
       const uniqueGenres = extractUniqueGenres(combined);
+      const uniqueCollections = extractUniqueCollections(libraryItems);
+      const allKnownCollections = extractUniqueCollections(combined);
 
       const libDropdown = document.getElementById("libraryFilterGenre");
       const watchDropdown = document.getElementById("watchedFilterGenre");
@@ -4410,262 +4701,204 @@
       if (watchDropdown) watchDropdown.innerHTML = optionsHTML;
       if (randomDropdown) randomDropdown.innerHTML = optionsHTML;
 
-      populateCollectionDropdowns();
-    }
-
-    // Normalize collection names consistently (e.g., "the lord of the rings" / "Lord of the Rings" -> canonical title)
-    function normalizeCollectionKey(name) {
-      return String(name || "")
-        .trim()
-        .replace(/\s+/g, " ")
-        .replace(/\s+collection$/i, "")
-        .toLowerCase();
-    }
-
-    function formatCollectionDisplayName(rawName) {
-      const cleaned = String(rawName || "")
-        .trim()
-        .replace(/\s+/g, " ")
-        .replace(/\s+collection$/i, "");
-      if (!cleaned) return "";
-      return cleaned;
-    }
-
-    function compareMediaChronologically(a, b) {
-      const yearA = parseInt(String(a.year || "0").slice(0, 4), 10) || 9999;
-      const yearB = parseInt(String(b.year || "0").slice(0, 4), 10) || 9999;
-      if (yearA !== yearB) return yearA - yearB;
-      return String(a.title || "").localeCompare(String(b.title || ""), undefined, { numeric: true, sensitivity: "base" });
-    }
-
-    function buildGroupedCollectionsFromItems(itemsList) {
-      const groupedList = [];
-      const collectionsMap = {};
-
-      itemsList.forEach(item => {
-        const displayCol = formatCollectionDisplayName(item.collection);
-        if (displayCol !== "") {
-          const colKey = normalizeCollectionKey(displayCol);
-          if (!collectionsMap[colKey]) {
-            collectionsMap[colKey] = {
-              id: `collection-${colKey.replace(/[^a-z0-9]+/g, "-")}`,
-              title: `${displayCol} Collection`,
-              isCollection: true,
-              collectionName: displayCol,
-              items: [],
-              poster: item.poster,
-              type: item.type,
-              year: item.year,
-              length: "Multiple Titles",
-              age: item.age,
-              genres: Array.isArray(item.genres) ? [...item.genres] : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean),
-              platforms: [...(item.platforms || [])],
-              addedByProfileName: item.addedByProfileName,
-              scope: item.scope || "household"
-            };
-            groupedList.push(collectionsMap[colKey]);
-          }
-
-          const colObj = collectionsMap[colKey];
-          colObj.items.push(item);
-          colObj.items.sort(compareMediaChronologically);
-
-          // Use earliest chronological entry's poster & metadata as primary cover
-          const earliest = colObj.items[0];
-          if (earliest && earliest.poster) {
-            colObj.poster = earliest.poster;
-          }
-
-          // Track mixed vs uniform types cleanly
-          const distinctTypes = new Set(colObj.items.map(i => i.type).filter(Boolean));
-          colObj.type = distinctTypes.size === 1 ? Array.from(distinctTypes)[0] : "Mixed";
-
-          // Merge genres & platforms across all entries in the collection
-          const itemGenres = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
-          itemGenres.forEach(g => {
-            if (!colObj.genres.includes(g)) colObj.genres.push(g);
-          });
-
-          if (Array.isArray(item.platforms)) {
-            item.platforms.forEach(plat => {
-              if (!colObj.platforms.includes(plat)) colObj.platforms.push(plat);
-            });
-          }
-
-          // Update scope badge if any item is shared with household
-          if ((item.scope || "household") === "household") {
-            colObj.scope = "household";
-          }
-
-          const years = colObj.items
-            .map(i => parseInt(String(i.year || "0").slice(0, 4), 10))
-            .filter(y => !isNaN(y) && y > 0);
-          if (years.length > 0) {
-            const minYear = Math.min(...years);
-            const maxYear = Math.max(...years);
-            colObj.year = (minYear === maxYear) ? `${minYear}` : `${minYear} - ${maxYear}`;
-          }
-        } else {
-          groupedList.push(item);
-        }
-      });
-
-      return { groupedList, collectionsMap };
-    }
-
-    function populateCollectionDropdowns() {
-      const allItems = [...getHouseholdLibrary(), ...getHouseholdWatched(), ...getHouseholdUpcoming()];
-      const colNamesMap = new Map();
-      allItems.forEach(item => {
-        const cleanName = formatCollectionDisplayName(item.collection);
-        if (cleanName) {
-          const key = normalizeCollectionKey(cleanName);
-          if (!colNamesMap.has(key)) colNamesMap.set(key, cleanName);
-        }
-      });
-
-      const sortedNames = Array.from(colNamesMap.values()).sort((a, b) => a.localeCompare(b));
-      const datalist = document.getElementById("existingCollectionsDatalist");
-      if (datalist) {
-        datalist.innerHTML = sortedNames.map(name => `<option value="${escapeHTML(name)}"></option>`).join("");
-      }
-
-      const libColSelect = document.getElementById("libraryFilterCollection");
-      if (libColSelect) {
-        const prevVal = libColSelect.value || "all";
-        let html = `
+      // Populate Library Collections Filter Dropdown
+      const libColDropdown = document.getElementById("libraryFilterCollection");
+      if (libColDropdown) {
+        const prevVal = libColDropdown.value || "all";
+        let colOptions = `
           <option value="all">All Titles &amp; Collections</option>
-          <option value="collections-only">All Collections (${sortedNames.length})</option>
+          <option value="collections-only">All Collections (${uniqueCollections.length})</option>
           <option value="standalone-only">Standalone Titles Only</option>
         `;
-        sortedNames.forEach(name => {
-          const key = normalizeCollectionKey(name);
-          html += `<option value="col:${escapeHTML(key)}">${escapeHTML(name)} Collection</option>`;
+        uniqueCollections.forEach(col => {
+          colOptions += `<option value="col:${escapeHTML(col.key)}">${escapeHTML(col.label)} Collection</option>`;
         });
-        libColSelect.innerHTML = html;
-        if (Array.from(libColSelect.options).some(opt => opt.value === prevVal)) {
-          libColSelect.value = prevVal;
+        libColDropdown.innerHTML = colOptions;
+        if (Array.from(libColDropdown.options).some(opt => opt.value === prevVal)) {
+          libColDropdown.value = prevVal;
         }
+      }
+
+      // Populate Randomizer Collection Filter Dropdown
+      const randomColDropdown = document.getElementById("randomizerCollectionSelect");
+      if (randomColDropdown) {
+        const prevRandCol = randomColDropdown.value || "all";
+        let randColOptions = `<option value="all">All Collections</option>`;
+        uniqueCollections.forEach(col => {
+          randColOptions += `<option value="${escapeHTML(col.key)}">${escapeHTML(col.label)} Collection</option>`;
+        });
+        randomColDropdown.innerHTML = randColOptions;
+        if (Array.from(randomColDropdown.options).some(opt => opt.value === prevRandCol)) {
+          randomColDropdown.value = prevRandCol;
+        }
+      }
+
+      // Populate Add/Edit Media Collection Autocomplete Datalist
+      const colDatalist = document.getElementById("existingCollectionsDatalist");
+      if (colDatalist) {
+        colDatalist.innerHTML = allKnownCollections
+          .map(col => `<option value="${escapeHTML(col.label)}"></option>`)
+          .join("");
       }
     }
 
     // Rendering Digital Library (Compact Standard)
     function renderLibrary() {
       const container = document.getElementById("libraryContainer");
-      const searchQuery = document.getElementById("librarySearch").value.toLowerCase();
+      const searchQuery = document.getElementById("librarySearch").value.toLowerCase().trim();
       const typeFilter = document.getElementById("libraryFilterType").value;
+      const collectionFilter = document.getElementById("libraryFilterCollection") ? document.getElementById("libraryFilterCollection").value : "all";
       const genreFilter = document.getElementById("libraryFilterGenre").value;
       const platformFilter = document.getElementById("libraryFilterPlatform") ? document.getElementById("libraryFilterPlatform").value : "all";
       const scopeFilter = document.getElementById("libraryFilterScope") ? document.getElementById("libraryFilterScope").value : "all";
-      const collectionFilter = document.getElementById("libraryFilterCollection") ? document.getElementById("libraryFilterCollection").value : "all";
 
       container.className = "cards-grid size-compact";
       container.innerHTML = "";
 
       const allLibraryItems = getHouseholdLibrary();
-      // Build full collection groups first so searching a collection name or viewing a collection never splits entries inconsistently
-      const { groupedList: allGrouped } = buildGroupedCollectionsFromItems(allLibraryItems);
-
-      const filteredGrouped = allGrouped.filter(entry => {
-        const itemCollectionKey = entry.isCollection
-          ? normalizeCollectionKey(entry.collectionName)
-          : normalizeCollectionKey(entry.collection);
-
-        // Collection filter check
-        if (collectionFilter === "collections-only" && !entry.isCollection) return false;
-        if (collectionFilter === "standalone-only" && entry.isCollection) return false;
-        if (collectionFilter.startsWith("col:")) {
-          const targetColKey = collectionFilter.slice(4);
-          if (itemCollectionKey !== targetColKey) return false;
-        }
-
-        if (entry.isCollection) {
-          const matchesSearch = !searchQuery ||
-            entry.title.toLowerCase().includes(searchQuery) ||
-            entry.collectionName.toLowerCase().includes(searchQuery) ||
-            entry.items.some(sub =>
-              sub.title.toLowerCase().includes(searchQuery) ||
-              (sub.desc || "").toLowerCase().includes(searchQuery) ||
-              (Array.isArray(sub.genres) ? sub.genres.join(" ") : (sub.genres || "")).toLowerCase().includes(searchQuery)
-            );
-
-          const matchesType = (typeFilter === "all" || entry.items.some(sub => sub.type === typeFilter));
-          const matchesGenre = (genreFilter === "all" || entry.genres.includes(genreFilter));
-          const matchesPlatform = (platformFilter === "all" || (entry.platforms && entry.platforms.includes(platformFilter)));
-          const matchesScope = (scopeFilter === "all" || entry.items.some(sub => (sub.scope || "household") === scopeFilter));
-
-          return matchesSearch && matchesType && matchesGenre && matchesPlatform && matchesScope;
-        }
-
+      const filteredList = allLibraryItems.filter(item => {
+        const colName = formatCollectionDisplayName(item.collection);
+        const colKey = normalizeCollectionKey(item.collection);
         const matchesSearch = !searchQuery ||
-          entry.title.toLowerCase().includes(searchQuery) ||
-          (entry.desc || "").toLowerCase().includes(searchQuery) ||
-          (Array.isArray(entry.genres) ? entry.genres.join(" ") : (entry.genres || "")).toLowerCase().includes(searchQuery);
+                              item.title.toLowerCase().includes(searchQuery) ||
+                              (colName && colName.toLowerCase().includes(searchQuery)) ||
+                              (item.desc || "").toLowerCase().includes(searchQuery) ||
+                              (Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "")).toLowerCase().includes(searchQuery);
 
-        const matchesType = (typeFilter === "all" || entry.type === typeFilter);
-        const itemGenresList = Array.isArray(entry.genres) ? entry.genres : String(entry.genres || "").split(",").map(g => g.trim());
+        const matchesType = (typeFilter === "all" || item.type === typeFilter);
+
+        let matchesCollection = true;
+        if (collectionFilter === "collections-only") {
+          matchesCollection = Boolean(colKey);
+        } else if (collectionFilter === "standalone-only") {
+          matchesCollection = !colKey;
+        } else if (collectionFilter && collectionFilter.startsWith("col:")) {
+          matchesCollection = colKey === collectionFilter.slice(4);
+        }
+        
+        let itemGenresList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
-        const matchesPlatform = (platformFilter === "all" || (entry.platforms && entry.platforms.includes(platformFilter)));
-        const itemScope = entry.scope || "household";
+
+        const matchesPlatform = (platformFilter === "all" || (item.platforms && item.platforms.includes(platformFilter)));
+
+        const itemScope = item.scope || "household";
         const matchesScope = (scopeFilter === "all" || itemScope === scopeFilter);
 
-        return matchesSearch && matchesType && matchesGenre && matchesPlatform && matchesScope;
-      });
-
-      const sortBy = document.getElementById("librarySortBy") ? document.getElementById("librarySortBy").value : "title-asc";
-      filteredGrouped.sort((a, b) => {
-        if (sortBy === "title-asc") {
-          return a.title.localeCompare(b.title);
-        } else if (sortBy === "title-desc") {
-          return b.title.localeCompare(a.title);
-        } else if (sortBy === "year-desc") {
-          const yA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
-          const yB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
-          return yB - yA;
-        } else if (sortBy === "year-asc") {
-          const yA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
-          const yB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
-          return yA - yB;
-        }
-        return 0;
+        return matchesSearch && matchesType && matchesCollection && matchesGenre && matchesPlatform && matchesScope;
       });
 
       const countBadge = document.getElementById("libraryFilteredCountBadge");
       if (countBadge) {
         const totalLibCount = allLibraryItems.length;
-        const shownIndividualCount = filteredGrouped.reduce((acc, entry) => acc + (entry.isCollection ? entry.items.length : 1), 0);
-        if (collectionFilter === "collections-only") {
-          countBadge.innerText = `${filteredGrouped.length} Collection${filteredGrouped.length === 1 ? "" : "s"} (${shownIndividualCount} Titles)`;
-        } else {
-          countBadge.innerText = (shownIndividualCount === totalLibCount)
-            ? `${shownIndividualCount} Title${shownIndividualCount === 1 ? "" : "s"}`
-            : `${shownIndividualCount} of ${totalLibCount} Title${totalLibCount === 1 ? "" : "s"}`;
-        }
+        const shownCount = filteredList.length;
+        countBadge.innerText = (shownCount === totalLibCount)
+          ? `${shownCount} Title${shownCount === 1 ? "" : "s"}`
+          : `${shownCount} of ${totalLibCount} Title${totalLibCount === 1 ? "" : "s"}`;
       }
 
-      if (filteredGrouped.length === 0) {
+      const sortBy = document.getElementById("librarySortBy") ? document.getElementById("librarySortBy").value : "title-asc";
+      filteredList.sort((a, b) => {
+        if (sortBy === "title-asc") {
+          return a.title.localeCompare(b.title);
+        } else if (sortBy === "title-desc") {
+          return b.title.localeCompare(a.title);
+        } else if (sortBy === "year-desc") {
+          return parseInt(b.year) - parseInt(a.year);
+        } else if (sortBy === "year-asc") {
+          return parseInt(a.year) - parseInt(b.year);
+        }
+        return 0;
+      });
+
+      const groupedList = [];
+      const collectionsMap = {};
+
+      filteredList.forEach(item => {
+        const colKey = normalizeCollectionKey(item.collection);
+        if (colKey) {
+          const displayColName = formatCollectionDisplayName(item.collection);
+          if (!collectionsMap[colKey]) {
+            collectionsMap[colKey] = {
+              id: `collection-${colKey.replace(/\s+/g, '-')}`,
+              title: `${displayColName} Collection`,
+              isCollection: true,
+              collectionName: displayColName,
+              collectionKey: colKey,
+              items: [],
+              poster: item.poster,
+              type: item.type,
+              year: item.year,
+              length: "Multiple Titles",
+              age: item.age,
+              genres: Array.isArray(item.genres) ? [...item.genres] : (item.genres || "").split(",").map(g => g.trim()).filter(Boolean),
+              platforms: [...(item.platforms || [])],
+              addedByProfileName: item.addedByProfileName,
+              scope: item.scope || "household"
+            };
+            groupedList.push(collectionsMap[colKey]);
+          }
+          
+          collectionsMap[colKey].items.push(item);
+          collectionsMap[colKey].items.sort(compareMediaChronologically);
+          if (collectionsMap[colKey].items[0] && collectionsMap[colKey].items[0].poster) {
+            collectionsMap[colKey].poster = collectionsMap[colKey].items[0].poster;
+          }
+          const years = collectionsMap[colKey].items.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
+          if (years.length > 0) {
+            const minYear = Math.min(...years);
+            const maxYear = Math.max(...years);
+            collectionsMap[colKey].year = (minYear === maxYear) ? `${minYear}` : `${minYear} - ${maxYear}`;
+          }
+          if (item.platforms) {
+            item.platforms.forEach(plat => {
+              if (!collectionsMap[colKey].platforms.includes(plat)) {
+                collectionsMap[colKey].platforms.push(plat);
+              }
+            });
+          }
+        } else {
+          groupedList.push(item);
+        }
+      });
+
+      // Keep top-level grouped cards sorted consistently according to selected sort option
+      groupedList.sort((a, b) => {
+        if (sortBy === "title-asc") {
+          return a.title.localeCompare(b.title);
+        } else if (sortBy === "title-desc") {
+          return b.title.localeCompare(a.title);
+        } else if (sortBy === "year-desc") {
+          return (parseInt(String(b.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(a.year || "0").slice(0, 4), 10) || 0);
+        } else if (sortBy === "year-asc") {
+          return (parseInt(String(a.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(b.year || "0").slice(0, 4), 10) || 0);
+        }
+        return 0;
+      });
+
+      if (groupedList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-clapperboard empty-state-icon"></i>
-            <h4 class="empty-state-title">No matching titles or collections</h4>
-            <p class="empty-state-text">Adjust your filters above or hit 'Add Title' to queue up your next movie night.</p>
+            <h4 class="empty-state-title">No matching library titles</h4>
+            <p class="empty-state-text">Adjust your filters or hit 'Add Title' above to queue up your next movie night.</p>
           </div>
         `;
         return;
       }
 
       const fragment = document.createDocumentFragment();
-      filteredGrouped.forEach(item => {
+      groupedList.forEach(item => {
         const card = document.createElement("div");
         card.className = "media-card";
         card.onclick = () => showInfoModal(item, false);
 
         if (item.isCollection) {
+          const nextChronoTitle = item.items[0] ? item.items[0].title : "";
           card.innerHTML = `
             <div class="media-poster-wrapper">
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -4674,18 +4907,23 @@
                 </div>
                 <div class="media-meta-row">
                   <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                  <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Titles</span>
+                  <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Title${item.items.length === 1 ? "" : "s"}</span>
                 </div>
+                ${nextChronoTitle ? `
+                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Next in chronological order: ${escapeHTML(nextChronoTitle)}">
+                    <i class="fa-solid fa-forward-step" style="font-size: 10px;"></i> Next: ${escapeHTML(nextChronoTitle)}
+                  </div>
+                ` : ""}
                 <div class="media-genres">
                   ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                  <i class="fa-solid fa-arrow-down-1-9" style="font-size: 10px; color: var(--accent);"></i> Next: ${escapeHTML(item.items[0]?.title || "")}
+                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
                 </div>
               </div>
               <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
-                <i class="fa-solid fa-circle-info"></i> View Chronological Order
+                <i class="fa-solid fa-list-ol"></i> View Chronological Order
               </div>
             </div>
           `;
@@ -4694,7 +4932,7 @@
             <div class="media-poster-wrapper">
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -4879,7 +5117,7 @@
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
             <div class="media-rating-overlay">${posterBadgeText}</div>
-            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -4926,12 +5164,11 @@
       if (!activeProfile || !baseWatchedObj) return;
       const normTitle = (baseWatchedObj.title || "").trim().toLowerCase();
       const normType = (baseWatchedObj.type || "").trim().toLowerCase();
-      const canonicalKey = getMediaCanonicalKey(baseWatchedObj);
       const nowIso = new Date().toISOString();
       const numericRating = Number(ratingForActive) || 0;
 
-      // Record canonical state transition so older library copies on other devices are removed instead of merged back
-      recordMediaTransition(canonicalKey, "watched");
+      // Record explicit transition so any stale Library copy on other devices is pruned on sync
+      recordMediaTransition(baseWatchedObj.title, baseWatchedObj.type, "watched", chosenScope);
 
       const combinedRatingsMap = {};
       appState.profiles.forEach(prof => {
@@ -4979,7 +5216,6 @@
         activeExisting.scope = chosenScope;
         activeExisting.rating = numericRating;
         activeExisting.ratingUpdatedAt = nowIso;
-        activeExisting.updatedAt = nowIso;
         activeExisting.ratingsByProfile = { ...combinedRatingsMap };
         activeExisting.watchedByProfileId = activeProfile.id;
         activeExisting.watchedByProfileName = activeProfile.name;
@@ -4989,7 +5225,6 @@
           id: baseWatchedObj.id || Date.now(),
           rating: numericRating,
           ratingUpdatedAt: nowIso,
-          updatedAt: nowIso,
           ratingsByProfile: { ...combinedRatingsMap },
           scope: chosenScope,
           watchedByProfileId: activeProfile.id,
@@ -5006,7 +5241,6 @@
           );
           if (peerEntry) {
             peerEntry.scope = "household";
-            peerEntry.updatedAt = nowIso;
             peerEntry.ratingsByProfile = { ...combinedRatingsMap };
           }
         });
@@ -5129,6 +5363,7 @@
 
       const searchInput = document.getElementById("imdbSearchInput");
       if (searchInput) searchInput.value = "";
+      syncClearSearchBtn("imdbSearchInput", "btnClearImdbSearch");
       const typeFilter = document.getElementById("imdbSearchTypeFilter");
       if (typeFilter) typeFilter.value = "";
       const yearFilter = document.getElementById("imdbSearchYearFilter");
@@ -5139,6 +5374,7 @@
       setImdbDropdownExpanded(false);
       updatePrefillInstructions();
       document.getElementById("addMediaModal").classList.add("open");
+      scrollWindowToTop("#addMediaModal .modal-body");
     }
 
     function closeAddMediaModal() {
@@ -5218,16 +5454,21 @@
       document.getElementById("mediaInputImdb").value = item.imdb || "";
       document.getElementById("mediaInputDesc").value = item.desc || "";
       document.getElementById("mediaInputPoster").value = item.poster || "";
-      document.getElementById("mediaInputCollection").value = item.collection || "";
+      document.getElementById("mediaInputCollection").value = formatCollectionDisplayName(item.collection || "");
 
       const platforms = Array.isArray(item.platforms) ? item.platforms : [];
       document.querySelectorAll('input[name="platformOption"]').forEach(cb => {
         cb.checked = platforms.includes(cb.value);
       });
 
+      const editSearchInput = document.getElementById("imdbSearchInput");
+      if (editSearchInput) editSearchInput.value = "";
+      syncClearSearchBtn("imdbSearchInput", "btnClearImdbSearch");
+
       setImdbDropdownExpanded(false);
       updatePrefillInstructions();
       document.getElementById("addMediaModal").classList.add("open");
+      scrollWindowToTop("#addMediaModal .modal-body");
     }
 
     function updatePrefillInstructions() {
@@ -5543,6 +5784,7 @@
       }
 
       document.getElementById("imdbSearchInput").value = "";
+      syncClearSearchBtn("imdbSearchInput", "btnClearImdbSearch");
       setImdbDropdownExpanded(false);
     }
 
@@ -5582,8 +5824,10 @@
 
       if (appState.editingMediaId) {
         let foundItem = null;
+        let isInLibrary = false;
         for (const prof of appState.profiles) {
           let item = (prof.library || []).find(i => i.id === appState.editingMediaId);
+          if (item) isInLibrary = true;
           if (!item) {
             item = (prof.watched || []).find(i => i.id === appState.editingMediaId);
           }
@@ -5608,7 +5852,6 @@
           foundItem.platforms = selectedPlatforms;
           foundItem.scope = scope;
           foundItem.collection = collection;
-          foundItem.updatedAt = new Date().toISOString();
           if (foundItem.ukReleaseDate !== undefined || ukReleaseDate) {
             foundItem.ukReleaseDate = ukReleaseDate;
           }
@@ -5616,6 +5859,9 @@
             foundItem.upcomingSeason = upcomingSeason;
           } else {
             delete foundItem.upcomingSeason;
+          }
+          if (isInLibrary) {
+            recordMediaTransition(title, type, "library", scope);
           }
         }
         appState.editingMediaId = null;
@@ -5658,13 +5904,12 @@
           platforms: selectedPlatforms,
           scope,
           collection,
-          updatedAt: new Date().toISOString(),
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
 
-        recordMediaTransition(getMediaCanonicalKey(newMedia), "library");
         activeProfile.library.unshift(newMedia);
+        recordMediaTransition(title, type, "library", scope);
       }
 
       saveStateToLocalStorage(false, true);
@@ -5693,6 +5938,7 @@
       document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
       document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
+      scrollWindowToTop("#confirmDeleteModal .modal-body");
     }
 
     function requestDeleteFromWatched(id) {
@@ -5710,6 +5956,7 @@
       document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
       document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
+      scrollWindowToTop("#confirmDeleteModal .modal-body");
     }
 
     function closeDeleteConfirmModal() {
@@ -5722,11 +5969,31 @@
       const { id, source } = pendingDeleteTarget;
 
       if (source === 'library') {
+        const activeProfile = getActiveProfile();
+        let targetTitle = "";
+        let targetType = "";
+        for (const p of appState.profiles) {
+          const found = (p.library || []).find(item => item.id === id);
+          if (found) {
+            targetTitle = found.title;
+            targetType = found.type;
+            break;
+          }
+        }
+        if (targetTitle) {
+          recordMediaTransition(targetTitle, targetType, "deleted", "household");
+        }
+        const normTitle = (targetTitle || "").trim().toLowerCase();
+        const normType = (targetType || "").trim().toLowerCase();
         appState.profiles.forEach(p => {
-          (p.library || []).forEach(item => {
-            if (item.id === id) recordMediaTransition(getMediaCanonicalKey(item), "deleted");
+          if (activeProfile && !areProfilesInSameHousehold(activeProfile, p)) return;
+          p.library = (p.library || []).filter(item => {
+            if (item.id === id) return false;
+            if (normTitle && (item.title || "").trim().toLowerCase() === normTitle && (item.type || "").trim().toLowerCase() === normType) {
+              return false;
+            }
+            return true;
           });
-          p.library = (p.library || []).filter(item => item.id !== id);
         });
         saveStateToLocalStorage(false, true);
         populateGenreDropdowns();
@@ -5734,16 +6001,22 @@
         updateGlobalStats();
       } else if (source === 'watched') {
         const activeProfile = getActiveProfile();
+        let rawTitle = "";
+        let rawType = "";
         let targetTitle = "";
         let targetType = "";
         for (const p of appState.profiles) {
           const found = (p.watched || []).find(item => item.id === id);
           if (found) {
+            rawTitle = found.title;
+            rawType = found.type;
             targetTitle = (found.title || "").trim().toLowerCase();
             targetType = (found.type || "").trim().toLowerCase();
-            recordMediaTransition(getMediaCanonicalKey(found), "deleted");
             break;
           }
+        }
+        if (rawTitle) {
+          recordMediaTransition(rawTitle, rawType, "deleted", "household");
         }
         appState.profiles.forEach(p => {
           if (activeProfile && !areProfilesInSameHousehold(activeProfile, p)) return;
@@ -5902,7 +6175,7 @@
             <div class="media-rating-overlay" style="color: var(--accent);">
               <i class="fa-solid fa-calendar-day"></i> ${escapeHTML(formatUkReleaseDate(item.ukReleaseDate))}
             </div>
-            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -5956,7 +6229,6 @@
       delete targetItem.ukReleaseDate;
       delete targetItem.upcomingSeason;
       targetItem.id = Date.now();
-      targetItem.updatedAt = new Date().toISOString();
       targetItem.addedByProfileId = activeProfile.id;
       targetItem.addedByProfileName = activeProfile.name;
       targetItem.platforms = (targetItem.platforms || []).filter(pl => pl !== "Cinema");
@@ -5970,8 +6242,8 @@
       if (!Array.isArray(activeProfile.library)) {
         activeProfile.library = [];
       }
-      recordMediaTransition(getMediaCanonicalKey(targetItem), "library");
       activeProfile.library.unshift(targetItem);
+      recordMediaTransition(targetItem.title, targetItem.type, "library", targetItem.scope || "household");
 
       saveStateToLocalStorage(false, true);
       populateGenreDropdowns();
@@ -5996,6 +6268,7 @@
       document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
       document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
+      scrollWindowToTop("#confirmDeleteModal .modal-body");
     }
 
     // Star Rating Modal Logic
@@ -6069,6 +6342,7 @@
 
       renderRateModalStars();
       document.getElementById("rateMediaModal").classList.add("open");
+      scrollWindowToTop("#rateMediaModal .modal-body");
     }
 
     function openRateModalForSuggested(title) {
@@ -6088,6 +6362,7 @@
 
       renderRateModalStars();
       document.getElementById("rateMediaModal").classList.add("open");
+      scrollWindowToTop("#rateMediaModal .modal-body");
     }
 
     function closeRateModal() {
@@ -6208,6 +6483,8 @@
       const normTitle = (targetItem.title || "").trim().toLowerCase();
       const normType = (targetItem.type || "").trim().toLowerCase();
 
+      recordMediaTransition(targetItem.title, targetItem.type, "library", targetItem.scope || "household");
+
       appState.profiles.forEach(p => {
         if (!areProfilesInSameHousehold(activeProfile, p)) return;
         p.watched = (p.watched || []).filter(
@@ -6228,11 +6505,8 @@
       delete libraryItem._ratedCount;
       delete libraryItem._activeMemberEntry;
       libraryItem.id = Date.now();
-      libraryItem.updatedAt = new Date().toISOString();
       libraryItem.addedByProfileId = activeProfile.id;
       libraryItem.addedByProfileName = activeProfile.name;
-
-      recordMediaTransition(getMediaCanonicalKey(libraryItem), "library");
 
       if (!Array.isArray(activeProfile.library)) {
         activeProfile.library = [];
@@ -6247,15 +6521,15 @@
       showToast(`Moved "${libraryItem.title}" back to your Library.`, "success");
     }
 
-    // Randomizer Engine Logic
+    // Randomizer Engine Logic (Supports Collection filtering & chronological selection)
     function selectRandomType(type) {
       appState.randomType = type;
       
       document.querySelectorAll(".selector-option").forEach(el => {
         el.classList.remove("active");
       });
-      const optEl = document.getElementById(`option-random-${type}`);
-      if (optEl) optEl.classList.add("active");
+      const activeEl = document.getElementById(`option-random-${type}`);
+      if (activeEl) activeEl.classList.add("active");
     }
 
     function selectRandomScope(scope) {
@@ -6272,49 +6546,82 @@
       const spinning = document.getElementById("rouletteSpinning");
       const resultCard = document.getElementById("rouletteResult");
       const selectedGenre = document.getElementById("randomizerGenreSelect") ? document.getElementById("randomizerGenreSelect").value : "all";
+      const selectedCollection = document.getElementById("randomizerCollectionSelect") ? document.getElementById("randomizerCollectionSelect").value : "all";
       const selectedScope = document.getElementById("randomizerScopeSelect") ? document.getElementById("randomizerScopeSelect").value : (appState.randomScope || "all");
       appState.randomScope = selectedScope;
 
-      const rawLibrary = getHouseholdLibrary();
-      const isCollectionSearch = appState.randomType === "Collection";
+      const isCollectionMode = appState.randomType === "Collection" || selectedCollection !== "all";
 
-      let candidatePool = [];
+      const matchingItems = getHouseholdLibrary().filter(item => {
+        const colKey = normalizeCollectionKey(item.collection);
+        let matchesType = true;
+        if (appState.randomType === "Collection") {
+          matchesType = Boolean(colKey);
+        } else if (appState.randomType !== "all") {
+          matchesType = item.type === appState.randomType;
+        }
 
-      if (isCollectionSearch) {
-        const { groupedList } = buildGroupedCollectionsFromItems(rawLibrary);
-        candidatePool = groupedList.filter(entry => {
-          if (!entry.isCollection) return false;
-          const matchesGenre = (selectedGenre === "all" || (entry.genres && entry.genres.includes(selectedGenre)));
-          const matchesScope = (selectedScope === "all" || entry.items.some(sub => (sub.scope || "household") === selectedScope));
-          return matchesGenre && matchesScope;
-        });
-      } else {
-        const { groupedList } = buildGroupedCollectionsFromItems(rawLibrary);
-        // Include standalone items + collections (when a collection wins, suggest its next chronological movie/show)
-        candidatePool = groupedList.filter(entry => {
-          if (entry.isCollection) {
-            const matchesType = (appState.randomType === "all" || entry.items.some(sub => sub.type === appState.randomType));
-            const matchesGenre = (selectedGenre === "all" || (entry.genres && entry.genres.includes(selectedGenre)));
-            const matchesScope = (selectedScope === "all" || entry.items.some(sub => (sub.scope || "household") === selectedScope));
-            return matchesType && matchesGenre && matchesScope;
-          }
+        const matchesCollection = (selectedCollection === "all" || colKey === selectedCollection);
+        
+        let itemGenresList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
+        const matchesGenre = (selectedGenre === "all" || itemGenresList.includes(selectedGenre));
 
-          const matchesType = (appState.randomType === "all" || entry.type === appState.randomType);
-          const itemGenresList = Array.isArray(entry.genres) ? entry.genres : String(entry.genres || "").split(",").map(g => g.trim());
-          const matchesGenre = (selectedGenre === "all" || itemGenresList.includes(selectedGenre));
-          const itemScope = entry.scope || "household";
-          const matchesScope = (selectedScope === "all" || itemScope === selectedScope);
-          return matchesType && matchesGenre && matchesScope;
-        });
-      }
+        const itemScope = item.scope || "household";
+        const matchesScope = (selectedScope === "all" || itemScope === selectedScope);
 
-      if (candidatePool.length === 0) {
+        return matchesType && matchesCollection && matchesGenre && matchesScope;
+      });
+
+      if (matchingItems.length === 0) {
         placeholder.style.display = "block";
         spinning.style.display = "none";
         resultCard.style.display = "none";
         const scopeText = selectedScope === "private" ? "Private watchlist" : (selectedScope === "household" ? "Household shared watchlist" : "watchlist");
-        const typeLabel = isCollectionSearch ? "Collections" : (appState.randomType === "all" ? "All Types" : appState.randomType);
+        const typeLabel = appState.randomType === "all" ? "All Types" : (appState.randomType === "Collection" ? "Collections" : appState.randomType);
         placeholder.innerText = `No matching titles in ${scopeText} for ${typeLabel} / ${selectedGenre}!`;
+        return;
+      }
+
+      // Group matching items into candidate units:
+      // Any collection groups its matching titles chronologically and suggests the earliest unwatched entry first.
+      const candidateEntries = [];
+      const collectionGroups = new Map();
+
+      matchingItems.forEach(item => {
+        const colKey = normalizeCollectionKey(item.collection);
+        if (colKey) {
+          if (!collectionGroups.has(colKey)) {
+            collectionGroups.set(colKey, []);
+          }
+          collectionGroups.get(colKey).push(item);
+        } else if (!isCollectionMode) {
+          candidateEntries.push({
+            pick: item,
+            collectionName: null,
+            positionIndex: 1,
+            totalInCollection: 1,
+            orderedItems: [item]
+          });
+        }
+      });
+
+      collectionGroups.forEach((itemsInCol, colKey) => {
+        const sortedChrono = [...itemsInCol].sort(compareMediaChronologically);
+        const displayColName = formatCollectionDisplayName(sortedChrono[0].collection);
+        candidateEntries.push({
+          pick: sortedChrono[0],
+          collectionName: displayColName,
+          positionIndex: 1,
+          totalInCollection: sortedChrono.length,
+          orderedItems: sortedChrono
+        });
+      });
+
+      if (candidateEntries.length === 0) {
+        placeholder.style.display = "block";
+        spinning.style.display = "none";
+        resultCard.style.display = "none";
+        placeholder.innerText = "No matching collections found for the selected filters!";
         return;
       }
 
@@ -6326,49 +6633,68 @@
       const maxTicks = (appState.settingsRollSpeed === "instant") ? 1 : 22;
 
       const interval = setInterval(() => {
-        const randomTemp = candidatePool[Math.floor(Math.random() * candidatePool.length)];
-        spinning.innerText = randomTemp.title;
+        const randomEntry = candidateEntries[Math.floor(Math.random() * candidateEntries.length)];
+        spinning.innerText = randomEntry.collectionName
+          ? `${randomEntry.collectionName}: ${randomEntry.pick.title}`
+          : randomEntry.pick.title;
         ticks++;
 
         if (ticks >= maxTicks) {
           clearInterval(interval);
           
-          const pickedEntry = candidatePool[Math.floor(Math.random() * candidatePool.length)];
-          let finalPick = pickedEntry;
-          let collectionOrderBadge = "";
-
-          // If a collection is selected, pick its movies/shows in strict chronological order (Part 1 / earliest year first)
-          if (pickedEntry.isCollection && Array.isArray(pickedEntry.items) && pickedEntry.items.length > 0) {
-            const matchingSorted = [...pickedEntry.items]
-              .filter(sub => {
-                const typeOk = (appState.randomType === "all" || appState.randomType === "Collection" || sub.type === appState.randomType);
-                const scopeOk = (selectedScope === "all" || (sub.scope || "household") === selectedScope);
-                return typeOk && scopeOk;
-              })
-              .sort(compareMediaChronologically);
-
-            const nextChronological = matchingSorted[0] || pickedEntry.items[0];
-            const positionIdx = pickedEntry.items.findIndex(i => i.id === nextChronological.id);
-            const partNum = positionIdx >= 0 ? positionIdx + 1 : 1;
-            finalPick = nextChronological;
-            collectionOrderBadge = `${pickedEntry.collectionName} (#${partNum} of ${pickedEntry.items.length} Chronological)`;
-          }
-
+          const chosenEntry = candidateEntries[Math.floor(Math.random() * candidateEntries.length)];
+          const finalPick = chosenEntry.pick;
           spinning.style.display = "none";
           resultCard.style.display = "flex";
           resultCard.style.cursor = "pointer";
-          resultCard.title = pickedEntry.isCollection
-            ? "Click to view full chronological collection"
+          resultCard.title = chosenEntry.collectionName
+            ? `Click to view chronological ${chosenEntry.collectionName} Collection`
             : "Click to view full details";
-          resultCard.onclick = () => showInfoModal(pickedEntry.isCollection ? pickedEntry : finalPick, false);
+          resultCard.onclick = () => {
+            if (chosenEntry.collectionName && chosenEntry.orderedItems.length > 1) {
+              showInfoModal({
+                id: `collection-${normalizeCollectionKey(chosenEntry.collectionName).replace(/\s+/g, "-")}`,
+                title: `${chosenEntry.collectionName} Collection`,
+                isCollection: true,
+                collectionName: chosenEntry.collectionName,
+                items: chosenEntry.orderedItems,
+                poster: finalPick.poster,
+                type: finalPick.type,
+                year: `${chosenEntry.orderedItems[0].year} - ${chosenEntry.orderedItems[chosenEntry.orderedItems.length - 1].year}`,
+                age: finalPick.age,
+                genres: finalPick.genres,
+                platforms: finalPick.platforms || [],
+                addedByProfileName: finalPick.addedByProfileName,
+                scope: finalPick.scope || "household"
+              }, false);
+            } else {
+              showInfoModal(finalPick, false);
+            }
+          };
 
           const resultPosterEl = document.getElementById("resultPoster");
           resultPosterEl.dataset.fallbackApplied = "";
           resultPosterEl.onerror = function() { handlePosterError(this); };
+          resultPosterEl.onclick = function(e) {
+            e.stopPropagation();
+            openPosterLightbox(this.src, finalPick.title);
+          };
           resultPosterEl.src = getPoster(finalPick.poster, finalPick.title);
           document.getElementById("resultTitle").innerText = finalPick.title;
-          document.getElementById("resultType").innerText = collectionOrderBadge || finalPick.type;
-          document.getElementById("resultDuration").innerText = `${finalPick.year ? finalPick.year + " • " : ""}${finalPick.length}`;
+          document.getElementById("resultType").innerText = finalPick.type;
+
+          const colBadge = document.getElementById("resultCollectionBadge");
+          if (colBadge) {
+            if (chosenEntry.collectionName) {
+              colBadge.style.display = "inline-block";
+              colBadge.innerText = `${chosenEntry.collectionName} (#1 of ${chosenEntry.totalInCollection} Chronological)`;
+            } else {
+              colBadge.style.display = "none";
+              colBadge.innerText = "";
+            }
+          }
+
+          document.getElementById("resultDuration").innerText = finalPick.length;
           document.getElementById("resultGenre").innerText = Array.isArray(finalPick.genres) ? finalPick.genres[0] : finalPick.genres;
 
           const markWatchedBtn = document.getElementById("btnRouletteMarkWatched");
@@ -6391,19 +6717,6 @@
         if (item) return item;
       }
       return null;
-    }
-
-    function registerModalItem(key, itemObj) {
-      if (!key || !itemObj) return;
-      modalItemLookupRegistry.set(String(key), itemObj);
-    }
-
-    function openRegisteredModalItem(key, isWatched = false) {
-      const target = modalItemLookupRegistry.get(String(key)) || findMediaItemById(Number(key));
-      if (target) {
-        closeInfoModal();
-        showInfoModal(target, isWatched);
-      }
     }
 
     // Detail View Modal Logic
@@ -6599,63 +6912,80 @@
       if (modal) modal.dataset.activeItemId = String(item.id || "");
 
       if (item.isCollection) {
+        const colKey = item.collectionKey || normalizeCollectionKey(item.collectionName || item.title);
+        const watchedInCollection = getConsolidatedHouseholdWatched()
+          .filter(w => normalizeCollectionKey(w.collection) === colKey)
+          .map(w => ({ ...w, _isAlreadyWatched: true }));
+        const unwatchedInCollection = (item.items || []).map(u => ({ ...u, _isAlreadyWatched: false }));
+
+        const seenSubKeys = new Set();
+        const combinedChrono = [...unwatchedInCollection, ...watchedInCollection]
+          .filter(entry => {
+            const k = getCanonicalMediaKey(entry.title, entry.type);
+            if (seenSubKeys.has(k)) return false;
+            seenSubKeys.add(k);
+            return true;
+          })
+          .sort(compareMediaChronologically);
+
         document.getElementById("infoTitle").innerText = item.title;
         const infoPosterEl = document.getElementById("infoPoster");
         infoPosterEl.dataset.fallbackApplied = "";
         infoPosterEl.onerror = function() { handlePosterError(this); };
+        infoPosterEl.onclick = function() { openPosterLightbox(this.src, item.title); };
         infoPosterEl.src = getPoster(item.poster, item.title);
         document.getElementById("infoType").innerText = "Collection";
         document.getElementById("infoAge").innerText = item.age;
         document.getElementById("infoYear").innerText = item.year;
-        document.getElementById("infoLengthLabel").innerText = "Titles in Collection";
-        document.getElementById("infoLength").innerText = `${item.items.length} Titles`;
+        document.getElementById("infoLengthLabel").innerText = "Chronological Watch Order";
+        document.getElementById("infoLength").innerText = `${unwatchedInCollection.length} Unwatched • ${combinedChrono.length} Total`;
         document.getElementById("infoGenres").innerText = Array.isArray(item.genres) ? item.genres.join(", ") : item.genres;
         document.getElementById("infoAddedBy").innerText = `${item.addedByProfileName || 'Profile Owner'} (${(item.scope || 'household') === 'private' ? 'Private Watchlist' : 'Household Shared'})`;
         document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="font-size: 12px; color: var(--text-muted);">None tagged</span>';
         
-        // Include any already-watched entries from this collection so multi-part progress is visible
-        const colKey = normalizeCollectionKey(item.collectionName);
-        const watchedInCollection = getConsolidatedHouseholdWatched()
-          .filter(w => normalizeCollectionKey(w.collection) === colKey)
-          .map(w => ({ ...w, _alreadyWatchedInCol: true }));
+        let nextUpAssigned = false;
+        let listHtml = `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-height: 260px; overflow-y: auto;">`;
+        combinedChrono.forEach((subItem, idx) => {
+          const isSubWatched = Boolean(subItem._isAlreadyWatched);
+          const isNextUp = !isSubWatched && !nextUpAssigned;
+          if (isNextUp) nextUpAssigned = true;
 
-        const mergedCollectionEntries = [...item.items, ...watchedInCollection].sort(compareMediaChronologically);
-        const firstUnwatchedIdx = mergedCollectionEntries.findIndex(entry => !entry._alreadyWatchedInCol);
+          const regKey = registerModalItem(subItem, isSubWatched);
+          const statusBadge = isSubWatched
+            ? `<span style="font-size: 9px; font-weight: 800; color: #00e676; background: rgba(0, 230, 118, 0.14); border: 1px solid rgba(0, 230, 118, 0.35); padding: 1px 6px; border-radius: 999px;">WATCHED</span>`
+            : (isNextUp
+                ? `<span style="font-size: 9px; font-weight: 800; color: var(--accent); background: rgba(0, 176, 255, 0.14); border: 1px solid rgba(0, 176, 255, 0.35); padding: 1px 6px; border-radius: 999px;">UP NEXT</span>`
+                : "");
 
-        let listHtml = `<div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px;"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological Watch Order</div>`;
-        listHtml += `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; max-height: 240px; overflow-y: auto;">`;
-        mergedCollectionEntries.forEach((subItem, idx) => {
-          const isAlreadyWatched = Boolean(subItem._alreadyWatchedInCol);
-          const isNextUp = !isAlreadyWatched && idx === firstUnwatchedIdx;
-          const regKey = `col_${subItem.id}_${idx}`;
-          registerModalItem(regKey, subItem);
-
-          const statusTag = isAlreadyWatched
-            ? `<span style="font-size: 10px; color: #00e676; font-weight: 800; margin-left: 4px;"><i class="fa-solid fa-circle-check"></i> WATCHED</span>`
-            : (isNextUp ? `<span style="font-size: 10px; color: var(--accent); font-weight: 800; margin-left: 4px;">(NEXT UP)</span>` : "");
-
-          const actionsHTML = isAlreadyWatched
-            ? `<span style="font-size: 11px; color: #00e676; font-weight: 700; padding: 4px 8px;"><i class="fa-solid fa-check"></i> Done</span>`
-            : `<button class="btn-card-action btn-mark-watched" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); openRateModal(${subItem.id})">
-                 <i class="fa-solid fa-check"></i> Mark Watched
-               </button>
-               <button class="btn-card-action" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); deleteFromLibrary(${subItem.id})">
-                 <i class="fa-solid fa-trash-can"></i>
-               </button>`;
+          const actionsHtml = isSubWatched
+            ? `<div style="display: flex; gap: 6px;">
+                 <button class="btn-card-action" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); moveWatchedBackToLibrary(${subItem.id})">
+                   <i class="fa-solid fa-rotate-left"></i> Rewatch
+                 </button>
+               </div>`
+            : `<div style="display: flex; gap: 6px;">
+                 <button class="btn-card-action btn-mark-watched" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); openRateModal(${subItem.id})">
+                   <i class="fa-solid fa-check"></i> Mark Watched
+                 </button>
+                 <button class="btn-card-action" style="padding: 4px 8px; font-size: 11px;" onclick="closeInfoModal(); deleteFromLibrary(${subItem.id})">
+                   <i class="fa-solid fa-trash-can"></i>
+                 </button>
+               </div>`;
 
           listHtml += `
-            <div style="display: flex; align-items: center; justify-content: space-between; background-color: ${isNextUp ? 'rgba(0, 176, 255, 0.08)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${isNextUp ? 'rgba(0, 176, 255, 0.4)' : 'var(--border-color)'}; border-radius: var(--radius-sm); padding: 8px 12px; gap: 12px; opacity: ${isAlreadyWatched ? '0.78' : '1'};">
-              <div style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1;" onclick="openRegisteredModalItem('${regKey}', ${isAlreadyWatched})">
-                <span style="min-width: 22px; height: 22px; border-radius: 50%; background: ${isAlreadyWatched ? '#00e676' : (isNextUp ? 'var(--accent)' : 'rgba(255,255,255,0.1)')}; color: ${(isAlreadyWatched || isNextUp) ? '#000' : 'var(--text-main)'}; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">${idx + 1}</span>
-                <img src="${getPoster(subItem.poster, subItem.title)}" onerror="handlePosterError(this)" style="width: 32px; height: 48px; border-radius: 3px; object-fit: cover;">
-                <div>
-                  <div style="font-size: 13px; font-weight: bold; color: var(--text-main);">${escapeHTML(subItem.title)} ${statusTag}</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background-color: rgba(255,255,255,0.03); border: 1px solid ${isNextUp ? "rgba(0, 176, 255, 0.45)" : "var(--border-color)"}; border-radius: var(--radius-sm); padding: 8px 12px; gap: 12px; opacity: ${isSubWatched ? "0.78" : "1"};">
+              <div style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 0;" onclick="openRegisteredModalItem('${regKey}')">
+                <span style="font-size: 11px; font-weight: 800; color: var(--accent); min-width: 22px; text-align: center;">#${idx + 1}</span>
+                <img src="${getPoster(subItem.poster, subItem.title)}" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(subItem.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" style="width: 32px; height: 48px; border-radius: 3px; object-fit: cover; flex-shrink: 0; cursor: zoom-in;">
+                <div style="min-width: 0;">
+                  <div style="font-size: 13px; font-weight: bold; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(subItem.title)}</span>
+                    ${statusBadge}
+                  </div>
                   <div style="font-size: 11px; color: var(--text-muted);">${escapeHTML(subItem.year)} &bull; ${escapeHTML(subItem.length)}</div>
                 </div>
               </div>
-              <div style="display: flex; gap: 6px; align-items: center;">
-                ${actionsHTML}
-              </div>
+              ${actionsHtml}
             </div>
           `;
         });
@@ -6672,6 +7002,7 @@
         if (seasonsSectionCol) seasonsSectionCol.style.display = "none";
 
         document.getElementById("infoMediaModal").classList.add("open");
+        scrollWindowToTop("#infoMediaModal .modal-body");
         return;
       }
 
@@ -6679,6 +7010,7 @@
       const infoPosterEl = document.getElementById("infoPoster");
       infoPosterEl.dataset.fallbackApplied = "";
       infoPosterEl.onerror = function() { handlePosterError(this); };
+      infoPosterEl.onclick = function() { openPosterLightbox(this.src, item.title); };
       infoPosterEl.src = getPoster(item.poster, item.title);
       document.getElementById("infoType").innerText = item.type;
       document.getElementById("infoAge").innerText = item.age;
@@ -6857,6 +7189,7 @@
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
+      scrollWindowToTop("#infoMediaModal .modal-body");
     }
 
     function toggleSeasonStatus(id, seasonNum, isChecked) {
@@ -7234,6 +7567,8 @@
       const targetView = document.getElementById(`view-${viewName}`);
       if (targetView) targetView.classList.add("active");
 
+      scrollWindowToTop();
+
       if (viewName === "library") renderLibrary();
       if (viewName === "watched") renderWatched();
       if (viewName === "suggested") renderSuggested();
@@ -7510,7 +7845,7 @@
         .sort((a, b) => b.matchScore - a.matchScore)
         .map(x => x.item);
 
-      ephemeralSuggestedCuratedPool = detailedCandidates;
+      runtimeSuggestedCuratedPool = detailedCandidates;
       appState.suggestedCurated = pickBalancedQuartet(detailedCandidates, excluded);
       saveStateToLocalStorage();
     }
@@ -7595,7 +7930,7 @@
         .sort((a, b) => b.popularityScore - a.popularityScore)
         .map(x => x.item);
 
-      ephemeralSuggestedNewReleasesPool = recentPopular;
+      runtimeSuggestedNewReleasesPool = recentPopular;
       appState.suggestedNewReleases = pickBalancedQuartet(recentPopular, excluded);
       saveStateToLocalStorage();
     }
@@ -7632,7 +7967,7 @@
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
             ${imdbBadge}
-            <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -7674,6 +8009,7 @@
       const infoPosterEl = document.getElementById("infoPoster");
       infoPosterEl.dataset.fallbackApplied = "";
       infoPosterEl.onerror = function() { handlePosterError(this); };
+      infoPosterEl.onclick = function() { openPosterLightbox(this.src, item.title); };
       infoPosterEl.src = getPoster(item.poster, item.title);
       document.getElementById("infoType").innerText = item.type;
       document.getElementById("infoAge").innerText = item.age || "12A";
@@ -7719,6 +8055,7 @@
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
+      scrollWindowToTop("#infoMediaModal .modal-body");
     }
 
     async function renderSuggested(forceRefresh = true) {
@@ -7782,13 +8119,12 @@
           : autoDetectPlatforms(suggItem.title, genresList.join(", ")),
         scope: "household",
         collection: "",
-        updatedAt: new Date().toISOString(),
         addedByProfileId: activeProfile.id,
         addedByProfileName: activeProfile.name
       };
 
-      recordMediaTransition(getMediaCanonicalKey(newMedia), "library");
       activeProfile.library.unshift(newMedia);
+      recordMediaTransition(newMedia.title, newMedia.type, "library", "household");
 
       if (!Array.isArray(appState.dismissedSuggestions)) {
         appState.dismissedSuggestions = [];
@@ -7822,7 +8158,7 @@
       const inNewReleases = (appState.suggestedNewReleases || []).some(i => i.title === title);
 
       if (sectionKey === "curated" || inCurated) {
-        appState.suggestedCurated = pickBalancedQuartet(ephemeralSuggestedCuratedPool || [], excluded);
+        appState.suggestedCurated = pickBalancedQuartet(runtimeSuggestedCuratedPool, excluded);
         if (appState.suggestedCurated.length < 4) {
           await fetchCuratedSuggestionsPool();
         }
@@ -7830,7 +8166,7 @@
       }
 
       if (sectionKey === "newReleases" || inNewReleases) {
-        appState.suggestedNewReleases = pickBalancedQuartet(ephemeralSuggestedNewReleasesPool || [], excluded);
+        appState.suggestedNewReleases = pickBalancedQuartet(runtimeSuggestedNewReleasesPool, excluded);
         if (appState.suggestedNewReleases.length < 4) {
           await fetchTrendingRecentReleasesPool();
         }
@@ -8136,16 +8472,15 @@
         };
       };
 
-      const renderCards = (items, grid, prefix) => {
-        grid.innerHTML = items.map((item, idx) => {
-          const regKey = `fav_${prefix}_${profile.id}_${idx}`;
-          registerModalItem(regKey, item);
+      const renderCards = (items, grid) => {
+        grid.innerHTML = items.map(item => {
+          const regKey = registerModalItem(item, false);
           return `
-            <div class="media-card" onclick="openRegisteredModalItem('${regKey}', false)">
+            <div class="media-card" onclick="openRegisteredModalItem('${regKey}')">
               <div class="media-poster-wrapper">
                 <span class="media-badge-type">${escapeHTML(item.type)}</span>
                 <span class="media-badge-age">${escapeHTML(item.age)}</span>
-                <img class="media-poster" loading="lazy" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+                <img class="media-poster" loading="lazy" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
               </div>
               <div class="media-card-info">
                 <div>
@@ -8167,11 +8502,11 @@
 
       if (favMovies.length > 0) {
         const movieItems = await Promise.all(favMovies.map(t => fetchMeta(t, "movie")));
-        renderCards(movieItems, moviesGrid, "movie");
+        renderCards(movieItems, moviesGrid);
       }
       if (favShows.length > 0) {
         const showItems = await Promise.all(favShows.map(t => fetchMeta(t, "series")));
-        renderCards(showItems, showsGrid, "show");
+        renderCards(showItems, showsGrid);
       }
     }
 
@@ -8358,7 +8693,7 @@
 
       appState.profiles = reconcileProfilesWithTransitions(
         mergeHouseholdProfiles(localOwnerProfiles, taggedRemoteProfiles, appState.deletedProfileIds || []),
-        appState.mediaTransitions
+        appState.mediaTransitions || {}
       );
       if (!appState.activeProfileId && appState.profiles.length > 0) {
         const ownProf = appState.profiles.find(p => p.ownerUserId === currentCloudUser.id) || appState.profiles[0];
@@ -8427,8 +8762,8 @@
             });
           }
 
-          const existingTs = existing.ratingUpdatedAt || existing.updatedAt || "";
-          const incomingTs = item.ratingUpdatedAt || item.updatedAt || "";
+          const existingTs = existing.ratingUpdatedAt || "";
+          const incomingTs = item.ratingUpdatedAt || "";
           const primary = incomingTs > existingTs ? item : existing;
           byKey.set(k, {
             ...existing,
@@ -8507,11 +8842,14 @@
         .map(p => ({ ...p, household: targetHouseholdName, householdCode: code }));
 
       const remoteGroupProfiles = Array.isArray(existingRow?.profiles) ? existingRow.profiles : [];
-      const mergedProfiles = mergeHouseholdProfiles(localGroupProfiles, remoteGroupProfiles, appState.deletedProfileIds || []);
+      const mergedProfiles = reconcileProfilesWithTransitions(
+        mergeHouseholdProfiles(localGroupProfiles, remoteGroupProfiles, appState.deletedProfileIds || []),
+        appState.mediaTransitions || {}
+      );
 
       appState.profiles = reconcileProfilesWithTransitions(
         mergeHouseholdProfiles(appState.profiles, mergedProfiles, appState.deletedProfileIds || []),
-        appState.mediaTransitions
+        appState.mediaTransitions || {}
       );
 
       const { error } = await supabaseClient
@@ -8519,7 +8857,7 @@
         .upsert({
           invite_code: code,
           household_name: targetHouseholdName,
-          profiles: appState.profiles.filter(p => areProfilesInSameHousehold(activeProfile, p)),
+          profiles: mergedProfiles,
           updated_at: new Date().toISOString()
         }, { onConflict: "invite_code" });
 
@@ -8546,8 +8884,10 @@
           const row = payload.new;
           if (!row || !Array.isArray(row.profiles)) return;
 
-          const merged = mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []);
-          appState.profiles = reconcileProfilesWithTransitions(merged, appState.mediaTransitions);
+          appState.profiles = reconcileProfilesWithTransitions(
+            mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []),
+            appState.mediaTransitions || {}
+          );
           if (!appState.activeProfileId && appState.profiles.length > 0) {
             appState.activeProfileId = appState.profiles[0].id;
           }
@@ -8711,6 +9051,21 @@
       }
     }
 
+    function renderInitialGuestPass() {
+      const activeProfile = getActiveProfile();
+      if (activeProfile) {
+        applyThemeColor(activeProfile.color);
+        updateProfileUI(true);
+        populateGenreDropdowns();
+        renderLibrary();
+        renderWatched();
+        renderUpcoming();
+        updateGlobalStats();
+      } else {
+        updateProfileUI(true);
+      }
+    }
+
     // --- SUPABASE AUTH & REAL-TIME SYNC ENGINE ---
     function initSupabase() {
       try {
@@ -8725,12 +9080,12 @@
           if (session && session.user) {
             onCloudAuthenticated(session.user);
           } else {
-            openSupabaseAuthOverlay();
             renderInitialGuestPass();
+            openSupabaseAuthOverlay();
           }
         }).catch(() => {
-          openSupabaseAuthOverlay();
           renderInitialGuestPass();
+          openSupabaseAuthOverlay();
         });
 
         supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -8947,6 +9302,7 @@
         renderSignInFormInOverlay();
       }
       overlay.classList.add("open");
+      scrollWindowToTop("#supabaseAuthOverlay .supabase-auth-container");
     }
 
     function closeSupabaseAuthOverlay() {
@@ -9199,7 +9555,10 @@
             ...(appState.deletedProfileIds || []),
             ...(remote.deletedProfileIds || [])
           ]));
-          const mergedTransitions = mergeMediaTransitions(appState.mediaTransitions || {}, remote.mediaTransitions || {});
+          const mergedTransitions = mergeMediaTransitions(
+            appState.mediaTransitions || {},
+            remote.mediaTransitions || {}
+          );
           const mergedProfiles = reconcileProfilesWithTransitions(
             mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds),
             mergedTransitions
@@ -9208,7 +9567,10 @@
             ? remote.omdbApiKey.trim()
             : getEffectiveOmdbApiKey();
 
-          const localSnapshot = JSON.stringify(appState.profiles || []);
+          const localSnapshot = JSON.stringify({
+            profiles: appState.profiles || [],
+            mediaTransitions: appState.mediaTransitions || {}
+          });
 
           appState = {
             ...appState,
@@ -9220,6 +9582,10 @@
             accountUserId: expectedUserId,
             omdbApiKey: resolvedApiKey
           };
+          delete appState.viewSize;
+          delete appState.watchedViewSize;
+          delete appState.suggestedCuratedPool;
+          delete appState.suggestedNewReleasesPool;
 
           bindProfilesToCloudUser(currentCloudUser);
 
@@ -9235,8 +9601,14 @@
           updateDbStatusBadge();
           saveStateToLocalStorage(true);
 
-          const remoteSnapshot = JSON.stringify(remote.profiles || []);
-          const mergedSnapshot = JSON.stringify(mergedProfiles);
+          const remoteSnapshot = JSON.stringify({
+            profiles: remote.profiles || [],
+            mediaTransitions: remote.mediaTransitions || {}
+          });
+          const mergedSnapshot = JSON.stringify({
+            profiles: mergedProfiles,
+            mediaTransitions: mergedTransitions
+          });
           if (remoteSnapshot !== mergedSnapshot || localSnapshot !== remoteSnapshot) {
             await syncToSupabase();
           }
@@ -9275,7 +9647,10 @@
               ...(appState.deletedProfileIds || []),
               ...(remote.deletedProfileIds || [])
             ]));
-            const mergedTransitions = mergeMediaTransitions(appState.mediaTransitions || {}, remote.mediaTransitions || {});
+            const mergedTransitions = mergeMediaTransitions(
+              appState.mediaTransitions || {},
+              remote.mediaTransitions || {}
+            );
             const mergedProfiles = reconcileProfilesWithTransitions(
               mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds),
               mergedTransitions
@@ -9289,6 +9664,10 @@
               accountEmail: currentCloudUser.email || remote.accountEmail || null,
               accountUserId: subscribedUserId
             };
+            delete appState.viewSize;
+            delete appState.watchedViewSize;
+            delete appState.suggestedCuratedPool;
+            delete appState.suggestedNewReleasesPool;
             bindProfilesToCloudUser(currentCloudUser);
             lastCloudSyncTimestamp = new Date().toISOString();
             lastCloudSyncError = null;
@@ -9298,21 +9677,6 @@
           }
         })
         .subscribe();
-    }
-
-    function renderInitialGuestPass() {
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI();
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      } else {
-        updateProfileUI();
-      }
     }
 
     // Initialize Application
