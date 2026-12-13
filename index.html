@@ -2095,6 +2095,15 @@
                 <option value="private">Private (Just Me)</option>
               </select>
             </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Collections</span>
+              <select id="libraryFilterCollection" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+                <option value="all">All Titles &amp; Collections</option>
+                <option value="collections-only">Collections Only</option>
+                <option value="standalone-only">Standalone Titles Only</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -2210,6 +2219,10 @@
               <div class="selector-option" id="option-random-TV Show" onclick="selectRandomType('TV Show')">
                 <i class="fa-solid fa-tv"></i>
                 <span class="selector-title">TV Shows Only</span>
+              </div>
+              <div class="selector-option" id="option-random-Collection" onclick="selectRandomType('Collection')">
+                <i class="fa-solid fa-layer-group"></i>
+                <span class="selector-title">Collections</span>
               </div>
             </div>
 
@@ -2835,7 +2848,8 @@
 
           <div class="form-field form-grid-full">
             <label for="mediaInputCollection">Collection / Series Name (Optional)</label>
-            <input type="text" id="mediaInputCollection" class="form-input" placeholder="e.g. Lord of the Rings, Harry Potter (Leave blank for standalone)">
+            <input type="text" id="mediaInputCollection" class="form-input" list="existingCollectionsDatalist" placeholder="e.g. Lord of the Rings, Harry Potter (Leave blank for standalone)">
+            <datalist id="existingCollectionsDatalist"></datalist>
           </div>
 
           <div class="form-field form-grid-full">
@@ -4422,6 +4436,144 @@
       if (libDropdown) libDropdown.innerHTML = optionsHTML;
       if (watchDropdown) watchDropdown.innerHTML = optionsHTML;
       if (randomDropdown) randomDropdown.innerHTML = optionsHTML;
+
+      populateCollectionDropdowns();
+    }
+
+    // Normalize collection names consistently (e.g., "the lord of the rings" / "Lord of the Rings" -> canonical title)
+    function normalizeCollectionKey(name) {
+      return String(name || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/\s+collection$/i, "")
+        .toLowerCase();
+    }
+
+    function formatCollectionDisplayName(rawName) {
+      const cleaned = String(rawName || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/\s+collection$/i, "");
+      if (!cleaned) return "";
+      return cleaned;
+    }
+
+    function compareMediaChronologically(a, b) {
+      const yearA = parseInt(String(a.year || "0").slice(0, 4), 10) || 9999;
+      const yearB = parseInt(String(b.year || "0").slice(0, 4), 10) || 9999;
+      if (yearA !== yearB) return yearA - yearB;
+      return String(a.title || "").localeCompare(String(b.title || ""), undefined, { numeric: true, sensitivity: "base" });
+    }
+
+    function buildGroupedCollectionsFromItems(itemsList) {
+      const groupedList = [];
+      const collectionsMap = {};
+
+      itemsList.forEach(item => {
+        const displayCol = formatCollectionDisplayName(item.collection);
+        if (displayCol !== "") {
+          const colKey = normalizeCollectionKey(displayCol);
+          if (!collectionsMap[colKey]) {
+            collectionsMap[colKey] = {
+              id: `collection-${colKey.replace(/[^a-z0-9]+/g, "-")}`,
+              title: `${displayCol} Collection`,
+              isCollection: true,
+              collectionName: displayCol,
+              items: [],
+              poster: item.poster,
+              type: item.type,
+              year: item.year,
+              length: "Multiple Titles",
+              age: item.age,
+              genres: Array.isArray(item.genres) ? [...item.genres] : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean),
+              platforms: [...(item.platforms || [])],
+              addedByProfileName: item.addedByProfileName,
+              scope: item.scope || "household"
+            };
+            groupedList.push(collectionsMap[colKey]);
+          }
+
+          const colObj = collectionsMap[colKey];
+          colObj.items.push(item);
+          colObj.items.sort(compareMediaChronologically);
+
+          // Use earliest chronological entry's poster & metadata as primary cover
+          const earliest = colObj.items[0];
+          if (earliest && earliest.poster) {
+            colObj.poster = earliest.poster;
+          }
+
+          // Track mixed vs uniform types cleanly
+          const distinctTypes = new Set(colObj.items.map(i => i.type).filter(Boolean));
+          colObj.type = distinctTypes.size === 1 ? Array.from(distinctTypes)[0] : "Mixed";
+
+          // Merge genres & platforms across all entries in the collection
+          const itemGenres = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
+          itemGenres.forEach(g => {
+            if (!colObj.genres.includes(g)) colObj.genres.push(g);
+          });
+
+          if (Array.isArray(item.platforms)) {
+            item.platforms.forEach(plat => {
+              if (!colObj.platforms.includes(plat)) colObj.platforms.push(plat);
+            });
+          }
+
+          // Update scope badge if any item is shared with household
+          if ((item.scope || "household") === "household") {
+            colObj.scope = "household";
+          }
+
+          const years = colObj.items
+            .map(i => parseInt(String(i.year || "0").slice(0, 4), 10))
+            .filter(y => !isNaN(y) && y > 0);
+          if (years.length > 0) {
+            const minYear = Math.min(...years);
+            const maxYear = Math.max(...years);
+            colObj.year = (minYear === maxYear) ? `${minYear}` : `${minYear} - ${maxYear}`;
+          }
+        } else {
+          groupedList.push(item);
+        }
+      });
+
+      return { groupedList, collectionsMap };
+    }
+
+    function populateCollectionDropdowns() {
+      const allItems = [...getHouseholdLibrary(), ...getHouseholdWatched(), ...getHouseholdUpcoming()];
+      const colNamesMap = new Map();
+      allItems.forEach(item => {
+        const cleanName = formatCollectionDisplayName(item.collection);
+        if (cleanName) {
+          const key = normalizeCollectionKey(cleanName);
+          if (!colNamesMap.has(key)) colNamesMap.set(key, cleanName);
+        }
+      });
+
+      const sortedNames = Array.from(colNamesMap.values()).sort((a, b) => a.localeCompare(b));
+      const datalist = document.getElementById("existingCollectionsDatalist");
+      if (datalist) {
+        datalist.innerHTML = sortedNames.map(name => `<option value="${escapeHTML(name)}"></option>`).join("");
+      }
+
+      const libColSelect = document.getElementById("libraryFilterCollection");
+      if (libColSelect) {
+        const prevVal = libColSelect.value || "all";
+        let html = `
+          <option value="all">All Titles &amp; Collections</option>
+          <option value="collections-only">All Collections (${sortedNames.length})</option>
+          <option value="standalone-only">Standalone Titles Only</option>
+        `;
+        sortedNames.forEach(name => {
+          const key = normalizeCollectionKey(name);
+          html += `<option value="col:${escapeHTML(key)}">${escapeHTML(name)} Collection</option>`;
+        });
+        libColSelect.innerHTML = html;
+        if (Array.from(libColSelect.options).some(opt => opt.value === prevVal)) {
+          libColSelect.value = prevVal;
+        }
+      }
     }
 
     // Rendering Digital Library (Compact Standard)
@@ -4432,118 +4584,105 @@
       const genreFilter = document.getElementById("libraryFilterGenre").value;
       const platformFilter = document.getElementById("libraryFilterPlatform") ? document.getElementById("libraryFilterPlatform").value : "all";
       const scopeFilter = document.getElementById("libraryFilterScope") ? document.getElementById("libraryFilterScope").value : "all";
+      const collectionFilter = document.getElementById("libraryFilterCollection") ? document.getElementById("libraryFilterCollection").value : "all";
 
       container.className = "cards-grid size-compact";
       container.innerHTML = "";
 
-      const filteredList = getHouseholdLibrary().filter(item => {
-        const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
-                              item.desc.toLowerCase().includes(searchQuery) ||
-                              (Array.isArray(item.genres) ? item.genres.join(" ") : item.genres).toLowerCase().includes(searchQuery);
+      const allLibraryItems = getHouseholdLibrary();
+      // Build full collection groups first so searching a collection name or viewing a collection never splits entries inconsistently
+      const { groupedList: allGrouped } = buildGroupedCollectionsFromItems(allLibraryItems);
 
-        const matchesType = (typeFilter === "all" || item.type === typeFilter);
-        
-        let itemGenresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
+      const filteredGrouped = allGrouped.filter(entry => {
+        const itemCollectionKey = entry.isCollection
+          ? normalizeCollectionKey(entry.collectionName)
+          : normalizeCollectionKey(entry.collection);
+
+        // Collection filter check
+        if (collectionFilter === "collections-only" && !entry.isCollection) return false;
+        if (collectionFilter === "standalone-only" && entry.isCollection) return false;
+        if (collectionFilter.startsWith("col:")) {
+          const targetColKey = collectionFilter.slice(4);
+          if (itemCollectionKey !== targetColKey) return false;
+        }
+
+        if (entry.isCollection) {
+          const matchesSearch = !searchQuery ||
+            entry.title.toLowerCase().includes(searchQuery) ||
+            entry.collectionName.toLowerCase().includes(searchQuery) ||
+            entry.items.some(sub =>
+              sub.title.toLowerCase().includes(searchQuery) ||
+              (sub.desc || "").toLowerCase().includes(searchQuery) ||
+              (Array.isArray(sub.genres) ? sub.genres.join(" ") : (sub.genres || "")).toLowerCase().includes(searchQuery)
+            );
+
+          const matchesType = (typeFilter === "all" || entry.items.some(sub => sub.type === typeFilter));
+          const matchesGenre = (genreFilter === "all" || entry.genres.includes(genreFilter));
+          const matchesPlatform = (platformFilter === "all" || (entry.platforms && entry.platforms.includes(platformFilter)));
+          const matchesScope = (scopeFilter === "all" || entry.items.some(sub => (sub.scope || "household") === scopeFilter));
+
+          return matchesSearch && matchesType && matchesGenre && matchesPlatform && matchesScope;
+        }
+
+        const matchesSearch = !searchQuery ||
+          entry.title.toLowerCase().includes(searchQuery) ||
+          (entry.desc || "").toLowerCase().includes(searchQuery) ||
+          (Array.isArray(entry.genres) ? entry.genres.join(" ") : (entry.genres || "")).toLowerCase().includes(searchQuery);
+
+        const matchesType = (typeFilter === "all" || entry.type === typeFilter);
+        const itemGenresList = Array.isArray(entry.genres) ? entry.genres : String(entry.genres || "").split(",").map(g => g.trim());
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
-
-        const matchesPlatform = (platformFilter === "all" || (item.platforms && item.platforms.includes(platformFilter)));
-
-        const itemScope = item.scope || "household";
+        const matchesPlatform = (platformFilter === "all" || (entry.platforms && entry.platforms.includes(platformFilter)));
+        const itemScope = entry.scope || "household";
         const matchesScope = (scopeFilter === "all" || itemScope === scopeFilter);
 
         return matchesSearch && matchesType && matchesGenre && matchesPlatform && matchesScope;
       });
 
-      const countBadge = document.getElementById("libraryFilteredCountBadge");
-      if (countBadge) {
-        const totalLibCount = getHouseholdLibrary().length;
-        const shownCount = filteredList.length;
-        countBadge.innerText = (shownCount === totalLibCount)
-          ? `${shownCount} Title${shownCount === 1 ? "" : "s"}`
-          : `${shownCount} of ${totalLibCount} Title${totalLibCount === 1 ? "" : "s"}`;
-      }
-
       const sortBy = document.getElementById("librarySortBy") ? document.getElementById("librarySortBy").value : "title-asc";
-      filteredList.sort((a, b) => {
+      filteredGrouped.sort((a, b) => {
         if (sortBy === "title-asc") {
           return a.title.localeCompare(b.title);
         } else if (sortBy === "title-desc") {
           return b.title.localeCompare(a.title);
         } else if (sortBy === "year-desc") {
-          return parseInt(b.year) - parseInt(a.year);
+          const yA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
+          const yB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
+          return yB - yA;
         } else if (sortBy === "year-asc") {
-          return parseInt(a.year) - parseInt(b.year);
+          const yA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
+          const yB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
+          return yA - yB;
         }
         return 0;
       });
 
-      const groupedList = [];
-      const collectionsMap = {};
-
-      filteredList.forEach(item => {
-        if (item.collection && item.collection.trim() !== "") {
-          const colKey = item.collection.trim().toLowerCase();
-          if (!collectionsMap[colKey]) {
-            collectionsMap[colKey] = {
-              id: `collection-${item.collection.replace(/\s+/g, '-')}`,
-              title: `${item.collection} Collection`,
-              isCollection: true,
-              collectionName: item.collection,
-              items: [],
-              poster: item.poster,
-              type: item.type,
-              year: item.year,
-              length: "Multiple Titles",
-              age: item.age,
-              genres: Array.isArray(item.genres) ? [...item.genres] : item.genres.split(",").map(g => g.trim()),
-              platforms: [...(item.platforms || [])],
-              addedByProfileName: item.addedByProfileName,
-              scope: item.scope || "household"
-            };
-            groupedList.push(collectionsMap[colKey]);
-          }
-          
-          collectionsMap[colKey].items.push(item);
-          collectionsMap[colKey].items.sort((a, b) => {
-            const yearA = parseInt(String(a.year || "0").slice(0, 4), 10) || 0;
-            const yearB = parseInt(String(b.year || "0").slice(0, 4), 10) || 0;
-            if (yearA !== yearB) return yearA - yearB;
-            return (a.title || "").localeCompare(b.title || "");
-          });
-          if (collectionsMap[colKey].items[0] && collectionsMap[colKey].items[0].poster) {
-            collectionsMap[colKey].poster = collectionsMap[colKey].items[0].poster;
-          }
-          const years = collectionsMap[colKey].items.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
-          if (years.length > 0) {
-            const minYear = Math.min(...years);
-            const maxYear = Math.max(...years);
-            collectionsMap[colKey].year = (minYear === maxYear) ? `${minYear}` : `${minYear} - ${maxYear}`;
-          }
-          if (item.platforms) {
-            item.platforms.forEach(plat => {
-              if (!collectionsMap[colKey].platforms.includes(plat)) {
-                collectionsMap[colKey].platforms.push(plat);
-              }
-            });
-          }
+      const countBadge = document.getElementById("libraryFilteredCountBadge");
+      if (countBadge) {
+        const totalLibCount = allLibraryItems.length;
+        const shownIndividualCount = filteredGrouped.reduce((acc, entry) => acc + (entry.isCollection ? entry.items.length : 1), 0);
+        if (collectionFilter === "collections-only") {
+          countBadge.innerText = `${filteredGrouped.length} Collection${filteredGrouped.length === 1 ? "" : "s"} (${shownIndividualCount} Titles)`;
         } else {
-          groupedList.push(item);
+          countBadge.innerText = (shownIndividualCount === totalLibCount)
+            ? `${shownIndividualCount} Title${shownIndividualCount === 1 ? "" : "s"}`
+            : `${shownIndividualCount} of ${totalLibCount} Title${totalLibCount === 1 ? "" : "s"}`;
         }
-      });
+      }
 
-      if (groupedList.length === 0) {
+      if (filteredGrouped.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-clapperboard empty-state-icon"></i>
-            <h4 class="empty-state-title">Your library is currently empty</h4>
-            <p class="empty-state-text">Start your catalog by hitting 'Add Title' above to queue up your next movie night.</p>
+            <h4 class="empty-state-title">No matching titles or collections</h4>
+            <p class="empty-state-text">Adjust your filters above or hit 'Add Title' to queue up your next movie night.</p>
           </div>
         `;
         return;
       }
 
       const fragment = document.createDocumentFragment();
-      groupedList.forEach(item => {
+      filteredGrouped.forEach(item => {
         const card = document.createElement("div");
         card.className = "media-card";
         card.onclick = () => showInfoModal(item, false);
@@ -4569,11 +4708,11 @@
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
+                  <i class="fa-solid fa-arrow-down-1-9" style="font-size: 10px; color: var(--accent);"></i> Next: ${escapeHTML(item.items[0]?.title || "")}
                 </div>
               </div>
               <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
-                <i class="fa-solid fa-circle-info"></i> View Collection
+                <i class="fa-solid fa-circle-info"></i> View Chronological Order
               </div>
             </div>
           `;
@@ -5454,7 +5593,7 @@
       const desc = document.getElementById("mediaInputDesc").value.trim();
       const poster = document.getElementById("mediaInputPoster").value.trim();
       const scope = document.getElementById("mediaInputScope").value;
-      const collection = document.getElementById("mediaInputCollection").value.trim();
+      const collection = formatCollectionDisplayName(document.getElementById("mediaInputCollection").value);
       const ukReleaseDate = document.getElementById("mediaInputUkRelease")?.value || "";
       const rawUpcomingSeason = document.getElementById("mediaInputUpcomingSeason")?.value.trim() || "";
       const upcomingSeason = (type === "TV Show" && rawUpcomingSeason)
@@ -6142,7 +6281,8 @@
       document.querySelectorAll(".selector-option").forEach(el => {
         el.classList.remove("active");
       });
-      document.getElementById(`option-random-${type}`).classList.add("active");
+      const optEl = document.getElementById(`option-random-${type}`);
+      if (optEl) optEl.classList.add("active");
     }
 
     function selectRandomScope(scope) {
@@ -6162,24 +6302,46 @@
       const selectedScope = document.getElementById("randomizerScopeSelect") ? document.getElementById("randomizerScopeSelect").value : (appState.randomScope || "all");
       appState.randomScope = selectedScope;
 
-      const availableItems = getHouseholdLibrary().filter(item => {
-        const matchesType = (appState.randomType === "all" || item.type === appState.randomType);
-        
-        let itemGenresList = Array.isArray(item.genres) ? item.genres : item.genres.split(",").map(g => g.trim());
-        const matchesGenre = (selectedGenre === "all" || itemGenresList.includes(selectedGenre));
+      const rawLibrary = getHouseholdLibrary();
+      const isCollectionSearch = appState.randomType === "Collection";
 
-        const itemScope = item.scope || "household";
-        const matchesScope = (selectedScope === "all" || itemScope === selectedScope);
+      let candidatePool = [];
 
-        return matchesType && matchesGenre && matchesScope;
-      });
+      if (isCollectionSearch) {
+        const { groupedList } = buildGroupedCollectionsFromItems(rawLibrary);
+        candidatePool = groupedList.filter(entry => {
+          if (!entry.isCollection) return false;
+          const matchesGenre = (selectedGenre === "all" || (entry.genres && entry.genres.includes(selectedGenre)));
+          const matchesScope = (selectedScope === "all" || entry.items.some(sub => (sub.scope || "household") === selectedScope));
+          return matchesGenre && matchesScope;
+        });
+      } else {
+        const { groupedList } = buildGroupedCollectionsFromItems(rawLibrary);
+        // Include standalone items + collections (when a collection wins, suggest its next chronological movie/show)
+        candidatePool = groupedList.filter(entry => {
+          if (entry.isCollection) {
+            const matchesType = (appState.randomType === "all" || entry.items.some(sub => sub.type === appState.randomType));
+            const matchesGenre = (selectedGenre === "all" || (entry.genres && entry.genres.includes(selectedGenre)));
+            const matchesScope = (selectedScope === "all" || entry.items.some(sub => (sub.scope || "household") === selectedScope));
+            return matchesType && matchesGenre && matchesScope;
+          }
 
-      if (availableItems.length === 0) {
+          const matchesType = (appState.randomType === "all" || entry.type === appState.randomType);
+          const itemGenresList = Array.isArray(entry.genres) ? entry.genres : String(entry.genres || "").split(",").map(g => g.trim());
+          const matchesGenre = (selectedGenre === "all" || itemGenresList.includes(selectedGenre));
+          const itemScope = entry.scope || "household";
+          const matchesScope = (selectedScope === "all" || itemScope === selectedScope);
+          return matchesType && matchesGenre && matchesScope;
+        });
+      }
+
+      if (candidatePool.length === 0) {
         placeholder.style.display = "block";
         spinning.style.display = "none";
         resultCard.style.display = "none";
         const scopeText = selectedScope === "private" ? "Private watchlist" : (selectedScope === "household" ? "Household shared watchlist" : "watchlist");
-        placeholder.innerText = `No matching titles in ${scopeText} for ${appState.randomType === 'all' ? 'All Types' : appState.randomType} / ${selectedGenre}!`;
+        const typeLabel = isCollectionSearch ? "Collections" : (appState.randomType === "all" ? "All Types" : appState.randomType);
+        placeholder.innerText = `No matching titles in ${scopeText} for ${typeLabel} / ${selectedGenre}!`;
         return;
       }
 
@@ -6191,27 +6353,49 @@
       const maxTicks = (appState.settingsRollSpeed === "instant") ? 1 : 22;
 
       const interval = setInterval(() => {
-        const randomTemp = availableItems[Math.floor(Math.random() * availableItems.length)];
+        const randomTemp = candidatePool[Math.floor(Math.random() * candidatePool.length)];
         spinning.innerText = randomTemp.title;
         ticks++;
 
         if (ticks >= maxTicks) {
           clearInterval(interval);
           
-          const finalPick = availableItems[Math.floor(Math.random() * availableItems.length)];
+          const pickedEntry = candidatePool[Math.floor(Math.random() * candidatePool.length)];
+          let finalPick = pickedEntry;
+          let collectionOrderBadge = "";
+
+          // If a collection is selected, pick its movies/shows in strict chronological order (Part 1 / earliest year first)
+          if (pickedEntry.isCollection && Array.isArray(pickedEntry.items) && pickedEntry.items.length > 0) {
+            const matchingSorted = [...pickedEntry.items]
+              .filter(sub => {
+                const typeOk = (appState.randomType === "all" || appState.randomType === "Collection" || sub.type === appState.randomType);
+                const scopeOk = (selectedScope === "all" || (sub.scope || "household") === selectedScope);
+                return typeOk && scopeOk;
+              })
+              .sort(compareMediaChronologically);
+
+            const nextChronological = matchingSorted[0] || pickedEntry.items[0];
+            const positionIdx = pickedEntry.items.findIndex(i => i.id === nextChronological.id);
+            const partNum = positionIdx >= 0 ? positionIdx + 1 : 1;
+            finalPick = nextChronological;
+            collectionOrderBadge = `${pickedEntry.collectionName} (#${partNum} of ${pickedEntry.items.length} Chronological)`;
+          }
+
           spinning.style.display = "none";
           resultCard.style.display = "flex";
           resultCard.style.cursor = "pointer";
-          resultCard.title = "Click to view full details";
-          resultCard.onclick = () => showInfoModal(finalPick, false);
+          resultCard.title = pickedEntry.isCollection
+            ? "Click to view full chronological collection"
+            : "Click to view full details";
+          resultCard.onclick = () => showInfoModal(pickedEntry.isCollection ? pickedEntry : finalPick, false);
 
           const resultPosterEl = document.getElementById("resultPoster");
           resultPosterEl.dataset.fallbackApplied = "";
           resultPosterEl.onerror = function() { handlePosterError(this); };
           resultPosterEl.src = getPoster(finalPick.poster, finalPick.title);
           document.getElementById("resultTitle").innerText = finalPick.title;
-          document.getElementById("resultType").innerText = finalPick.type;
-          document.getElementById("resultDuration").innerText = finalPick.length;
+          document.getElementById("resultType").innerText = collectionOrderBadge || finalPick.type;
+          document.getElementById("resultDuration").innerText = `${finalPick.year ? finalPick.year + " • " : ""}${finalPick.length}`;
           document.getElementById("resultGenre").innerText = Array.isArray(finalPick.genres) ? finalPick.genres[0] : finalPick.genres;
 
           const markWatchedBtn = document.getElementById("btnRouletteMarkWatched");
@@ -6443,14 +6627,18 @@
         document.getElementById("infoAddedBy").innerText = `${item.addedByProfileName || 'Profile Owner'} (${(item.scope || 'household') === 'private' ? 'Private Watchlist' : 'Household Shared'})`;
         document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms) || '<span style="font-size: 12px; color: var(--text-muted);">None tagged</span>';
         
-        let listHtml = `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-height: 240px; overflow-y: auto;">`;
-        item.items.forEach(subItem => {
+        const sortedCollectionItems = [...item.items].sort(compareMediaChronologically);
+        let listHtml = `<div style="font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px;"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological Watch Order</div>`;
+        listHtml += `<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; max-height: 240px; overflow-y: auto;">`;
+        sortedCollectionItems.forEach((subItem, idx) => {
+          const isNextUp = idx === 0;
           listHtml += `
-            <div style="display: flex; align-items: center; justify-content: space-between; background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px 12px; gap: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; background-color: ${isNextUp ? 'rgba(0, 176, 255, 0.08)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${isNextUp ? 'rgba(0, 176, 255, 0.4)' : 'var(--border-color)'}; border-radius: var(--radius-sm); padding: 8px 12px; gap: 12px;">
               <div style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1;" onclick="closeInfoModal(); showInfoModal(${JSON.stringify(subItem).replace(/"/g, '&quot;')}, ${isWatched})">
+                <span style="min-width: 22px; height: 22px; border-radius: 50%; background: ${isNextUp ? 'var(--accent)' : 'rgba(255,255,255,0.1)'}; color: ${isNextUp ? '#000' : 'var(--text-main)'}; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">${idx + 1}</span>
                 <img src="${getPoster(subItem.poster, subItem.title)}" onerror="handlePosterError(this)" style="width: 32px; height: 48px; border-radius: 3px; object-fit: cover;">
                 <div>
-                  <div style="font-size: 13px; font-weight: bold; color: var(--text-main);">${escapeHTML(subItem.title)}</div>
+                  <div style="font-size: 13px; font-weight: bold; color: var(--text-main);">${escapeHTML(subItem.title)} ${isNextUp ? '<span style="font-size: 10px; color: var(--accent); font-weight: 800; margin-left: 4px;">(NEXT UP)</span>' : ''}</div>
                   <div style="font-size: 11px; color: var(--text-muted);">${escapeHTML(subItem.year)} &bull; ${escapeHTML(subItem.length)}</div>
                 </div>
               </div>
