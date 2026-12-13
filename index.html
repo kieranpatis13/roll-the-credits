@@ -3465,6 +3465,8 @@
       return {
         profiles: [],
         activeProfileId: null,
+        accountEmail: null,
+        accountUserId: null,
         sharedHouseholdCode: null,
         omdbApiKey: DEFAULT_OMDB_API_KEY,
         randomType: "all",
@@ -3553,7 +3555,7 @@
       }
     }
 
-    // Active Profile getter
+    // Active Profile getter (prioritizes profiles owned by signed-in email/userId when in Cloud Sync mode)
     function getActiveProfile() {
       if (!appState.profiles || appState.profiles.length === 0) {
         appState.activeProfileId = null;
@@ -3561,6 +3563,18 @@
       }
       const found = appState.profiles.find(p => p.id === appState.activeProfileId);
       if (found) return found;
+
+      if (isCloudConnected && currentCloudUser) {
+        const ownedProfile = appState.profiles.find(
+          p => p.ownerUserId === currentCloudUser.id ||
+               (p.ownerEmail && currentCloudUser.email && p.ownerEmail.toLowerCase() === currentCloudUser.email.toLowerCase())
+        );
+        if (ownedProfile) {
+          appState.activeProfileId = ownedProfile.id;
+          return ownedProfile;
+        }
+      }
+
       appState.activeProfileId = appState.profiles[0].id;
       return appState.profiles[0];
     }
@@ -3796,11 +3810,14 @@
 
         if (switcherArea) {
           const modeLabel = (isCloudConnected && currentCloudUser)
-            ? `Cloud Account (${escapeHTML(currentCloudUser.email)})`
-            : "Local Storage Mode";
+            ? `Linked to ${escapeHTML(currentCloudUser.email)}`
+            : "Local Storage Mode (Offline)";
           switcherArea.innerHTML = `
             <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Welcome to Roll the Credits</h2>
-            <p class="randomizer-subtitle">Currently in <strong>${modeLabel}</strong>. Create a profile or join an invited household to begin!</p>
+            <p class="randomizer-subtitle">Your one-stop shop when you don't know what to watch. Create a profile or join an invited household to begin!</p>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: -14px; margin-bottom: 20px;">
+              <i class="fa-solid ${isCloudConnected ? "fa-cloud" : "fa-hard-drive"}" style="color: ${isCloudConnected ? "#00e676" : "#ffa500"}; margin-right: 5px;"></i>${modeLabel}
+            </div>
             
             <div style="margin: 40px 0;">
               <div class="profile-avatar-large" style="background-color: var(--border-color); color: var(--text-muted); font-size: 40px; cursor: pointer; border-style: dashed; border-width: 2px;" onclick="openCreateProfileForm()">
@@ -3827,9 +3844,13 @@
       if (badge) badge.style.display = "flex";
 
       if (switcherArea) {
+        const accountSubtitle = (isCloudConnected && currentCloudUser)
+          ? `<i class="fa-solid fa-cloud" style="color: #00e676; margin-right: 5px;"></i>Linked to ${escapeHTML(currentCloudUser.email)}`
+          : `<i class="fa-solid fa-hard-drive" style="color: #ffa500; margin-right: 5px;"></i>Local Storage Mode (Offline)`;
         switcherArea.innerHTML = `
           <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Who's watching?</h2>
-          <p class="randomizer-subtitle">Select a profile to load their personal library and collaborate in the household.</p>
+          <p class="randomizer-subtitle" style="margin-bottom: 8px;">Select a profile to load their personal library and collaborate in the household.</p>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px;">${accountSubtitle}</div>
           
           <div class="profiles-grid" id="profilesGrid">
           </div>
@@ -3882,6 +3903,9 @@
         grid.innerHTML = appState.profiles.map((p, idx) => {
           const isActive = (p.id === activeProfile.id);
           const delay = idx * 0.08;
+          const ownerTag = p.ownerEmail
+            ? `<div style="font-size: 10px; color: var(--accent); opacity: 0.85; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHTML(p.ownerEmail)}">${escapeHTML(p.ownerEmail)}</div>`
+            : "";
           return `
             <div class="profile-card" onclick="openProfileInfoModal(${p.id})" style="animation-delay: ${delay}s;">
               <div class="profile-avatar-large" style="background-color: ${p.color}; border-color: ${isActive ? '#fff' : 'transparent'}; background-image: none;">
@@ -3889,6 +3913,7 @@
               </div>
               <div class="profile-card-name" style="${isActive ? 'color: #fff; font-weight: 700;' : ''}">
                 ${escapeHTML(p.name)} <div style="font-size: 11px; opacity: 0.6; margin-top: 2px;">(${escapeHTML(p.household || 'Main Household')})</div>
+                ${ownerTag}
               </div>
               
               <div class="profile-fav-highlights" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color); font-size: 10px; text-align: left; display: flex; flex-direction: column; gap: 4px;">
@@ -3937,11 +3962,15 @@
 
     function selectActiveProfile(id) {
       appState.activeProfileId = id;
+      if (isCloudConnected && currentCloudUser) {
+        appState.accountEmail = currentCloudUser.email || appState.accountEmail;
+        appState.accountUserId = currentCloudUser.id || appState.accountUserId;
+      }
       appState.suggestedCurated = [];
       appState.suggestedCuratedPool = [];
       appState.suggestedNewReleases = [];
       appState.suggestedNewReleasesPool = [];
-      saveStateToLocalStorage();
+      saveStateToLocalStorage(false, true);
       
       const activeProfile = getActiveProfile();
       if (activeProfile) applyThemeColor(activeProfile.color);
@@ -4119,6 +4148,11 @@
       const favShow2 = document.getElementById("profileFavShow2").value.trim();
       const favShow3 = document.getElementById("profileFavShow3").value.trim();
 
+      if (isCloudConnected && currentCloudUser) {
+        appState.accountEmail = currentCloudUser.email || null;
+        appState.accountUserId = currentCloudUser.id || null;
+      }
+
       if (idVal) {
         const pId = parseInt(idVal);
         const p = appState.profiles.find(item => item.id === pId);
@@ -4134,8 +4168,10 @@
           p.favShow1 = favShow1;
           p.favShow2 = favShow2;
           p.favShow3 = favShow3;
-          if (currentCloudUser && currentCloudUser.id) {
+          if (isCloudConnected && currentCloudUser && currentCloudUser.id) {
             p.ownerUserId = currentCloudUser.id;
+            p.ownerEmail = currentCloudUser.email || p.ownerEmail || null;
+            p.isLocalOwner = true;
           }
         }
       } else {
@@ -4145,7 +4181,8 @@
           description: "",
           household: householdVal,
           householdCode: appState.sharedHouseholdCode || null,
-          ownerUserId: currentCloudUser ? currentCloudUser.id : null,
+          ownerUserId: (isCloudConnected && currentCloudUser) ? currentCloudUser.id : null,
+          ownerEmail: (isCloudConnected && currentCloudUser) ? (currentCloudUser.email || null) : null,
           color: selectedFormColor,
           avatarSeed: currentFormAvatarSeed,
           isLocalOwner: true,
@@ -4176,6 +4213,7 @@
       populateGenreDropdowns();
       renderLibrary();
       renderWatched();
+      renderUpcoming();
       updateGlobalStats();
 
       showProfileSwitcher();
@@ -8429,6 +8467,33 @@
       showToast("Signed out of Cloud Sync.", "info");
     }
 
+    // Bind any unowned local profiles in the current user's bucket to their Supabase user_id & email
+    function bindProfilesToCloudUser(user) {
+      if (!user || !user.id) return false;
+      let mutated = false;
+      if (appState.accountUserId !== user.id || appState.accountEmail !== (user.email || null)) {
+        appState.accountUserId = user.id;
+        appState.accountEmail = user.email || null;
+        mutated = true;
+      }
+      if (Array.isArray(appState.profiles)) {
+        appState.profiles.forEach(p => {
+          const isOwnedByUser = p.ownerUserId === user.id ||
+            (p.ownerEmail && user.email && p.ownerEmail.toLowerCase() === user.email.toLowerCase());
+          if (!p.ownerUserId && (p.isLocalOwner || isOwnedByUser)) {
+            p.ownerUserId = user.id;
+            p.ownerEmail = user.email || p.ownerEmail || null;
+            p.isLocalOwner = true;
+            mutated = true;
+          } else if (isOwnedByUser && !p.ownerEmail && user.email) {
+            p.ownerEmail = user.email;
+            mutated = true;
+          }
+        });
+      }
+      return mutated;
+    }
+
     async function onCloudAuthenticated(user) {
       if (!user || !user.id) return;
 
@@ -8461,13 +8526,20 @@
         const userStorageKey = getStorageKeyForUserId(user.id);
         const cachedUserState = loadStateFromStorageKey(userStorageKey);
         appState = cachedUserState ? cachedUserState : createFreshAppState();
+        bindProfilesToCloudUser(user);
 
         closeSupabaseAuthOverlay();
         updateDbStatusBadge();
 
         // Hydrate authoritative cloud state for this user_id BEFORE enabling cloud writes
         await refreshFromSupabase();
+        const boundAfterRefresh = bindProfilesToCloudUser(user);
         isCloudHydrated = true;
+
+        if (boundAfterRefresh && appState.profiles && appState.profiles.length > 0) {
+          saveStateToLocalStorage(true);
+          await syncToSupabase();
+        }
 
         if (pendingUrlInviteCode) {
           const inviteToJoin = pendingUrlInviteCode;
@@ -8538,6 +8610,7 @@
     async function syncToSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
       const syncUserId = currentCloudUser.id;
+      bindProfilesToCloudUser(currentCloudUser);
       try {
         const payload = {
           user_id: syncUserId,
@@ -8550,6 +8623,7 @@
 
         if (error) {
           console.warn("Supabase sync error:", error.message);
+          showToast(`Cloud save error: ${error.message}`, "error");
           return;
         }
 
@@ -8563,6 +8637,7 @@
         }
       } catch (err) {
         console.warn("Failed to sync state to Supabase:", err);
+        showToast("Cloud sync network error while saving.", "error");
       }
     }
 
@@ -8581,6 +8656,7 @@
 
         if (error) {
           console.warn("Could not read from user_states:", error.message);
+          showToast(`Cloud sync read error (${error.message}). Check Supabase user_states table/RLS.`, "error");
           return;
         }
 
@@ -8595,14 +8671,21 @@
           appState = {
             ...appState,
             ...remote,
+            accountEmail: currentCloudUser.email || remote.accountEmail || null,
+            accountUserId: expectedUserId,
             profiles: mergedProfiles,
             omdbApiKey: resolvedApiKey,
             viewSize: "compact",
             watchedViewSize: "compact"
           };
 
+          bindProfilesToCloudUser(currentCloudUser);
+
           if (appState.profiles.length > 0 && !appState.profiles.some(p => p.id === appState.activeProfileId)) {
-            const owned = appState.profiles.find(p => p.ownerUserId === expectedUserId) || appState.profiles[0];
+            const owned = appState.profiles.find(
+              p => p.ownerUserId === expectedUserId ||
+                   (p.ownerEmail && currentCloudUser.email && p.ownerEmail.toLowerCase() === currentCloudUser.email.toLowerCase())
+            ) || appState.profiles[0];
             appState.activeProfileId = owned.id;
           }
 
@@ -8615,15 +8698,19 @@
             await syncToSupabase();
           }
         } else if (appState.profiles && appState.profiles.length > 0) {
+          bindProfilesToCloudUser(currentCloudUser);
           isCloudHydrated = true;
           await syncToSupabase();
         } else {
+          appState.accountEmail = currentCloudUser.email || null;
+          appState.accountUserId = expectedUserId;
           lastCloudSyncTimestamp = new Date().toISOString();
           updateDbStatusBadge();
           saveStateToLocalStorage(true);
         }
       } catch (err) {
         console.warn("Failed to load state from Supabase:", err);
+        showToast("Unable to reach Supabase cloud storage.", "error");
       }
     }
 
