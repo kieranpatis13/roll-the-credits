@@ -5822,50 +5822,111 @@
       });
 
       const genresList = genresInput.split(",").map(g => g.trim()).filter(g => g.length > 0);
+      const nowIso = new Date().toISOString();
 
       if (appState.editingMediaId) {
-        let foundItem = null;
-        let isInLibrary = false;
+        let originalCanonicalKey = null;
+        let originalListType = null;
+
+        // 1. Locate the original item first to get its canonical key (in case title/type were also edited)
         for (const prof of appState.profiles) {
-          let item = (prof.library || []).find(i => i.id === appState.editingMediaId);
-          if (item) isInLibrary = true;
-          if (!item) {
-            item = (prof.watched || []).find(i => i.id === appState.editingMediaId);
+          let match = (prof.library || []).find(i => i.id === appState.editingMediaId);
+          if (match) {
+            originalCanonicalKey = getCanonicalMediaKey(match.title, match.type);
+            originalListType = "library";
+            break;
           }
-          if (!item) {
-            item = (prof.upcoming || []).find(i => i.id === appState.editingMediaId);
+          match = (prof.watched || []).find(i => i.id === appState.editingMediaId);
+          if (match) {
+            originalCanonicalKey = getCanonicalMediaKey(match.title, match.type);
+            originalListType = "watched";
+            break;
           }
-          if (item) {
-            foundItem = item;
+          match = (prof.upcoming || []).find(i => i.id === appState.editingMediaId);
+          if (match) {
+            originalCanonicalKey = getCanonicalMediaKey(match.title, match.type);
+            originalListType = "upcoming";
             break;
           }
         }
-        if (foundItem) {
-          foundItem.title = title;
-          foundItem.type = type;
-          foundItem.year = year;
-          foundItem.length = length;
-          foundItem.age = age;
-          foundItem.genres = genresList;
-          foundItem.imdb = imdb;
-          foundItem.desc = desc;
-          foundItem.poster = poster;
-          foundItem.platforms = selectedPlatforms;
-          foundItem.scope = scope;
-          foundItem.collection = collection;
-          if (foundItem.ukReleaseDate !== undefined || ukReleaseDate) {
-            foundItem.ukReleaseDate = ukReleaseDate;
+
+        const applyEditsToItem = (targetItem, listType) => {
+          targetItem.title = title;
+          targetItem.type = type;
+          targetItem.year = year;
+          targetItem.length = length;
+          targetItem.age = age;
+          targetItem.genres = [...genresList];
+          targetItem.imdb = imdb;
+          targetItem.desc = desc;
+          targetItem.poster = poster;
+          targetItem.platforms = [...selectedPlatforms];
+          targetItem.scope = scope;
+          targetItem.collection = collection;
+          targetItem.updatedAt = nowIso;
+          if (listType === "upcoming" || targetItem.ukReleaseDate !== undefined || ukReleaseDate) {
+            targetItem.ukReleaseDate = ukReleaseDate;
           }
           if (type === "TV Show") {
-            foundItem.upcomingSeason = upcomingSeason;
+            targetItem.upcomingSeason = upcomingSeason;
           } else {
-            delete foundItem.upcomingSeason;
+            delete targetItem.upcomingSeason;
           }
-          if (isInLibrary) {
-            recordMediaTransition(title, type, "library", scope);
-          }
+        };
+
+        // 2. Apply edits across all matching entries in the household so Watchlist Visibility & Platforms stay consistent
+        appState.profiles.forEach(prof => {
+          if (!areProfilesInSameHousehold(activeProfile, prof)) return;
+
+          (prof.library || []).forEach(item => {
+            if (item.id === appState.editingMediaId || (originalListType === "library" && originalCanonicalKey && getCanonicalMediaKey(item.title, item.type) === originalCanonicalKey)) {
+              applyEditsToItem(item, "library");
+            }
+          });
+
+          (prof.watched || []).forEach(item => {
+            if (item.id === appState.editingMediaId || (originalListType === "watched" && originalCanonicalKey && getCanonicalMediaKey(item.title, item.type) === originalCanonicalKey)) {
+              applyEditsToItem(item, "watched");
+            }
+          });
+
+          (prof.upcoming || []).forEach(item => {
+            if (item.id === appState.editingMediaId || (originalListType === "upcoming" && originalCanonicalKey && getCanonicalMediaKey(item.title, item.type) === originalCanonicalKey)) {
+              applyEditsToItem(item, "upcoming");
+            }
+          });
+        });
+
+        // 3. If changed to Private watchlist, remove duplicate copies from other household profiles while keeping owner's copy
+        if (scope === "private" && originalCanonicalKey) {
+          const newCanonicalKey = getCanonicalMediaKey(title, type);
+          const keeperProfile = appState.profiles.find(p =>
+            areProfilesInSameHousehold(activeProfile, p) &&
+            (
+              (p.library || []).some(i => i.id === appState.editingMediaId) ||
+              (p.watched || []).some(i => i.id === appState.editingMediaId) ||
+              (p.upcoming || []).some(i => i.id === appState.editingMediaId)
+            )
+          ) || activeProfile;
+
+          appState.profiles.forEach(prof => {
+            if (prof.id === keeperProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
+            if (originalListType === "library") {
+              prof.library = (prof.library || []).filter(i => getCanonicalMediaKey(i.title, i.type) !== newCanonicalKey);
+            } else if (originalListType === "watched") {
+              prof.watched = (prof.watched || []).filter(i => getCanonicalMediaKey(i.title, i.type) !== newCanonicalKey);
+            } else if (originalListType === "upcoming") {
+              prof.upcoming = (prof.upcoming || []).filter(i => getCanonicalMediaKey(i.title, i.type) !== newCanonicalKey);
+            }
+          });
         }
+
+        if (originalListType === "library" || originalListType === "watched") {
+          recordMediaTransition(title, type, originalListType, scope);
+        }
+
         appState.editingMediaId = null;
+        showToast(`Saved changes to "${title}"`, "success");
       } else if (addMediaTargetMode === "upcoming") {
         if (!Array.isArray(activeProfile.upcoming)) {
           activeProfile.upcoming = [];
@@ -5886,6 +5947,7 @@
           collection,
           ukReleaseDate,
           upcomingSeason,
+          updatedAt: nowIso,
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
@@ -5905,6 +5967,7 @@
           platforms: selectedPlatforms,
           scope,
           collection,
+          updatedAt: nowIso,
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
@@ -8760,6 +8823,7 @@
         if (!existing) {
           byKey.set(k, {
             ...item,
+            platforms: Array.isArray(item.platforms) ? [...item.platforms] : [],
             ratingsByProfile: item.ratingsByProfile ? { ...item.ratingsByProfile } : undefined
           });
         } else {
@@ -8773,12 +8837,13 @@
             });
           }
 
-          const existingTs = existing.ratingUpdatedAt || "";
-          const incomingTs = item.ratingUpdatedAt || "";
-          const primary = incomingTs > existingTs ? item : existing;
+          const existingTs = existing.updatedAt || existing.ratingUpdatedAt || "";
+          const incomingTs = item.updatedAt || item.ratingUpdatedAt || "";
+          const primary = incomingTs >= existingTs ? item : existing;
           byKey.set(k, {
             ...existing,
             ...primary,
+            platforms: Array.isArray(primary.platforms) ? [...primary.platforms] : [],
             ratingsByProfile: Object.keys(mergedRatingsMap).length > 0 ? mergedRatingsMap : undefined
           });
         }
