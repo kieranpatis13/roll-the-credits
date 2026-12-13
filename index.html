@@ -2468,9 +2468,14 @@
             <i class="fa-solid fa-folder-open"></i> Digital Library
             <span id="libraryFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
           </h2>
-          <button class="btn btn-primary" onclick="openAddMediaModal()">
-            <i class="fa-solid fa-plus"></i> Add Title
-          </button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" id="btnRefreshLibraryPlatforms" onclick="refreshAllLibraryStreamingPlatforms(true)" title="Check TMDB for latest streaming platform availability across your titles">
+              <i class="fa-solid fa-tv"></i> Refresh Platforms
+            </button>
+            <button class="btn btn-primary" onclick="openAddMediaModal()">
+              <i class="fa-solid fa-plus"></i> Add Title
+            </button>
+          </div>
         </div>
 
         <!-- Main Search & Quick Controls Bar -->
@@ -3019,29 +3024,6 @@
                     <option value="ca">Canada (G, PG, 14A, 18A)</option>
                     <option value="au">Australia (G, PG, M, MA15+, R18+)</option>
                   </select>
-                </div>
-              </div>
-            </div>
-
-            <!-- Group B: API Preferences -->
-            <div class="form-field form-grid-full" style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 12px;">
-              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
-                <i class="fa-solid fa-key"></i> Integrations &amp; API Keys
-              </h4>
-              <div class="form-grid">
-                <div class="form-field">
-                  <label for="settingsApiKey">OMDb API Key (Live Metadata Pulls)</label>
-                  <input type="text" id="settingsApiKey" class="form-input" style="font-family: monospace;" value="a1dfdf99" placeholder="e.g. a1dfdf99" oninput="saveSystemSettings()">
-                  <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                    Pre-configured with default key (<code>a1dfdf99</code>) for real-time IMDb listings search.
-                  </span>
-                </div>
-                <div class="form-field">
-                  <label for="settingsTmdbApiKey">TMDB API Key / Token (Real Streaming Platforms)</label>
-                  <input type="text" id="settingsTmdbApiKey" class="form-input" style="font-family: monospace;" placeholder="Optional TMDB v3 Key or v4 Bearer Token" oninput="saveSystemSettings()">
-                  <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                    Enables live JustWatch-powered streaming availability for your selected region (UK, US, CA, AU).
-                  </span>
                 </div>
               </div>
             </div>
@@ -3610,9 +3592,12 @@
       splashDismissTimer = setTimeout(dismissOpeningSplash, 2800);
     }
 
-    // --- DEFAULT OMDB API KEY ---
+    // --- DEFAULT OMDB & TMDB API KEYS (LOCKED) ---
     const DEFAULT_OMDB_API_KEY = "a1dfdf99";
+    const DEFAULT_TMDB_API_KEY = "77a6ef572a1651e8cf2ad2af961d3b9d";
     const VERIFIED_PLATFORMS_STORAGE_KEY = "rollTheCredits_verifiedPlatforms_v1";
+    const TMDB_PLATFORM_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // Refresh once every 24h per region
+    let isRefreshingLibraryPlatforms = false;
 
     // --- FRESH DEFAULT STATE FACTORY ---
     function createFreshAppState() {
@@ -3626,7 +3611,7 @@
         accountUserId: null,
         accountEmail: null,
         omdbApiKey: DEFAULT_OMDB_API_KEY,
-        tmdbApiKey: "",
+        tmdbApiKey: DEFAULT_TMDB_API_KEY,
         settingsLanguage: "en",
         settingsCountry: "uk",
         settingsRollSpeed: "cinematic",
@@ -3643,12 +3628,11 @@
     }
 
     function getEffectiveOmdbApiKey() {
-      const key = (appState && typeof appState.omdbApiKey === "string") ? appState.omdbApiKey.trim() : "";
-      return key || DEFAULT_OMDB_API_KEY;
+      return DEFAULT_OMDB_API_KEY;
     }
 
     function getEffectiveTmdbApiKey() {
-      return (appState && typeof appState.tmdbApiKey === "string") ? appState.tmdbApiKey.trim() : "";
+      return DEFAULT_TMDB_API_KEY;
     }
 
     function getRegionConfigForCountry(countryCode) {
@@ -3697,6 +3681,211 @@
         localStorage.setItem(VERIFIED_PLATFORMS_STORAGE_KEY, JSON.stringify(parsed));
       } catch (e) {
         // Ignore storage quota errors
+      }
+    }
+
+    async function fetchTmdbWatchProvidersByTitleAndYear(title, year = "", mediaTypeHint = "") {
+      const tmdbKey = getEffectiveTmdbApiKey();
+      const cleanTitle = String(title || "").trim();
+      if (!tmdbKey || !cleanTitle) return null;
+
+      const region = getRegionConfigForCountry().tmdbRegion;
+      const isBearerToken = tmdbKey.length > 40 || tmdbKey.startsWith("eyJ");
+      const headers = isBearerToken
+        ? { Authorization: `Bearer ${tmdbKey}`, Accept: "application/json" }
+        : { Accept: "application/json" };
+      const authParam = isBearerToken ? "" : `&api_key=${encodeURIComponent(tmdbKey)}`;
+      const cleanYear = String(year || "").slice(0, 4);
+
+      try {
+        const searchEndpoints = mediaTypeHint === "TV Show"
+          ? ["tv", "movie"]
+          : (mediaTypeHint === "Movie" ? ["movie", "tv"] : ["multi"]);
+
+        let tmdbMediaType = null;
+        let tmdbId = null;
+
+        for (const ep of searchEndpoints) {
+          const yearParam = cleanYear && /^\d{4}$/.test(cleanYear)
+            ? (ep === "tv" ? `&first_air_date_year=${cleanYear}` : (ep === "movie" ? `&year=${cleanYear}` : ""))
+            : "";
+          const searchUrl = `https://api.themoviedb.org/3/search/${ep}?query=${encodeURIComponent(cleanTitle)}${yearParam}${authParam}`;
+          const res = await fetch(searchUrl, { headers });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const results = Array.isArray(data.results) ? data.results : [];
+          if (results.length > 0) {
+            const top = results[0];
+            tmdbMediaType = ep === "multi" ? top.media_type : ep;
+            tmdbId = top.id;
+            if (tmdbMediaType && tmdbId) break;
+          }
+        }
+
+        if (!tmdbMediaType || !tmdbId) return null;
+
+        const providersAuth = isBearerToken ? "" : `?api_key=${encodeURIComponent(tmdbKey)}`;
+        const providersUrl = `https://api.themoviedb.org/3/${tmdbMediaType}/${tmdbId}/watch/providers${providersAuth}`;
+        const provRes = await fetch(providersUrl, { headers });
+        if (!provRes.ok) return null;
+        const provData = await provRes.json();
+
+        const regionEntry = provData?.results?.[region];
+        if (!regionEntry || !Array.isArray(regionEntry.flatrate)) {
+          return { platforms: [], source: `TMDB (${region})` };
+        }
+
+        const mapped = [];
+        regionEntry.flatrate.forEach(p => {
+          const appName = mapTmdbProviderNameToAppPlatform(p.provider_name);
+          if (appName && !mapped.includes(appName)) {
+            mapped.push(appName);
+          }
+        });
+
+        return { platforms: mapped, source: `TMDB (${region})` };
+      } catch (e) {
+        console.warn("TMDB title search provider lookup failed:", e);
+        return null;
+      }
+    }
+
+    async function resolveLiveTmdbPlatformsForItem(item) {
+      if (!item || !item.title) return null;
+      let tmdbResult = null;
+      if (item.imdb) {
+        tmdbResult = await fetchTmdbWatchProvidersByImdbId(item.imdb, item.type);
+      }
+      if (!tmdbResult) {
+        tmdbResult = await fetchTmdbWatchProvidersByTitleAndYear(item.title, item.year, item.type);
+      }
+      return tmdbResult;
+    }
+
+    function arraysHaveSameElements(arrA = [], arrB = []) {
+      if (arrA.length !== arrB.length) return false;
+      const setA = new Set(arrA);
+      return arrB.every(v => setA.has(v));
+    }
+
+    async function refreshAllLibraryStreamingPlatforms(forceManual = false) {
+      if (isRefreshingLibraryPlatforms) return;
+      if (!appState || !Array.isArray(appState.profiles) || appState.profiles.length === 0) return;
+
+      isRefreshingLibraryPlatforms = true;
+      const btn = document.getElementById("btnRefreshLibraryPlatforms");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> Updating Platforms...`;
+      }
+
+      const currentRegion = getRegionConfigForCountry().tmdbRegion;
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      try {
+        // Collect unique candidate titles across library, watched, and upcoming
+        const uniqueItemsToCheck = new Map();
+
+        appState.profiles.forEach(prof => {
+          ["library", "watched", "upcoming"].forEach(listName => {
+            (prof[listName] || []).forEach(item => {
+              if (!item || !item.title) return;
+              // Respect manually locked platform edits unless the user explicitly clicked Refresh Platforms
+              if (!forceManual && item.platformsManuallyEdited) return;
+
+              const lastCheckedMs = Date.parse(item.platformsLastCheckedAt || "") || 0;
+              const isRegionChanged = item.platformsCheckedRegion && item.platformsCheckedRegion !== currentRegion;
+              const isStale = (nowMs - lastCheckedMs) >= TMDB_PLATFORM_REFRESH_INTERVAL_MS;
+
+              if (forceManual || isRegionChanged || isStale) {
+                const key = getCanonicalMediaKey(item.title, item.type);
+                if (!uniqueItemsToCheck.has(key)) {
+                  uniqueItemsToCheck.set(key, item);
+                }
+              }
+            });
+          });
+        });
+
+        if (uniqueItemsToCheck.size === 0) {
+          if (forceManual) {
+            showToast("All library platforms are already up to date!", "info");
+          }
+          return;
+        }
+
+        const entries = Array.from(uniqueItemsToCheck.entries());
+        const resolvedByKey = new Map();
+
+        // Process in polite batches of 5 parallel TMDB requests
+        const BATCH_SIZE = 5;
+        for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+          const batch = entries.slice(i, i + BATCH_SIZE);
+          await Promise.all(
+            batch.map(async ([key, sampleItem]) => {
+              const res = await resolveLiveTmdbPlatformsForItem(sampleItem);
+              if (res && Array.isArray(res.platforms)) {
+                resolvedByKey.set(key, res.platforms);
+              }
+            })
+          );
+        }
+
+        let updatedTitlesCount = 0;
+        let touchedAnyTimestamp = false;
+
+        appState.profiles.forEach(prof => {
+          ["library", "watched", "upcoming"].forEach(listName => {
+            (prof[listName] || []).forEach(item => {
+              if (!item || !item.title) return;
+              const key = getCanonicalMediaKey(item.title, item.type);
+              if (!resolvedByKey.has(key)) return;
+
+              const latestPlatforms = resolvedByKey.get(key);
+              const existingPlatforms = Array.isArray(item.platforms) ? item.platforms : [];
+              const preservedCinema = (listName === "upcoming" && existingPlatforms.includes("Cinema")) ? ["Cinema"] : [];
+              const nextPlatforms = Array.from(new Set([...preservedCinema, ...latestPlatforms]));
+
+              if (!arraysHaveSameElements(existingPlatforms, nextPlatforms)) {
+                item.platforms = nextPlatforms;
+                item.updatedAt = nowIso;
+                updatedTitlesCount++;
+              }
+
+              if (forceManual) {
+                item.platformsManuallyEdited = false;
+              }
+              item.platformsLastCheckedAt = nowIso;
+              item.platformsCheckedRegion = currentRegion;
+              touchedAnyTimestamp = true;
+            });
+          });
+        });
+
+        if (updatedTitlesCount > 0 || touchedAnyTimestamp) {
+          saveStateToLocalStorage(false, updatedTitlesCount > 0);
+          renderLibrary();
+          renderWatched();
+          renderUpcoming();
+        }
+
+        if (updatedTitlesCount > 0) {
+          showToast(`Updated streaming platforms on ${updatedTitlesCount} title${updatedTitlesCount === 1 ? "" : "s"} (${currentRegion})!`, "success");
+        } else if (forceManual) {
+          showToast(`Checked ${resolvedByKey.size} title${resolvedByKey.size === 1 ? "" : "s"} — no platform changes found.`, "info");
+        }
+      } catch (e) {
+        console.warn("Automatic TMDB platform refresh error:", e);
+        if (forceManual) {
+          showToast("Could not complete TMDB platform refresh.", "error");
+        }
+      } finally {
+        isRefreshingLibraryPlatforms = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-tv"></i> Refresh Platforms`;
+        }
       }
     }
 
@@ -4015,38 +4204,8 @@
       if (!merged.omdbApiKey || !merged.omdbApiKey.trim()) {
         merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       }
-
-      // Strip any synthetic "Movie Buff" placeholder profiles if present in legacy snapshots
-      merged.profiles = merged.profiles.filter(p => {
-        if (!p || typeof p !== "object") return false;
-        const pName = String(p.name || "").trim().toLowerCase();
-        const isSyntheticMovieBuff =
-          pName === "movie buff" &&
-          !p.ownerUserId &&
-          !p.ownerEmail &&
-          (!Array.isArray(p.library) || p.library.length === 0) &&
-          (!Array.isArray(p.watched) || p.watched.length === 0) &&
-          (!Array.isArray(p.upcoming) || p.upcoming.length === 0);
-        return !isSyntheticMovieBuff;
-      });
-
-      merged.profiles = merged.profiles.map(p => {
-        const cleanWatched = Array.isArray(p.watched) ? p.watched : [];
-        return {
-          ...p,
-          household: p.household || "Main Household",
-          householdCode: p.householdCode || merged.sharedHouseholdCode || null,
-          ownerUserId: p.ownerUserId || null,
-          ownerEmail: p.ownerEmail || null,
-          updatedAt: p.updatedAt || null,
-          library: Array.isArray(p.library) ? p.library : [],
-          watched: cleanWatched,
-          upcoming: Array.isArray(p.upcoming) ? p.upcoming : []
-        };
-      });
-
-      if (merged.activeProfileId && !merged.profiles.some(p => p.id === merged.activeProfileId)) {
-        merged.activeProfileId = merged.profiles[0]?.id ?? null;
+      if (!merged.tmdbApiKey || !merged.tmdbApiKey.trim()) {
+        merged.tmdbApiKey = DEFAULT_TMDB_API_KEY;
       }
 
       merged.profiles = reconcileProfilesWithTransitions(merged.profiles, merged.mediaTransitions);
@@ -6429,6 +6588,9 @@
           targetItem.desc = desc;
           targetItem.poster = poster;
           targetItem.platforms = [...selectedPlatforms];
+          targetItem.platformsManuallyEdited = true;
+          targetItem.platformsLastCheckedAt = nowIso;
+          targetItem.platformsCheckedRegion = getRegionConfigForCountry().tmdbRegion;
           targetItem.scope = scope;
           targetItem.collection = collection;
           targetItem.updatedAt = nowIso;
@@ -9154,27 +9316,30 @@
     function applySystemSettingsToInputs() {
       const langEl = document.getElementById("settingsLanguage");
       const countryEl = document.getElementById("settingsCountry");
-      const apiEl = document.getElementById("settingsApiKey");
-      const tmdbEl = document.getElementById("settingsTmdbApiKey");
       const speedEl = document.getElementById("settingsRollSpeed");
+
+      appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
+      appState.tmdbApiKey = DEFAULT_TMDB_API_KEY;
 
       if (langEl) langEl.value = appState.settingsLanguage || "en";
       if (countryEl) countryEl.value = appState.settingsCountry || "uk";
-      if (apiEl) apiEl.value = appState.omdbApiKey || DEFAULT_OMDB_API_KEY;
-      if (tmdbEl) tmdbEl.value = appState.tmdbApiKey || "";
       if (speedEl) speedEl.value = appState.settingsRollSpeed || "cinematic";
       updateAgeRatingOptions();
     }
 
     function saveSystemSettings() {
+      const prevCountry = appState.settingsCountry || "uk";
       appState.settingsLanguage = document.getElementById("settingsLanguage")?.value || "en";
       appState.settingsCountry = document.getElementById("settingsCountry")?.value || "uk";
-      const rawKey = document.getElementById("settingsApiKey")?.value.trim();
-      appState.omdbApiKey = rawKey || DEFAULT_OMDB_API_KEY;
-      appState.tmdbApiKey = document.getElementById("settingsTmdbApiKey")?.value.trim() || "";
+      appState.omdbApiKey = DEFAULT_OMDB_API_KEY;
+      appState.tmdbApiKey = DEFAULT_TMDB_API_KEY;
       appState.settingsRollSpeed = document.getElementById("settingsRollSpeed")?.value || "cinematic";
       updateAgeRatingOptions();
       saveStateToLocalStorage(false, true);
+
+      if (prevCountry !== appState.settingsCountry) {
+        refreshAllLibraryStreamingPlatforms(false);
+      }
     }
 
     function exportWatchlistData() {
@@ -9890,7 +10055,9 @@
         omdbApiKey: (remoteState.omdbApiKey && remoteState.omdbApiKey !== DEFAULT_OMDB_API_KEY)
           ? remoteState.omdbApiKey
           : (appState.omdbApiKey || remoteState.omdbApiKey || DEFAULT_OMDB_API_KEY),
-        tmdbApiKey: remoteState.tmdbApiKey || appState.tmdbApiKey || ""
+        tmdbApiKey: (remoteState.tmdbApiKey && remoteState.tmdbApiKey !== DEFAULT_TMDB_API_KEY)
+          ? remoteState.tmdbApiKey
+          : (appState.tmdbApiKey || remoteState.tmdbApiKey || DEFAULT_TMDB_API_KEY)
       };
       saveStateToLocalStorage(true);
     }
@@ -10337,6 +10504,9 @@
         applySystemSettingsToInputs();
         applySyncedStateToUI(true);
 
+        // Automatically check and update TMDB streaming platforms for stale/pre-existing titles in the background
+        refreshAllLibraryStreamingPlatforms(false);
+
         if (!cloudAutoSyncPollInterval) {
           cloudAutoSyncPollInterval = setInterval(() => {
             pullLatestCloudUpdates(true);
@@ -10396,6 +10566,7 @@
       updateDbStatusBadge();
       applySystemSettingsToInputs();
       applySyncedStateToUI(false);
+      refreshAllLibraryStreamingPlatforms(false);
     }
 
     async function initializeApp() {
