@@ -162,6 +162,9 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      pointer-events: auto;
+      position: relative;
+      z-index: 2;
     }
 
     .nav-tab:hover {
@@ -1142,6 +1145,24 @@
       z-index: 1000;
       padding: 16px;
       overflow-y: auto;
+      pointer-events: none;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    #supabaseAuthOverlay {
+      z-index: 9999;
+      backdrop-filter: blur(12px);
+      display: none;
+      pointer-events: none;
+    }
+
+    #supabaseAuthOverlay.open {
+      display: flex;
+      pointer-events: auto;
     }
 
     .modal-overlay.open {
@@ -2331,7 +2352,7 @@
   </script>
 
   <!-- Supabase Cloud Sync Auth Overlay -->
-  <div id="supabaseAuthOverlay" class="modal-overlay" style="z-index: 9999; backdrop-filter: blur(12px); pointer-events: auto;">
+  <div id="supabaseAuthOverlay" class="modal-overlay">
     <div class="supabase-auth-container">
       <button type="button" id="btnCloseAuthOverlay" class="btn-close-modal" onclick="closeSupabaseAuthOverlay()" style="display: none; position: absolute; top: 14px; right: 16px;" aria-label="Close">&times;</button>
       <i class="fa-solid fa-clapperboard supabase-auth-logo"></i>
@@ -3995,6 +4016,20 @@
         merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       }
 
+      // Strip any synthetic "Movie Buff" placeholder profiles if present in legacy snapshots
+      merged.profiles = merged.profiles.filter(p => {
+        if (!p || typeof p !== "object") return false;
+        const pName = String(p.name || "").trim().toLowerCase();
+        const isSyntheticMovieBuff =
+          pName === "movie buff" &&
+          !p.ownerUserId &&
+          !p.ownerEmail &&
+          (!Array.isArray(p.library) || p.library.length === 0) &&
+          (!Array.isArray(p.watched) || p.watched.length === 0) &&
+          (!Array.isArray(p.upcoming) || p.upcoming.length === 0);
+        return !isSyntheticMovieBuff;
+      });
+
       merged.profiles = merged.profiles.map(p => {
         const cleanWatched = Array.isArray(p.watched) ? p.watched : [];
         return {
@@ -4009,6 +4044,10 @@
           upcoming: Array.isArray(p.upcoming) ? p.upcoming : []
         };
       });
+
+      if (merged.activeProfileId && !merged.profiles.some(p => p.id === merged.activeProfileId)) {
+        merged.activeProfileId = merged.profiles[0]?.id ?? null;
+      }
 
       merged.profiles = reconcileProfilesWithTransitions(merged.profiles, merged.mediaTransitions);
       return merged;
@@ -4027,7 +4066,7 @@
     }
 
     // Initialize global appState safely before any helper or UI function executes
-    let appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY) || createFreshAppState();
+    let appState = createFreshAppState();
 
     // --- HIGH-SPEED OMDB CACHE, TTL & REQUEST DEDUPLICATION ---
     const OMDB_CACHE_STORAGE_KEY = "rollTheCredits_omdbCache_v2";
@@ -4356,9 +4395,9 @@
       }
     }
 
-    // Active Profile getter (prioritizes profile linked to signed-in email/userId when activeProfileId is unset)
+    // Active Profile getter (returns null when appState.profiles is empty; never invents a default profile)
     function getActiveProfile() {
-      if (!appState.profiles || appState.profiles.length === 0) {
+      if (!Array.isArray(appState.profiles) || appState.profiles.length === 0) {
         appState.activeProfileId = null;
         return null;
       }
@@ -8231,38 +8270,38 @@
 
     // View Navigation Switcher
     function switchView(viewName) {
+      const normalizedView = String(viewName || "randomizer").trim().toLowerCase();
       const activeProfile = getActiveProfile();
-      if (!activeProfile && viewName !== "profile" && viewName !== "settings") {
-        viewName = "profile";
+      let targetName = normalizedView;
+      if (!activeProfile && targetName !== "profile" && targetName !== "settings") {
+        targetName = "profile";
       }
 
       document.querySelectorAll(".nav-tab").forEach(tab => {
-        tab.classList.remove("active");
-        if (tab.innerText.trim().toLowerCase().includes(viewName.toLowerCase())) {
-          tab.classList.add("active");
-        }
+        const tabKey = String(tab.dataset.view || tab.innerText || "").trim().toLowerCase();
+        tab.classList.toggle("active", tabKey === targetName || tabKey.includes(targetName));
       });
 
       document.querySelectorAll(".app-view").forEach(view => {
         view.classList.remove("active");
       });
-      const targetView = document.getElementById(`view-${viewName}`);
+      const targetView = document.getElementById(`view-${targetName}`);
       if (targetView) targetView.classList.add("active");
 
       scrollWindowToTop();
 
-      if (viewName === "library") renderLibrary();
-      if (viewName === "watched") renderWatched();
-      if (viewName === "suggested") renderSuggested();
-      if (viewName === "upcoming") renderUpcoming();
-      if (viewName === "insights") renderInsights();
-      if (viewName === "profile") {
+      if (targetName === "library") renderLibrary();
+      if (targetName === "watched") renderWatched();
+      if (targetName === "suggested") renderSuggested();
+      if (targetName === "upcoming") renderUpcoming();
+      if (targetName === "insights") renderInsights();
+      if (targetName === "profile") {
         showProfileSwitcher();
         if (isCloudConnected && currentCloudUser && isCloudHydrated) {
           pullLatestCloudUpdates(true);
         }
       }
-      if (viewName === "settings") {
+      if (targetName === "settings") {
         if (typeof updateHouseholdSyncBanner === "function") updateHouseholdSyncBanner();
         if (appState.sharedHouseholdCode) {
           const inviteContainer = document.getElementById("inviteLinkContainer");
@@ -8273,6 +8312,33 @@
           if (urlInput) urlInput.value = buildHouseholdInviteUrl(appState.sharedHouseholdCode);
         }
       }
+    }
+
+    function bindNavTabListeners() {
+      const viewMap = {
+        randomizer: "randomizer",
+        library: "library",
+        watched: "watched",
+        suggested: "suggested",
+        upcoming: "upcoming",
+        insights: "insights",
+        profile: "profile",
+        settings: "settings"
+      };
+
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        const text = tab.innerText.trim().toLowerCase();
+        const matchedKey = Object.keys(viewMap).find(k => text.includes(k)) || "randomizer";
+        tab.dataset.view = matchedKey;
+        tab.style.pointerEvents = "auto";
+        if (tab.dataset.boundClick !== "true") {
+          tab.dataset.boundClick = "true";
+          tab.addEventListener("click", (e) => {
+            e.preventDefault();
+            switchView(matchedKey);
+          });
+        }
+      });
     }
 
     // --- SUGGESTED RECOMMENDATIONS ENGINE ---
@@ -8434,7 +8500,7 @@
         imdbRating: detail.imdbRating && detail.imdbRating !== "N/A" ? detail.imdbRating : "",
         desc: detail.Plot && detail.Plot !== "N/A" ? detail.Plot : "Acclaimed pick matched to your watchlist taste.",
         poster: detail.Poster && detail.Poster !== "N/A" ? detail.Poster : "",
-        platforms: autoDetectPlatforms(detail.Title, genresList.join(", "), { imdbID: detail.imdbID, type: mappedType, Production: detail.Production }),
+        platforms: autoDetectPlatforms(detail.Title, genresList.join(", ")),
         reason: reasonText
       };
     }
@@ -8489,9 +8555,7 @@
                 }
               });
             }
-          } catch (e) {
-            // Skip failed seed query
-          }
+          } catch (e) {}
         })
       );
 
@@ -8565,9 +8629,7 @@
                 }
               });
             }
-          } catch (e) {
-            // Skip failed year query
-          }
+          } catch (e) {}
         }))
       );
 
@@ -8976,9 +9038,7 @@
           if (detail && detail.Response === "True") {
             return mapOmdbDetailToSuggestion(detail, "Profile Favourite");
           }
-        } catch (e) {
-          // Fallback card below
-        }
+        } catch (e) {}
 
         return {
           title,
@@ -9135,59 +9195,33 @@
     }
 
     function triggerImportWatchlistBackup() {
-      const fileInput = document.getElementById("importBackupFileInput");
-      if (fileInput) {
-        fileInput.value = "";
-        fileInput.click();
+      const input = document.getElementById("importBackupFileInput");
+      if (input) {
+        input.value = "";
+        input.click();
       }
     }
 
     function handleImportWatchlistBackupFile(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
-
       const reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onload = () => {
         try {
-          const parsed = JSON.parse(String(e.target?.result || "{}"));
-          const candidateRaw = parsed?.state || parsed?.data || parsed;
-          const importedState = sanitizeLoadedState(candidateRaw);
-
-          if (!importedState.profiles || importedState.profiles.length === 0) {
-            showToast("Backup file did not contain any profiles to recover.", "error");
-            return;
-          }
-
-          const mergedTransitions = mergeMediaTransitions(
-            appState.mediaTransitions || {},
-            importedState.mediaTransitions || {}
-          );
-          const mergedProfiles = reconcileProfilesWithTransitions(
-            mergeHouseholdProfiles(appState.profiles || [], importedState.profiles || [], appState.deletedProfileIds || []),
-            mergedTransitions
-          );
-
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const imported = sanitizeLoadedState(parsed);
           appState = {
-            ...importedState,
             ...appState,
-            profiles: mergedProfiles,
-            activeProfileId: appState.activeProfileId || importedState.activeProfileId || (mergedProfiles[0]?.id ?? null),
-            sharedHouseholdCode: appState.sharedHouseholdCode || importedState.sharedHouseholdCode || null,
-            mediaTransitions: mergedTransitions
+            ...imported,
+            accountUserId: currentCloudUser ? currentCloudUser.id : null,
+            accountEmail: currentCloudUser ? (currentCloudUser.email || null) : null
           };
-
-          if (currentCloudUser) {
-            appState.accountUserId = currentCloudUser.id;
-            appState.accountEmail = currentCloudUser.email || appState.accountEmail || null;
-          }
-
           saveStateToLocalStorage(false, true);
           applySystemSettingsToInputs();
           applySyncedStateToUI(false);
-          showToast(`Recovered ${mergedProfiles.length} profile${mergedProfiles.length === 1 ? "" : "s"} from backup!`, "success");
+          showToast("Backup restored successfully!", "success");
         } catch (err) {
-          console.warn("Backup import error:", err);
-          showToast("Invalid JSON backup file.", "error");
+          showToast("Invalid backup JSON file.", "error");
         }
       };
       reader.readAsText(file);
@@ -9195,12 +9229,16 @@
 
     function triggerResetHousehold() {
       appState = createFreshAppState();
+      if (currentCloudUser) {
+        appState.accountUserId = currentCloudUser.id;
+        appState.accountEmail = currentCloudUser.email || null;
+      }
       saveStateToLocalStorage(false, true);
       applySyncedStateToUI(false);
       showToast("Household database reset.", "info");
     }
 
-    // --- HOUSEHOLD SYNC, INVITES & SUPABASE CLOUD SYNC ---
+    // --- HOUSEHOLD SYNC & INVITES ---
     function buildHouseholdInviteUrl(code) {
       const base = `${window.location.origin}${window.location.pathname}`;
       return `${base}?invite=${encodeURIComponent(code)}`;
@@ -9247,7 +9285,6 @@
 
       saveStateToLocalStorage(false, true);
       await pushToSharedHousehold(appState.sharedHouseholdCode);
-      setupRealtimeSubscriptions();
       updateHouseholdSyncBanner();
 
       const inviteContainer = document.getElementById("inviteLinkContainer");
@@ -10353,7 +10390,7 @@
       currentCloudUser = null;
       isCloudHydrated = false;
       lastCloudSyncError = null;
-      const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY);
+      const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY);
       appState = guestState || createFreshAppState();
       closeSupabaseAuthOverlay();
       updateDbStatusBadge();
@@ -10363,6 +10400,7 @@
 
     async function initializeApp() {
       initOpeningSplash();
+      bindNavTabListeners();
 
       const params = new URLSearchParams(window.location.search);
       const inviteParam = params.get("invite");
@@ -10395,48 +10433,35 @@
               isCloudConnected = false;
               currentCloudUser = null;
               isCloudHydrated = false;
+              appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
               updateDbStatusBadge();
+              applySyncedStateToUI(false);
               openSupabaseAuthOverlay();
             }
           });
 
           const { data: sessionData } = await supabaseClient.auth.getSession();
           if (sessionData && sessionData.session && sessionData.session.user) {
-            onCloudUserAuthenticated(sessionData.session.user);
+            await onCloudUserAuthenticated(sessionData.session.user);
             return;
           }
 
-          // Cached token was expired or invalid: revert to guest/sign-in state
+          // No active session: reset any stale pre-hydrated state and show the auth overlay
           if (hasPreHydratedSession) {
             isCloudConnected = false;
             currentCloudUser = null;
             isCloudHydrated = false;
-            appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
           }
         } catch (err) {
-          console.warn("Supabase init fallback to local mode:", err);
+          console.warn("Supabase init fallback to auth prompt:", err);
         }
       }
 
+      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
       updateDbStatusBadge();
       applySystemSettingsToInputs();
       applySyncedStateToUI(false);
       openSupabaseAuthOverlay();
-    }
-
-          supabaseClient.auth.onAuthStateChange((event, session) => {
-            if (event === "SIGNED_IN" && session && session.user) {
-              onCloudUserAuthenticated(session.user);
-            }
-          });
-        } catch (err) {
-          console.warn("Supabase init fallback to local mode:", err);
-        }
-      }
-
-      updateDbStatusBadge();
-      applySystemSettingsToInputs();
-      applySyncedStateToUI(false);
     }
 
     document.addEventListener("visibilitychange", () => {
