@@ -3427,6 +3427,10 @@
           }
         }
 
+        // Always update the visible Cloud Sync check timestamp even when no remote diffs were detected
+        lastCloudSyncTimestamp = new Date().toISOString();
+        updateDbStatusBadge();
+
         const afterSnapshot = JSON.stringify({
           profiles: appState.profiles,
           deletedProfileIds: appState.deletedProfileIds,
@@ -8713,7 +8717,7 @@
       if (isCloudConnected && currentCloudUser) {
         badge.classList.add("live");
         const timeStr = lastCloudSyncTimestamp
-          ? ` • ${new Date(lastCloudSyncTimestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+          ? ` • ${new Date(lastCloudSyncTimestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
           : "";
         badge.innerHTML = `<i class="fa-solid fa-cloud" style="color: #00e676;"></i> <span>Cloud Sync: ${escapeHTML(currentCloudUser.email)}${timeStr}</span>`;
       } else {
@@ -8723,14 +8727,18 @@
     }
 
     async function syncToSupabase() {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      if (!isCloudHydrated) {
+        isCloudHydrated = true;
+      }
       const syncUserId = currentCloudUser.id;
       bindProfilesToCloudUser(currentCloudUser);
       try {
+        const nowIso = new Date().toISOString();
         const payload = {
           user_id: syncUserId,
           state_data: appState,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         };
         const { error } = await supabaseClient
           .from("user_states")
@@ -8743,7 +8751,7 @@
         }
 
         if (currentCloudUser && currentCloudUser.id === syncUserId) {
-          lastCloudSyncTimestamp = payload.updated_at;
+          lastCloudSyncTimestamp = nowIso;
           updateDbStatusBadge();
         }
 
@@ -8816,11 +8824,11 @@
             appState.activeProfileId = null;
           }
 
-          lastCloudSyncTimestamp = data.updated_at || new Date().toISOString();
+          lastCloudSyncTimestamp = new Date().toISOString();
           updateDbStatusBadge();
           saveStateToLocalStorage(true);
 
-          if ((remote.profiles || []).length < mergedProfiles.length) {
+          if (JSON.stringify(remote.profiles || []) !== JSON.stringify(mergedProfiles)) {
             isCloudHydrated = true;
             await syncToSupabase();
           }
