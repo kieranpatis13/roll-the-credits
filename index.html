@@ -2296,7 +2296,7 @@
 <body>
 
   <!-- Cinematic Opening Splash Screen -->
-  <div id="openingSplashScreen" class="splash-screen" onclick="dismissOpeningSplash()">
+  <div id="openingSplashScreen" class="splash-screen" onclick="if (typeof dismissOpeningSplash === 'function') { dismissOpeningSplash(); } else { this.classList.add('fade-out'); this.remove(); }">
     <div class="splash-spotlight"></div>
     <div class="splash-content">
       <i class="fa-solid fa-clapperboard splash-clapper"></i>
@@ -2305,6 +2305,30 @@
       <p class="splash-slogan">Your one-stop shop when you don't know what to watch.</p>
     </div>
   </div>
+  <script>
+    // Inline splash failsafe so the intro animation always dismisses even before external scripts finish loading
+    (function() {
+      var splashEl = document.getElementById("openingSplashScreen");
+      if (!splashEl) return;
+      try {
+        if (sessionStorage.getItem("rtc_splash_seen") === "true") {
+          splashEl.remove();
+          return;
+        }
+      } catch (e) {}
+      setTimeout(function() {
+        if (typeof window.dismissOpeningSplash === "function") {
+          window.dismissOpeningSplash();
+        } else {
+          var el = document.getElementById("openingSplashScreen");
+          if (el) {
+            el.classList.add("fade-out");
+            setTimeout(function() { if (el && el.parentNode) el.remove(); }, 700);
+          }
+        }
+      }, 2600);
+    })();
+  </script>
 
   <!-- Supabase Cloud Sync Auth Overlay -->
   <div id="supabaseAuthOverlay" class="modal-overlay open" style="z-index: 9999; backdrop-filter: blur(12px); pointer-events: auto;">
@@ -2335,6 +2359,13 @@
         </form>
 
         <div id="authFeedbackMsg" class="auth-feedback-msg"></div>
+
+        <div id="authSignedInActions" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+          <div id="authSignedInEmailLabel" style="font-size: 12px; color: #00e676; margin-bottom: 10px; font-weight: 600;"></div>
+          <button type="button" class="btn btn-secondary" onclick="signOutFromCloud()" style="width: 100%; font-size: 13px; color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35);">
+            <i class="fa-solid fa-right-from-bracket"></i> Sign Out of Cloud Account
+          </button>
+        </div>
 
         <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
           <button type="button" class="btn btn-secondary" onclick="continueInLocalMode()" style="width: 100%; font-size: 13px;">
@@ -2386,7 +2417,7 @@
         <i class="fa-solid fa-caret-down" style="font-size: 11px; color: var(--text-muted); margin-left: 2px;"></i>
         
         <!-- Dropdown Menu -->
-        <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 210px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
+        <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 225px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
           <div id="headerDropdownProfilesList">
           </div>
           <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
@@ -2398,6 +2429,9 @@
           </div>
           <div class="dropdown-item" id="dropdownCloudAuthItem" onclick="openSupabaseAuthOverlay(); toggleProfileDropdown(event);" style="color: var(--accent);">
             <i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In
+          </div>
+          <div class="dropdown-item" id="dropdownCloudSignOutItem" onclick="signOutFromCloud(); toggleProfileDropdown(event);" style="display: none; color: #ff6b6b;">
+            <i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Sign Out
           </div>
         </div>
       </div>
@@ -3555,6 +3589,34 @@
     const DEFAULT_OMDB_API_KEY = "a1dfdf99";
     const VERIFIED_PLATFORMS_STORAGE_KEY = "rollTheCredits_verifiedPlatforms_v1";
 
+    // --- FRESH DEFAULT STATE FACTORY ---
+    function createFreshAppState() {
+      return {
+        profiles: [],
+        activeProfileId: null,
+        deletedProfileIds: [],
+        dismissedSuggestions: [],
+        mediaTransitions: {},
+        sharedHouseholdCode: null,
+        accountUserId: null,
+        accountEmail: null,
+        omdbApiKey: DEFAULT_OMDB_API_KEY,
+        tmdbApiKey: "",
+        settingsLanguage: "en",
+        settingsCountry: "uk",
+        settingsRollSpeed: "cinematic",
+        randomType: "all",
+        randomScope: "all",
+        insightsScope: "household",
+        selectedRating: 10,
+        pendingWatchedId: null,
+        pendingWatchedFromSuggestedTitle: null,
+        editingMediaId: null,
+        suggestedCurated: [],
+        suggestedNewReleases: []
+      };
+    }
+
     function getEffectiveOmdbApiKey() {
       const key = (appState && typeof appState.omdbApiKey === "string") ? appState.omdbApiKey.trim() : "";
       return key || DEFAULT_OMDB_API_KEY;
@@ -3687,6 +3749,65 @@
         console.warn("TMDB watch providers lookup failed:", e);
         return null;
       }
+    }
+
+    function autoDetectPlatforms(title, genres = "", meta = {}) {
+      const verified = getVerifiedPlatformsForTitle(meta?.imdbID || meta?.imdb || "", title, meta?.type || "");
+      if (Array.isArray(verified)) return [...verified];
+
+      const normTitle = String(title || "").toLowerCase();
+      const normGenres = String(genres || "").toLowerCase();
+      const prod = String(meta?.Production || "").toLowerCase();
+      const detected = [];
+
+      const addUnique = (plat) => {
+        if (!detected.includes(plat)) detected.push(plat);
+      };
+
+      if (prod.includes("netflix") || normTitle.includes("stranger things") || normTitle.includes("squid game") || normTitle.includes("bridgerton") || normTitle.includes("arcane") || normTitle.includes("glass onion") || normTitle.includes("the witcher")) {
+        addUnique("Netflix");
+      }
+      if (prod.includes("disney") || prod.includes("marvel") || prod.includes("pixar") || prod.includes("lucasfilm") || normTitle.includes("star wars") || normTitle.includes("avengers") || normTitle.includes("mandalorian") || normTitle.includes("andor") || normTitle.includes("loki")) {
+        addUnique("Disney+");
+      }
+      if (prod.includes("amazon") || normTitle.includes("the boys") || normTitle.includes("reacher") || normTitle.includes("fallout") || normTitle.includes("road house") || normTitle.includes("rings of power")) {
+        addUnique("Prime Video");
+      }
+      if (prod.includes("apple") || normTitle.includes("severance") || normTitle.includes("ted lasso") || normTitle.includes("silo") || normTitle.includes("slow horses") || normTitle.includes("shrinking")) {
+        addUnique("Apple TV+");
+      }
+      if (prod.includes("hbo") || normTitle.includes("game of thrones") || normTitle.includes("house of the dragon") || normTitle.includes("the last of us") || normTitle.includes("succession") || normTitle.includes("chernobyl") || normTitle.includes("true detective")) {
+        addUnique("NOW");
+      }
+      if (prod.includes("paramount") || normTitle.includes("yellowstone") || normTitle.includes("top gun") || normTitle.includes("mission: impossible") || normTitle.includes("star trek")) {
+        addUnique("Paramount+");
+      }
+      if (normGenres.includes("anime") || normTitle.includes("attack on titan") || normTitle.includes("demon slayer") || normTitle.includes("jujutsu kaisen") || normTitle.includes("chainsaw man")) {
+        addUnique("Crunchyroll");
+      }
+
+      return detected;
+    }
+
+    function getPlatformBadgesHTML(platforms) {
+      if (!Array.isArray(platforms) || platforms.length === 0) return "";
+      const badgeClassMap = {
+        "Netflix": { cls: "netflix", icon: "fa-solid fa-n" },
+        "Disney+": { cls: "disney", icon: "fa-solid fa-wand-sparkles" },
+        "Prime Video": { cls: "prime", icon: "fa-brands fa-amazon" },
+        "Apple TV+": { cls: "appletv", icon: "fa-brands fa-apple" },
+        "NOW": { cls: "now", icon: "fa-solid fa-play" },
+        "Paramount+": { cls: "paramount", icon: "fa-solid fa-mountain" },
+        "Crunchyroll": { cls: "crunchyroll", icon: "fa-solid fa-dragon" },
+        "Cinema": { cls: "cinema", icon: "fa-solid fa-ticket" }
+      };
+
+      const badges = platforms.map(p => {
+        const cfg = badgeClassMap[p] || { cls: "appletv", icon: "fa-solid fa-tv" };
+        return `<span class="platform-badge ${cfg.cls}"><i class="${cfg.icon}"></i> ${escapeHTML(p)}</span>`;
+      }).join("");
+
+      return `<div class="platforms-container">${badges}</div>`;
     }
 
     // --- SUPABASE AUTO-CONNECTION CONFIG ---
@@ -3900,6 +4021,9 @@
       }
       return null;
     }
+
+    // Initialize global appState safely before any helper or UI function executes
+    let appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY) || createFreshAppState();
 
     // --- HIGH-SPEED OMDB CACHE, TTL & REQUEST DEDUPLICATION ---
     const OMDB_CACHE_STORAGE_KEY = "rollTheCredits_omdbCache_v2";
@@ -4166,11 +4290,15 @@
         if (appState.sharedHouseholdCode) {
           const { data: hhRow } = await supabaseClient
             .from("shared_households")
-            .select("profiles")
+            .select("profiles, media_transitions")
             .eq("invite_code", appState.sharedHouseholdCode)
             .maybeSingle();
 
           if (hhRow && Array.isArray(hhRow.profiles)) {
+            appState.mediaTransitions = mergeMediaTransitions(
+              appState.mediaTransitions || {},
+              hhRow.media_transitions || {}
+            );
             appState.profiles = reconcileProfilesWithTransitions(
               mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []),
               appState.mediaTransitions || {}
@@ -4212,10 +4340,10 @@
       clearTimeout(cloudSyncDebounceTimer);
       hasPendingCloudSync = false;
       await refreshFromSupabase();
-      await syncToSupabase();
       if (appState.sharedHouseholdCode) {
         await pushToSharedHousehold(appState.sharedHouseholdCode);
       }
+      await syncToSupabase();
       applySyncedStateToUI(true);
       if (lastCloudSyncError) {
         showToast(`Sync issue: ${lastCloudSyncError}`, "error");
@@ -4247,6 +4375,41 @@
 
       appState.activeProfileId = appState.profiles[0].id;
       return appState.profiles[0];
+    }
+
+    // Household membership check
+    function areProfilesInSameHousehold(p1, p2) {
+      if (!p1 || !p2) return false;
+      if (p1.id === p2.id) return true;
+      if (appState.sharedHouseholdCode) {
+        if (p1.householdCode === appState.sharedHouseholdCode || p2.householdCode === appState.sharedHouseholdCode) {
+          return true;
+        }
+      }
+      const h1 = String(p1.household || "Main Household").trim().toLowerCase();
+      const h2 = String(p2.household || "Main Household").trim().toLowerCase();
+      return h1 === h2;
+    }
+
+    function getHouseholdMemberProfiles() {
+      const active = getActiveProfile();
+      if (!active) return [];
+      return (appState.profiles || []).filter(p => areProfilesInSameHousehold(active, p));
+    }
+
+    function updateGlobalStats() {
+      const libCount = getHouseholdLibrary().length;
+      const watchedCount = getConsolidatedHouseholdWatched().length;
+
+      const libEl = document.getElementById("statsLibraryCount");
+      const watchedEl = document.getElementById("statsWatchedCount");
+      if (libEl) {
+        libEl.innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${libCount} Library Title${libCount === 1 ? "" : "s"}`;
+      }
+      if (watchedEl) {
+        watchedEl.innerHTML = `<i class="fa-solid fa-eye"></i> ${watchedCount} Watched`;
+      }
+      updateDbStatusBadge();
     }
 
     // Household-scoped Library & Watched getters (deduplicates shared titles & respects private vs household visibility)
@@ -6191,7 +6354,6 @@
         let originalCanonicalKey = null;
         let originalListType = null;
 
-        // 1. Locate the original item first to get its canonical key (in case title/type were also edited)
         for (const prof of appState.profiles) {
           let match = (prof.library || []).find(i => i.id === appState.editingMediaId);
           if (match) {
@@ -6241,7 +6403,6 @@
           }
         };
 
-        // 2. Apply edits across all matching entries in the household so Watchlist Visibility & Platforms stay consistent
         appState.profiles.forEach(prof => {
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
 
@@ -6264,7 +6425,6 @@
           });
         });
 
-        // 3. If changed to Private watchlist, remove duplicate copies from other household profiles while keeping owner's copy
         if (scope === "private" && originalCanonicalKey) {
           const newCanonicalKey = getCanonicalMediaKey(title, type);
           const keeperProfile = appState.profiles.find(p =>
@@ -6864,7 +7024,7 @@
         closeRateModal();
         populateGenreDropdowns();
         renderWatched();
-        renderSuggested();
+        renderSuggested(false);
         updateGlobalStats();
         return;
       }
@@ -7017,8 +7177,6 @@
         return;
       }
 
-      // Group matching items into candidate units:
-      // Any collection groups its matching titles chronologically and suggests the earliest unwatched entry first.
       const candidateEntries = [];
       const collectionGroups = new Map();
 
@@ -8272,7 +8430,7 @@
         imdbRating: detail.imdbRating && detail.imdbRating !== "N/A" ? detail.imdbRating : "",
         desc: detail.Plot && detail.Plot !== "N/A" ? detail.Plot : "Acclaimed pick matched to your watchlist taste.",
         poster: detail.Poster && detail.Poster !== "N/A" ? detail.Poster : "",
-        platforms: autoDetectPlatforms(detail.Title, genresList.join(", ")),
+        platforms: autoDetectPlatforms(detail.Title, genresList.join(", "), { imdbID: detail.imdbID, type: mappedType, Production: detail.Production }),
         reason: reasonText
       };
     }
@@ -8582,6 +8740,17 @@
 
       const moveBackBtn = document.getElementById("infoMoveToLibraryBtn");
       if (moveBackBtn) moveBackBtn.style.display = "none";
+
+      const actionBtn = document.getElementById("infoActionBtn");
+      if (actionBtn) {
+        actionBtn.style.display = "inline-flex";
+        actionBtn.className = "pv-primary-cta";
+        actionBtn.innerHTML = `<i class="fa-solid fa-plus"></i> Add to Library`;
+        actionBtn.onclick = () => {
+          closeInfoModal();
+          addSuggestedToLibrary(item.title);
+        };
+      }
 
       const imdbLink = document.getElementById("infoImdbLink");
       if (imdbLink) {
@@ -9015,6 +9184,7 @@
 
       saveStateToLocalStorage(false, true);
       await pushToSharedHousehold(appState.sharedHouseholdCode);
+      setupRealtimeSubscriptions();
       updateHouseholdSyncBanner();
 
       const inviteContainer = document.getElementById("inviteLinkContainer");
@@ -9040,6 +9210,10 @@
       appState.profiles.forEach(p => {
         p.householdCode = null;
       });
+      if (householdRealtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(householdRealtimeChannel);
+        householdRealtimeChannel = null;
+      }
       saveStateToLocalStorage(false, true);
       updateHouseholdSyncBanner();
       updateProfileUI(true);
@@ -9170,7 +9344,6 @@
           .upsert(fullPayload, { onConflict: "invite_code" });
 
         if (upsertErr) {
-          // Retry without media_transitions in case the table schema omits that optional column
           const { media_transitions, ...compatPayload } = fullPayload;
           const { error: compatErr } = await supabaseClient
             .from("shared_households")
@@ -9221,6 +9394,7 @@
         saveStateToLocalStorage(true);
         await syncToSupabase();
         await pushToSharedHousehold(code);
+        setupRealtimeSubscriptions();
 
         return {
           status: "joined",
@@ -9236,6 +9410,9 @@
     function updateDbStatusBadge() {
       const badge = document.getElementById("dbStatusBadge");
       const authDropItem = document.getElementById("dropdownCloudAuthItem");
+      const signOutDropItem = document.getElementById("dropdownCloudSignOutItem");
+      const signedInBox = document.getElementById("authSignedInActions");
+      const signedInEmailLabel = document.getElementById("authSignedInEmailLabel");
       if (!badge) return;
 
       if (isCloudConnected && currentCloudUser) {
@@ -9251,6 +9428,13 @@
         if (authDropItem) {
           authDropItem.innerHTML = `<i class="fa-solid fa-cloud-check" style="font-size: 12px;"></i> Cloud Account (${escapeHTML(currentCloudUser.email)})`;
         }
+        if (signOutDropItem) {
+          signOutDropItem.style.display = "flex";
+        }
+        if (signedInBox && signedInEmailLabel) {
+          signedInBox.style.display = "block";
+          signedInEmailLabel.innerHTML = `<i class="fa-solid fa-circle-check"></i> Signed in as ${escapeHTML(currentCloudUser.email)}`;
+        }
       } else {
         badge.className = "badge-sample-data";
         badge.title = "Click to sign in for Cloud Sync";
@@ -9258,38 +9442,126 @@
         if (authDropItem) {
           authDropItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
         }
+        if (signOutDropItem) {
+          signOutDropItem.style.display = "none";
+        }
+        if (signedInBox) {
+          signedInBox.style.display = "none";
+        }
       }
     }
 
     // Track working Supabase table/column layout so subsequent syncs succeed on the first try
     let resolvedCloudSyncTarget = null;
+    let isSharedHouseholdsTableAvailable = null;
+
+    function isMissingSchemaTableOrColumnError(err) {
+      if (!err) return false;
+      const code = String(err.code || "");
+      const msg = String(err.message || err.details || err.hint || "").toLowerCase();
+      return (
+        code === "PGRST205" ||
+        code === "PGRST204" ||
+        code === "42P01" ||
+        code === "42703" ||
+        msg.includes("schema cache") ||
+        msg.includes("could not find the table") ||
+        msg.includes("could not find the") ||
+        (msg.includes("relation") && msg.includes("does not exist")) ||
+        (msg.includes("column") && msg.includes("does not exist"))
+      );
+    }
 
     function getCandidateCloudTargets(userId, email, stateObj) {
       const nowIso = new Date().toISOString();
       const allCandidates = [
         {
           key: "user_watchlists:state",
+          kind: "table",
           table: "user_watchlists",
           selectCol: "state",
           payload: { user_id: userId, state: stateObj, updated_at: nowIso }
         },
         {
           key: "user_watchlists:data",
+          kind: "table",
           table: "user_watchlists",
           selectCol: "data",
           payload: { user_id: userId, data: stateObj, updated_at: nowIso }
         },
         {
+          key: "user_watchlists:watchlist_data",
+          kind: "table",
+          table: "user_watchlists",
+          selectCol: "watchlist_data",
+          payload: { user_id: userId, watchlist_data: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "user_watchlists:app_state",
+          kind: "table",
+          table: "user_watchlists",
+          selectCol: "app_state",
+          payload: { user_id: userId, app_state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "watchlists:state",
+          kind: "table",
+          table: "watchlists",
+          selectCol: "state",
+          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "watchlists:data",
+          kind: "table",
+          table: "watchlists",
+          selectCol: "data",
+          payload: { user_id: userId, data: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "user_profiles:app_state",
+          kind: "table",
+          table: "user_profiles",
+          selectCol: "app_state",
+          payload: { user_id: userId, app_state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "user_profiles:state",
+          kind: "table",
+          table: "user_profiles",
+          selectCol: "state",
+          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "profiles:app_state",
+          kind: "table",
+          table: "profiles",
+          selectCol: "app_state",
+          payload: { id: userId, app_state: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "profiles:state",
+          kind: "table",
+          table: "profiles",
+          selectCol: "state",
+          payload: { id: userId, state: stateObj, updated_at: nowIso }
+        },
+        {
           key: "user_sync_data:state",
+          kind: "table",
           table: "user_sync_data",
           selectCol: "state",
           payload: { user_id: userId, state: stateObj, updated_at: nowIso }
         },
         {
           key: "user_sync_data:data",
+          kind: "table",
           table: "user_sync_data",
           selectCol: "data",
           payload: { user_id: userId, data: stateObj, updated_at: nowIso }
+        },
+        {
+          key: "auth:user_metadata",
+          kind: "auth_metadata"
         }
       ];
 
@@ -9299,8 +9571,39 @@
       return allCandidates;
     }
 
+    function applyRemoteStatePayload(loadedRemoteRaw) {
+      if (!loadedRemoteRaw) return;
+      const remoteState = sanitizeLoadedState(loadedRemoteRaw);
+      const mergedTransitions = mergeMediaTransitions(
+        appState.mediaTransitions || {},
+        remoteState.mediaTransitions || {}
+      );
+      const mergedDeletedIds = Array.from(new Set([
+        ...(appState.deletedProfileIds || []),
+        ...(remoteState.deletedProfileIds || [])
+      ]));
+      const mergedProfiles = reconcileProfilesWithTransitions(
+        mergeHouseholdProfiles(appState.profiles || [], remoteState.profiles || [], mergedDeletedIds),
+        mergedTransitions
+      );
+
+      appState = {
+        ...remoteState,
+        ...appState,
+        accountUserId: currentCloudUser.id,
+        accountEmail: currentCloudUser.email || appState.accountEmail || remoteState.accountEmail || null,
+        profiles: mergedProfiles,
+        deletedProfileIds: mergedDeletedIds,
+        mediaTransitions: mergedTransitions,
+        sharedHouseholdCode: appState.sharedHouseholdCode || remoteState.sharedHouseholdCode || null
+      };
+      saveStateToLocalStorage(true);
+    }
+
     async function syncToSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      if (!isCloudHydrated) return;
+
       try {
         const candidates = getCandidateCloudTargets(
           currentCloudUser.id,
@@ -9312,9 +9615,26 @@
         let succeeded = false;
 
         for (const candidate of candidates) {
+          if (candidate.kind === "auth_metadata") {
+            const { data: updatedAuth, error: authErr } = await supabaseClient.auth.updateUser({
+              data: { rtc_cloud_state: appState }
+            });
+            if (!authErr) {
+              if (updatedAuth && updatedAuth.user) {
+                currentCloudUser = updatedAuth.user;
+              }
+              resolvedCloudSyncTarget = candidate.key;
+              succeeded = true;
+              break;
+            }
+            lastErr = authErr;
+            continue;
+          }
+
+          const conflictCol = candidate.payload.id !== undefined ? "id" : "user_id";
           const { error } = await supabaseClient
             .from(candidate.table)
-            .upsert(candidate.payload, { onConflict: "user_id" });
+            .upsert(candidate.payload, { onConflict: conflictCol });
 
           if (!error) {
             resolvedCloudSyncTarget = candidate.key;
@@ -9356,17 +9676,43 @@
         let querySucceeded = false;
 
         for (const candidate of candidates) {
+          if (candidate.kind === "auth_metadata") {
+            const { data: userRes, error: userErr } = await supabaseClient.auth.getUser();
+            if (!userErr && userRes && userRes.user) {
+              currentCloudUser = userRes.user;
+              resolvedCloudSyncTarget = candidate.key;
+              querySucceeded = true;
+              loadedRemoteRaw = userRes.user.user_metadata?.rtc_cloud_state || null;
+              break;
+            }
+            if (currentCloudUser?.user_metadata?.rtc_cloud_state) {
+              resolvedCloudSyncTarget = candidate.key;
+              querySucceeded = true;
+              loadedRemoteRaw = currentCloudUser.user_metadata.rtc_cloud_state;
+              break;
+            }
+            if (userErr) lastErr = userErr;
+            continue;
+          }
+
+          const matchCol = candidate.payload.id !== undefined ? "id" : "user_id";
           const { data, error } = await supabaseClient
             .from(candidate.table)
             .select("*")
-            .eq("user_id", currentCloudUser.id)
+            .eq(matchCol, currentCloudUser.id)
             .maybeSingle();
 
           if (!error) {
             resolvedCloudSyncTarget = candidate.key;
             querySucceeded = true;
             if (data) {
-              loadedRemoteRaw = data.state || data.data || null;
+              loadedRemoteRaw =
+                data[candidate.selectCol] ||
+                data.state ||
+                data.data ||
+                data.watchlist_data ||
+                data.app_state ||
+                null;
             }
             break;
           }
@@ -9378,29 +9724,7 @@
         }
 
         if (loadedRemoteRaw) {
-          const remoteState = sanitizeLoadedState(loadedRemoteRaw);
-          const mergedTransitions = mergeMediaTransitions(
-            appState.mediaTransitions || {},
-            remoteState.mediaTransitions || {}
-          );
-          const mergedDeletedIds = Array.from(new Set([
-            ...(appState.deletedProfileIds || []),
-            ...(remoteState.deletedProfileIds || [])
-          ]));
-          const mergedProfiles = reconcileProfilesWithTransitions(
-            mergeHouseholdProfiles(appState.profiles || [], remoteState.profiles || [], mergedDeletedIds),
-            mergedTransitions
-          );
-
-          appState = {
-            ...remoteState,
-            ...appState,
-            profiles: mergedProfiles,
-            deletedProfileIds: mergedDeletedIds,
-            mediaTransitions: mergedTransitions,
-            sharedHouseholdCode: appState.sharedHouseholdCode || remoteState.sharedHouseholdCode || null
-          };
-          saveStateToLocalStorage(true);
+          applyRemoteStatePayload(loadedRemoteRaw);
         }
         lastCloudSyncError = null;
       } catch (err) {
@@ -9411,12 +9735,92 @@
       }
     }
 
+    function teardownRealtimeSubscriptions() {
+      if (!supabaseClient) return;
+      if (cloudRealtimeChannel) {
+        supabaseClient.removeChannel(cloudRealtimeChannel);
+        cloudRealtimeChannel = null;
+      }
+      if (householdRealtimeChannel) {
+        supabaseClient.removeChannel(householdRealtimeChannel);
+        householdRealtimeChannel = null;
+      }
+    }
+
+    async function setupRealtimeSubscriptions() {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      teardownRealtimeSubscriptions();
+
+      const hasPostgresUserTable =
+        typeof resolvedCloudSyncTarget === "string" &&
+        !resolvedCloudSyncTarget.startsWith("auth:");
+
+      if (hasPostgresUserTable) {
+        const [activeTable, activeCol] = resolvedCloudSyncTarget.split(":");
+        const filterCol = activeTable === "profiles" && (activeCol === "app_state" || activeCol === "state") ? "id" : "user_id";
+        try {
+          cloudRealtimeChannel = supabaseClient
+            .channel(`rtc-user-${currentCloudUser.id}`)
+            .on(
+              "postgres_changes",
+              {
+                event: "*",
+                schema: "public",
+                table: activeTable,
+                filter: `${filterCol}=eq.${currentCloudUser.id}`
+              },
+              () => {
+                pullLatestCloudUpdates(true);
+              }
+            )
+            .subscribe();
+        } catch (e) {
+          console.warn("Realtime user channel subscription skipped:", e);
+        }
+      }
+
+      if (appState.sharedHouseholdCode) {
+        try {
+          if (isSharedHouseholdsTableAvailable === null) {
+            const { error: probeErr } = await supabaseClient
+              .from("shared_households")
+              .select("invite_code")
+              .limit(1);
+            isSharedHouseholdsTableAvailable = !isMissingSchemaTableOrColumnError(probeErr);
+          }
+
+          if (isSharedHouseholdsTableAvailable) {
+            householdRealtimeChannel = supabaseClient
+              .channel(`rtc-hh-${appState.sharedHouseholdCode}`)
+              .on(
+                "postgres_changes",
+                {
+                  event: "*",
+                  schema: "public",
+                  table: "shared_households",
+                  filter: `invite_code=eq.${appState.sharedHouseholdCode}`
+                },
+                () => {
+                  pullLatestCloudUpdates(true);
+                }
+              )
+              .subscribe();
+          }
+        } catch (e) {
+          console.warn("Realtime household channel subscription skipped:", e);
+        }
+      }
+    }
+
+    const setupCloudRealtimeSubscriptions = setupRealtimeSubscriptions;
+
     function openSupabaseAuthOverlay() {
       const overlay = document.getElementById("supabaseAuthOverlay");
       const closeBtn = document.getElementById("btnCloseAuthOverlay");
       if (closeBtn) {
         closeBtn.style.display = (isCloudConnected && currentCloudUser) ? "block" : "none";
       }
+      updateDbStatusBadge();
       if (overlay) overlay.classList.add("open");
     }
 
@@ -9470,7 +9874,7 @@
           const { data, error } = await supabaseClient.auth.signUp({ email, password });
           if (error) throw error;
           if (data && data.session && data.user) {
-            await completeCloudSignIn(data.user);
+            await onCloudUserAuthenticated(data.user);
           } else if (feedback) {
             feedback.className = "auth-feedback-msg success";
             feedback.textContent = "Account created! Check your email to confirm, or sign in.";
@@ -9479,7 +9883,7 @@
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
           if (data && data.user) {
-            await completeCloudSignIn(data.user);
+            await onCloudUserAuthenticated(data.user);
           }
         }
       } catch (err) {
@@ -9492,7 +9896,7 @@
       }
     }
 
-    async function completeCloudSignIn(user) {
+    async function onCloudUserAuthenticated(user) {
       if (!user) return;
       if (inFlightAuthUserId === user.id && inFlightAuthPromise) {
         return inFlightAuthPromise;
@@ -9524,6 +9928,7 @@
 
         isCloudHydrated = true;
         saveStateToLocalStorage(true);
+        await setupRealtimeSubscriptions();
         closeSupabaseAuthOverlay();
         updateDbStatusBadge();
         applySystemSettingsToInputs();
@@ -9544,11 +9949,45 @@
       }
     }
 
+    // Alias preserved for compatibility
+    const completeCloudSignIn = onCloudUserAuthenticated;
+
+    async function signOutFromCloud() {
+      try {
+        clearTimeout(cloudSyncDebounceTimer);
+        hasPendingCloudSync = false;
+        if (cloudAutoSyncPollInterval) {
+          clearInterval(cloudAutoSyncPollInterval);
+          cloudAutoSyncPollInterval = null;
+        }
+        teardownRealtimeSubscriptions();
+        if (supabaseClient) {
+          await supabaseClient.auth.signOut();
+        }
+      } catch (e) {
+        console.warn("Sign out error:", e);
+      }
+
+      isCloudConnected = false;
+      currentCloudUser = null;
+      isCloudHydrated = false;
+      lastCloudSyncError = null;
+      lastCloudSyncTimestamp = null;
+
+      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
+      updateDbStatusBadge();
+      applySystemSettingsToInputs();
+      applySyncedStateToUI(false);
+      openSupabaseAuthOverlay();
+      showToast("Signed out of Cloud Sync.", "info");
+    }
+
     function continueInLocalMode() {
       isCloudConnected = false;
       currentCloudUser = null;
       isCloudHydrated = false;
-      const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY);
+      lastCloudSyncError = null;
+      const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY);
       appState = guestState || createFreshAppState();
       closeSupabaseAuthOverlay();
       updateDbStatusBadge();
@@ -9565,18 +10004,28 @@
         pendingUrlInviteCode = inviteParam.trim().toUpperCase();
       }
 
+      // Bind modal backdrop clicks to close modals cleanly
+      document.querySelectorAll(".modal-overlay").forEach(overlay => {
+        if (overlay.id === "supabaseAuthOverlay") return;
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) {
+            overlay.classList.remove("open");
+          }
+        });
+      });
+
       if (window.supabase && typeof window.supabase.createClient === "function") {
         try {
           supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
           const { data: sessionData } = await supabaseClient.auth.getSession();
           if (sessionData && sessionData.session && sessionData.session.user) {
-            await completeCloudSignIn(sessionData.session.user);
+            await onCloudUserAuthenticated(sessionData.session.user);
             return;
           }
 
           supabaseClient.auth.onAuthStateChange((event, session) => {
             if (event === "SIGNED_IN" && session && session.user) {
-              completeCloudSignIn(session.user);
+              onCloudUserAuthenticated(session.user);
             }
           });
         } catch (err) {
@@ -9595,7 +10044,11 @@
       }
     });
 
-    initializeApp();
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initializeApp);
+    } else {
+      initializeApp();
+    }
   </script>
 </body>
 </html>
