@@ -2666,12 +2666,34 @@
       to { width: 140px; }
     }
 
+    .splash-credit {
+      position: absolute;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+      opacity: 0;
+      animation: splashCreditFadeIn 0.7s ease 1.05s forwards;
+    }
+
+    @keyframes splashCreditFadeIn {
+      from { opacity: 0; transform: translate(-50%, 8px); }
+      to { opacity: 0.9; transform: translate(-50%, 0); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .splash-clapper, .splash-brand-title, .splash-slogan, .splash-skip-hint, .splash-divider {
+      .splash-clapper, .splash-brand-title, .splash-slogan, .splash-skip-hint, .splash-divider, .splash-credit {
         animation: none !important;
         opacity: 1 !important;
         transform: none !important;
       }
+      .splash-credit { transform: translateX(-50%) !important; }
       .splash-divider { width: 140px; }
     }
   </style>
@@ -2687,6 +2709,7 @@
       <div class="splash-divider"></div>
       <p class="splash-slogan">Your one-stop shop when you don't know what to watch.</p>
     </div>
+    <div class="splash-credit">Made by Lord Angelus</div>
   </div>
   <script>
     // Failsafe splash auto-dismiss timer so the intro screen always clears cleanly
