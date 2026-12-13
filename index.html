@@ -3136,13 +3136,14 @@
     let currentCloudUser = null;
     let cloudRealtimeChannel = null;
     let householdRealtimeChannel = null;
+    let cloudAutoSyncPollInterval = null;
+    let isCloudPullInFlight = false;
     let lastCloudSyncTimestamp = null;
     let pendingUrlInviteCode = null;
     let cloudSyncDebounceTimer = null;
     let hasPendingCloudSync = false;
 
     // Single-flight authentication & initial cloud hydration locks
-    // Prevents concurrent getSession + onAuthStateChange calls and blocks cloud writes until remote data is pulled
     let inFlightAuthUserId = null;
     let inFlightAuthPromise = null;
     let isCloudHydrated = false;
@@ -3170,6 +3171,7 @@
       merged.viewSize = "compact";
       merged.watchedViewSize = "compact";
       if (!Array.isArray(merged.profiles)) merged.profiles = [];
+      if (!Array.isArray(merged.deletedProfileIds)) merged.deletedProfileIds = [];
       if (!Array.isArray(merged.dismissedSuggestions)) merged.dismissedSuggestions = [];
       if (!Array.isArray(merged.suggestedCuratedPool)) merged.suggestedCuratedPool = [];
       if (!Array.isArray(merged.suggestedNewReleasesPool)) merged.suggestedNewReleasesPool = [];
@@ -3177,17 +3179,21 @@
         merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       }
 
-      merged.profiles = merged.profiles.map(p => {
-        const cleanWatched = Array.isArray(p.watched) ? p.watched : [];
-        return {
-          ...p,
-          household: p.household || "Main Household",
-          householdCode: p.householdCode || merged.sharedHouseholdCode || null,
-          library: Array.isArray(p.library) ? p.library : [],
-          watched: cleanWatched,
-          upcoming: Array.isArray(p.upcoming) ? p.upcoming : []
-        };
-      });
+      const deletedSet = new Set(merged.deletedProfileIds.map(id => String(id)));
+      merged.profiles = merged.profiles
+        .filter(p => p && !deletedSet.has(String(p.id)))
+        .map(p => {
+          const cleanWatched = Array.isArray(p.watched) ? p.watched : [];
+          return {
+            ...p,
+            household: p.household || "Main Household",
+            householdCode: p.householdCode || merged.sharedHouseholdCode || null,
+            library: Array.isArray(p.library) ? p.library : [],
+            watched: cleanWatched,
+            upcoming: Array.isArray(p.upcoming) ? p.upcoming : [],
+            updatedAt: p.updatedAt || ""
+          };
+        });
 
       return merged;
     }
@@ -3343,6 +3349,7 @@
       try {
         appState.viewSize = "compact";
         appState.watchedViewSize = "compact";
+        appState.localUpdatedAt = new Date().toISOString();
         const targetKey = getStorageKeyForCurrentSession();
         localStorage.setItem(targetKey, JSON.stringify(appState));
 
@@ -3370,6 +3377,73 @@
       }
     }
 
+    // Re-render all active UI views after a remote cloud pull or realtime event
+    function applySyncedStateToUI(skipViewSwitch = true) {
+      const activeProfile = getActiveProfile();
+      if (activeProfile) {
+        applyThemeColor(activeProfile.color);
+      }
+      updateHouseholdSyncBanner();
+      updateProfileUI(skipViewSwitch);
+      populateGenreDropdowns();
+      renderLibrary();
+      renderWatched();
+      renderUpcoming();
+      updateGlobalStats();
+
+      const insightsView = document.getElementById("view-insights");
+      if (insightsView && insightsView.classList.contains("active")) {
+        renderInsights();
+      }
+    }
+
+    async function pullLatestCloudUpdates(silent = true) {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
+      if (isCloudPullInFlight) return;
+      if (hasPendingCloudSync) {
+        clearTimeout(cloudSyncDebounceTimer);
+        hasPendingCloudSync = false;
+        await syncToSupabase();
+      }
+      isCloudPullInFlight = true;
+      try {
+        const beforeSnapshot = JSON.stringify({
+          profiles: appState.profiles,
+          deletedProfileIds: appState.deletedProfileIds,
+          sharedHouseholdCode: appState.sharedHouseholdCode
+        });
+
+        await refreshFromSupabase();
+
+        if (appState.sharedHouseholdCode) {
+          const { data: row } = await supabaseClient
+            .from("shared_households")
+            .select("*")
+            .eq("invite_code", appState.sharedHouseholdCode)
+            .maybeSingle();
+          if (row && Array.isArray(row.profiles)) {
+            appState.profiles = mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []);
+            saveStateToLocalStorage(true);
+          }
+        }
+
+        const afterSnapshot = JSON.stringify({
+          profiles: appState.profiles,
+          deletedProfileIds: appState.deletedProfileIds,
+          sharedHouseholdCode: appState.sharedHouseholdCode
+        });
+
+        if (beforeSnapshot !== afterSnapshot) {
+          applySyncedStateToUI(true);
+          if (!silent) {
+            showToast("Profiles & watchlists updated from cloud!", "success");
+          }
+        }
+      } finally {
+        isCloudPullInFlight = false;
+      }
+    }
+
     async function handleManualSyncClick() {
       if (!isCloudConnected || !currentCloudUser) {
         openSupabaseAuthOverlay();
@@ -3379,23 +3453,10 @@
       if (badge) {
         badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin" style="color: var(--accent);"></i> <span>Syncing Now...</span>`;
       }
-      if (hasPendingCloudSync) {
-        clearTimeout(cloudSyncDebounceTimer);
-        hasPendingCloudSync = false;
-        await syncToSupabase();
-      }
-      await refreshFromSupabase();
-      const activeProfile = getActiveProfile();
-      if (activeProfile) {
-        applyThemeColor(activeProfile.color);
-        updateProfileUI(true);
-        populateGenreDropdowns();
-        renderLibrary();
-        renderWatched();
-        renderUpcoming();
-        updateGlobalStats();
-      }
-      showToast("Cloud library & household watched list synced!", "success");
+      await pullLatestCloudUpdates(true);
+      applySyncedStateToUI(true);
+      updateDbStatusBadge();
+      showToast("Cloud profiles, library & watched list synced!", "success");
     }
 
     // Helper to generate styled badges for active streaming platforms
@@ -3464,6 +3525,7 @@
     function createFreshAppState() {
       return {
         profiles: [],
+        deletedProfileIds: [],
         activeProfileId: null,
         accountEmail: null,
         accountUserId: null,
@@ -4147,6 +4209,7 @@
       const favShow1 = document.getElementById("profileFavShow1").value.trim();
       const favShow2 = document.getElementById("profileFavShow2").value.trim();
       const favShow3 = document.getElementById("profileFavShow3").value.trim();
+      const nowIso = new Date().toISOString();
 
       if (isCloudConnected && currentCloudUser) {
         appState.accountEmail = currentCloudUser.email || null;
@@ -4168,6 +4231,7 @@
           p.favShow1 = favShow1;
           p.favShow2 = favShow2;
           p.favShow3 = favShow3;
+          p.updatedAt = nowIso;
           if (isCloudConnected && currentCloudUser && currentCloudUser.id) {
             p.ownerUserId = currentCloudUser.id;
             p.ownerEmail = currentCloudUser.email || p.ownerEmail || null;
@@ -4186,6 +4250,7 @@
           color: selectedFormColor,
           avatarSeed: currentFormAvatarSeed,
           isLocalOwner: true,
+          updatedAt: nowIso,
           library: [],
           watched: [],
           upcoming: [],
@@ -4239,6 +4304,13 @@
           showToast("You must keep at least one profile in this household!", "error");
           return;
         }
+      }
+
+      if (!Array.isArray(appState.deletedProfileIds)) {
+        appState.deletedProfileIds = [];
+      }
+      if (!appState.deletedProfileIds.some(dId => String(dId) === String(pId))) {
+        appState.deletedProfileIds.push(pId);
       }
 
       appState.profiles = appState.profiles.filter(p => p.id !== pId);
@@ -6898,7 +6970,10 @@
       if (viewName === "suggested") renderSuggested();
       if (viewName === "upcoming") renderUpcoming();
       if (viewName === "insights") renderInsights();
-      if (viewName === "profile") showProfileSwitcher();
+      if (viewName === "profile") {
+        showProfileSwitcher();
+        pullLatestCloudUpdates(true);
+      }
       if (viewName === "settings") {
         if (typeof updateHouseholdSyncBanner === "function") updateHouseholdSyncBanner();
         if (appState.sharedHouseholdCode) {
@@ -7967,9 +8042,11 @@
           household: householdName,
           householdCode: code,
           ownerUserId: currentCloudUser.id,
+          ownerEmail: currentCloudUser.email || null,
           color: "#00b0ff",
           avatarSeed: Math.random(),
           isLocalOwner: true,
+          updatedAt: new Date().toISOString(),
           library: [],
           watched: [],
           upcoming: [],
@@ -7998,7 +8075,7 @@
         householdCode: code
       }));
 
-      appState.profiles = mergeHouseholdProfiles(localOwnerProfiles, taggedRemoteProfiles);
+      appState.profiles = mergeHouseholdProfiles(localOwnerProfiles, taggedRemoteProfiles, appState.deletedProfileIds || []);
       if (!appState.activeProfileId && appState.profiles.length > 0) {
         const ownProf = appState.profiles.find(p => p.ownerUserId === currentCloudUser.id) || appState.profiles[0];
         appState.activeProfileId = ownProf.id;
@@ -8080,10 +8157,12 @@
       return Array.from(byKey.values());
     }
 
-    function mergeHouseholdProfiles(localProfiles = [], remoteProfiles = []) {
+    function mergeHouseholdProfiles(localProfiles = [], remoteProfiles = [], deletedIds = []) {
+      const deletedSet = new Set((deletedIds || []).map(id => String(id)));
       const mergedMap = new Map();
 
       remoteProfiles.forEach(rp => {
+        if (!rp || deletedSet.has(String(rp.id))) return;
         mergedMap.set(rp.id, {
           ...rp,
           library: Array.isArray(rp.library) ? [...rp.library] : [],
@@ -8093,6 +8172,7 @@
       });
 
       localProfiles.forEach(lp => {
+        if (!lp || deletedSet.has(String(lp.id))) return;
         const existing = mergedMap.get(lp.id);
         if (!existing) {
           mergedMap.set(lp.id, {
@@ -8102,9 +8182,20 @@
             upcoming: Array.isArray(lp.upcoming) ? [...lp.upcoming] : []
           });
         } else {
-          const preferLocalMeta = lp.isLocalOwner || (currentCloudUser && lp.ownerUserId === currentCloudUser.id);
+          const localTs = lp.updatedAt || "";
+          const remoteTs = existing.updatedAt || "";
+          let baseMeta;
+          if (remoteTs && localTs) {
+            baseMeta = remoteTs >= localTs ? { ...lp, ...existing } : { ...existing, ...lp };
+          } else if (remoteTs && !localTs) {
+            baseMeta = { ...lp, ...existing };
+          } else {
+            const preferLocalMeta = lp.isLocalOwner || (currentCloudUser && lp.ownerUserId === currentCloudUser.id);
+            baseMeta = preferLocalMeta ? { ...existing, ...lp } : { ...lp, ...existing };
+          }
+
           mergedMap.set(lp.id, {
-            ...(preferLocalMeta ? { ...existing, ...lp } : { ...lp, ...existing }),
+            ...baseMeta,
             library: mergeMediaArrays(lp.library || [], existing.library || []),
             watched: mergeMediaArrays(lp.watched || [], existing.watched || []),
             upcoming: mergeMediaArrays(lp.upcoming || [], existing.upcoming || [])
@@ -8132,9 +8223,9 @@
         .map(p => ({ ...p, household: targetHouseholdName, householdCode: code }));
 
       const remoteGroupProfiles = Array.isArray(existingRow?.profiles) ? existingRow.profiles : [];
-      const mergedProfiles = mergeHouseholdProfiles(localGroupProfiles, remoteGroupProfiles);
+      const mergedProfiles = mergeHouseholdProfiles(localGroupProfiles, remoteGroupProfiles, appState.deletedProfileIds || []);
 
-      appState.profiles = mergeHouseholdProfiles(appState.profiles, mergedProfiles);
+      appState.profiles = mergeHouseholdProfiles(appState.profiles, mergedProfiles, appState.deletedProfileIds || []);
 
       const { error } = await supabaseClient
         .from("shared_households")
@@ -8168,25 +8259,13 @@
           const row = payload.new;
           if (!row || !Array.isArray(row.profiles)) return;
 
-          appState.profiles = mergeHouseholdProfiles(appState.profiles, row.profiles);
+          appState.profiles = mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []);
           if (!appState.activeProfileId && appState.profiles.length > 0) {
             appState.activeProfileId = appState.profiles[0].id;
           }
           saveStateToLocalStorage(true);
 
-          const activeProfile = getActiveProfile();
-          if (activeProfile) applyThemeColor(activeProfile.color);
-          updateProfileUI(true);
-          populateGenreDropdowns();
-          renderLibrary();
-          renderWatched();
-          renderUpcoming();
-          updateGlobalStats();
-
-          const insightsView = document.getElementById("view-insights");
-          if (insightsView && insightsView.classList.contains("active")) {
-            renderInsights();
-          }
+          applySyncedStateToUI(true);
 
           const infoModal = document.getElementById("infoMediaModal");
           if (infoModal && infoModal.classList.contains("open")) {
@@ -8232,14 +8311,49 @@
         });
 
         supabaseClient.auth.onAuthStateChange((event, session) => {
-          if (event === "SIGNED_IN" && session && session.user) {
-            onCloudAuthenticated(session.user);
+          if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") && session && session.user) {
+            if (!isCloudConnected || !currentCloudUser || currentCloudUser.id !== session.user.id) {
+              onCloudAuthenticated(session.user);
+            }
           } else if (event === "SIGNED_OUT") {
             resetToLocalStorageMode();
           }
         });
+
+        // Auto-pull cloud updates whenever the user switches back to this browser tab/app or regains network connectivity
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && isCloudConnected && currentCloudUser && isCloudHydrated) {
+            pullLatestCloudUpdates(true);
+          }
+        });
+        window.addEventListener("focus", () => {
+          if (isCloudConnected && currentCloudUser && isCloudHydrated) {
+            pullLatestCloudUpdates(true);
+          }
+        });
+        window.addEventListener("online", () => {
+          if (isCloudConnected && currentCloudUser && isCloudHydrated) {
+            pullLatestCloudUpdates(true);
+          }
+        });
       } catch (e) {
         console.warn("Supabase initialization failed:", e);
+      }
+    }
+
+    function startCloudAutoSyncPolling() {
+      stopCloudAutoSyncPolling();
+      cloudAutoSyncPollInterval = setInterval(() => {
+        if (document.visibilityState === "visible" && isCloudConnected && currentCloudUser && isCloudHydrated) {
+          pullLatestCloudUpdates(true);
+        }
+      }, 15000);
+    }
+
+    function stopCloudAutoSyncPolling() {
+      if (cloudAutoSyncPollInterval) {
+        clearInterval(cloudAutoSyncPollInterval);
+        cloudAutoSyncPollInterval = null;
       }
     }
 
@@ -8384,6 +8498,7 @@
     // Cleanly reset runtime state to Local Storage Mode without touching any Cloud account's storage bucket
     function resetToLocalStorageMode() {
       clearTimeout(cloudSyncDebounceTimer);
+      stopCloudAutoSyncPolling();
       hasPendingCloudSync = false;
       inFlightAuthUserId = null;
       inFlightAuthPromise = null;
@@ -8497,7 +8612,6 @@
     async function onCloudAuthenticated(user) {
       if (!user || !user.id) return;
 
-      // Single-flight deduplication: if getSession() and onAuthStateChange() fire simultaneously for the same user, reuse the running promise
       if (inFlightAuthUserId === user.id && inFlightAuthPromise) {
         return inFlightAuthPromise;
       }
@@ -8505,8 +8619,8 @@
       const authTask = (async () => {
         const isSwitchingUser = !currentCloudUser || currentCloudUser.id !== user.id;
 
-        // Tear down any previous realtime channels & pending debounced writes before switching accounts
         clearTimeout(cloudSyncDebounceTimer);
+        stopCloudAutoSyncPolling();
         hasPendingCloudSync = false;
         isCloudHydrated = false;
 
@@ -8555,6 +8669,7 @@
 
         updateHouseholdSyncBanner();
         subscribeToSupabaseRealtime();
+        startCloudAutoSyncPolling();
         loadSystemSettings();
 
         const activeProfile = getActiveProfile();
@@ -8662,11 +8777,19 @@
 
         if (data && data.state_data) {
           const remote = sanitizeLoadedState(data.state_data);
-          // Merge ONLY with this exact user's cached local state (never Guest or another email's state)
-          const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || []);
+          const mergedDeletedIds = Array.from(new Set([
+            ...(appState.deletedProfileIds || []).map(String),
+            ...(remote.deletedProfileIds || []).map(String)
+          ])).map(idStr => (/^\d+$/.test(idStr) ? Number(idStr) : idStr));
+
+          const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds);
           const resolvedApiKey = (remote.omdbApiKey && remote.omdbApiKey.trim())
             ? remote.omdbApiKey.trim()
             : getEffectiveOmdbApiKey();
+
+          const localTs = appState.localUpdatedAt || "";
+          const remoteTs = remote.localUpdatedAt || data.updated_at || "";
+          const preferRemoteActiveId = remoteTs > localTs && remote.activeProfileId && mergedProfiles.some(p => p.id === remote.activeProfileId);
 
           appState = {
             ...appState,
@@ -8674,6 +8797,8 @@
             accountEmail: currentCloudUser.email || remote.accountEmail || null,
             accountUserId: expectedUserId,
             profiles: mergedProfiles,
+            deletedProfileIds: mergedDeletedIds,
+            activeProfileId: preferRemoteActiveId ? remote.activeProfileId : (appState.activeProfileId || remote.activeProfileId),
             omdbApiKey: resolvedApiKey,
             viewSize: "compact",
             watchedViewSize: "compact"
@@ -8687,6 +8812,8 @@
                    (p.ownerEmail && currentCloudUser.email && p.ownerEmail.toLowerCase() === currentCloudUser.email.toLowerCase())
             ) || appState.profiles[0];
             appState.activeProfileId = owned.id;
+          } else if (appState.profiles.length === 0) {
+            appState.activeProfileId = null;
           }
 
           lastCloudSyncTimestamp = data.updated_at || new Date().toISOString();
@@ -8731,25 +8858,29 @@
           if (!currentCloudUser || currentCloudUser.id !== subscribedUserId) return;
           if (payload.new && payload.new.state_data) {
             const remote = sanitizeLoadedState(payload.new.state_data);
-            const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || []);
+            const mergedDeletedIds = Array.from(new Set([
+              ...(appState.deletedProfileIds || []).map(String),
+              ...(remote.deletedProfileIds || []).map(String)
+            ])).map(idStr => (/^\d+$/.test(idStr) ? Number(idStr) : idStr));
+
+            const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds);
             appState = {
               ...appState,
               ...remote,
               profiles: mergedProfiles,
+              deletedProfileIds: mergedDeletedIds,
               viewSize: "compact",
               watchedViewSize: "compact"
             };
+            if (appState.profiles.length > 0 && !appState.profiles.some(p => p.id === appState.activeProfileId)) {
+              appState.activeProfileId = appState.profiles[0].id;
+            } else if (appState.profiles.length === 0) {
+              appState.activeProfileId = null;
+            }
             lastCloudSyncTimestamp = payload.new.updated_at || new Date().toISOString();
             updateDbStatusBadge();
             saveStateToLocalStorage(true);
-            const activeProfile = getActiveProfile();
-            if (activeProfile) applyThemeColor(activeProfile.color);
-            updateProfileUI(true);
-            populateGenreDropdowns();
-            renderLibrary();
-            renderWatched();
-            renderUpcoming();
-            updateGlobalStats();
+            applySyncedStateToUI(true);
           }
         })
         .subscribe();
