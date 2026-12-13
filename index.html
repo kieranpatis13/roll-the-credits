@@ -1,4 +1,4 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -3158,6 +3158,70 @@
       return GUEST_STORAGE_KEY;
     }
 
+    // Normalize media identity keys for reliable deduplication & state transitions across devices
+    function getMediaCanonicalKey(item) {
+      if (!item) return "";
+      const titleNorm = String(item.title || "").trim().toLowerCase();
+      const typeNorm = String(item.type || "").trim().toLowerCase();
+      return `${titleNorm}::${typeNorm}`;
+    }
+
+    function recordMediaTransition(key, targetState) {
+      if (!key) return;
+      if (!appState.mediaTransitions || typeof appState.mediaTransitions !== "object") {
+        appState.mediaTransitions = {};
+      }
+      appState.mediaTransitions[key] = {
+        state: targetState, // "library" | "watched" | "deleted"
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function mergeMediaTransitions(localMap = {}, remoteMap = {}) {
+      const merged = { ...(localMap || {}) };
+      Object.entries(remoteMap || {}).forEach(([k, v]) => {
+        if (!v || !v.state) return;
+        const prev = merged[k];
+        if (!prev || (v.updatedAt || "") >= (prev.updatedAt || "")) {
+          merged[k] = { ...v };
+        }
+      });
+      return merged;
+    }
+
+    function reconcileProfilesWithTransitions(profiles = [], transitionsMap = {}) {
+      if (!transitionsMap || typeof transitionsMap !== "object") return profiles;
+      return profiles.map(prof => {
+        const filteredLibrary = (prof.library || []).filter(item => {
+          const k = getMediaCanonicalKey(item);
+          const tr = transitionsMap[k];
+          if (!tr) return true;
+          const itemTs = item.updatedAt || "";
+          if ((tr.state === "watched" || tr.state === "deleted") && (!itemTs || tr.updatedAt >= itemTs)) {
+            return false;
+          }
+          return true;
+        });
+
+        const filteredWatched = (prof.watched || []).filter(item => {
+          const k = getMediaCanonicalKey(item);
+          const tr = transitionsMap[k];
+          if (!tr) return true;
+          const itemTs = item.ratingUpdatedAt || item.updatedAt || "";
+          if ((tr.state === "library" || tr.state === "deleted") && (!itemTs || tr.updatedAt >= itemTs)) {
+            return false;
+          }
+          return true;
+        });
+
+        return {
+          ...prof,
+          library: filteredLibrary,
+          watched: filteredWatched
+        };
+      });
+    }
+
     function sanitizeLoadedState(rawObj) {
       const fresh = createFreshAppState();
       if (!rawObj || typeof rawObj !== "object") return fresh;
@@ -3167,6 +3231,7 @@
       merged.watchedViewSize = "compact";
       if (!Array.isArray(merged.profiles)) merged.profiles = [];
       if (!Array.isArray(merged.deletedProfileIds)) merged.deletedProfileIds = [];
+      if (!merged.mediaTransitions || typeof merged.mediaTransitions !== "object") merged.mediaTransitions = {};
       if (!Array.isArray(merged.dismissedSuggestions)) merged.dismissedSuggestions = [];
       if (!Array.isArray(merged.suggestedCuratedPool)) merged.suggestedCuratedPool = [];
       if (!Array.isArray(merged.suggestedNewReleasesPool)) merged.suggestedNewReleasesPool = [];
@@ -3189,6 +3254,7 @@
         };
       });
 
+      merged.profiles = reconcileProfilesWithTransitions(merged.profiles, merged.mediaTransitions);
       return merged;
     }
 
@@ -3395,6 +3461,7 @@
         const prevSignature = JSON.stringify({
           profiles: appState.profiles,
           deletedProfileIds: appState.deletedProfileIds,
+          mediaTransitions: appState.mediaTransitions,
           sharedHouseholdCode: appState.sharedHouseholdCode
         });
 
@@ -3408,7 +3475,8 @@
             .maybeSingle();
 
           if (hhRow && Array.isArray(hhRow.profiles)) {
-            appState.profiles = mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []);
+            const merged = mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []);
+            appState.profiles = reconcileProfilesWithTransitions(merged, appState.mediaTransitions);
             saveStateToLocalStorage(true);
           }
         }
@@ -3416,6 +3484,7 @@
         const nextSignature = JSON.stringify({
           profiles: appState.profiles,
           deletedProfileIds: appState.deletedProfileIds,
+          mediaTransitions: appState.mediaTransitions,
           sharedHouseholdCode: appState.sharedHouseholdCode
         });
 
@@ -3527,6 +3596,7 @@
       return {
         profiles: [],
         deletedProfileIds: [],
+        mediaTransitions: {},
         activeProfileId: null,
         accountEmail: null,
         accountUserId: null,
@@ -4744,8 +4814,12 @@
       if (!activeProfile || !baseWatchedObj) return;
       const normTitle = (baseWatchedObj.title || "").trim().toLowerCase();
       const normType = (baseWatchedObj.type || "").trim().toLowerCase();
+      const canonicalKey = getMediaCanonicalKey(baseWatchedObj);
       const nowIso = new Date().toISOString();
       const numericRating = Number(ratingForActive) || 0;
+
+      // Record canonical state transition so older library copies on other devices are removed instead of merged back
+      recordMediaTransition(canonicalKey, "watched");
 
       const combinedRatingsMap = {};
       appState.profiles.forEach(prof => {
@@ -4793,6 +4867,7 @@
         activeExisting.scope = chosenScope;
         activeExisting.rating = numericRating;
         activeExisting.ratingUpdatedAt = nowIso;
+        activeExisting.updatedAt = nowIso;
         activeExisting.ratingsByProfile = { ...combinedRatingsMap };
         activeExisting.watchedByProfileId = activeProfile.id;
         activeExisting.watchedByProfileName = activeProfile.name;
@@ -4802,6 +4877,7 @@
           id: baseWatchedObj.id || Date.now(),
           rating: numericRating,
           ratingUpdatedAt: nowIso,
+          updatedAt: nowIso,
           ratingsByProfile: { ...combinedRatingsMap },
           scope: chosenScope,
           watchedByProfileId: activeProfile.id,
@@ -4818,6 +4894,7 @@
           );
           if (peerEntry) {
             peerEntry.scope = "household";
+            peerEntry.updatedAt = nowIso;
             peerEntry.ratingsByProfile = { ...combinedRatingsMap };
           }
         });
@@ -5419,6 +5496,7 @@
           foundItem.platforms = selectedPlatforms;
           foundItem.scope = scope;
           foundItem.collection = collection;
+          foundItem.updatedAt = new Date().toISOString();
           if (foundItem.ukReleaseDate !== undefined || ukReleaseDate) {
             foundItem.ukReleaseDate = ukReleaseDate;
           }
@@ -5468,10 +5546,12 @@
           platforms: selectedPlatforms,
           scope,
           collection,
+          updatedAt: new Date().toISOString(),
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
 
+        recordMediaTransition(getMediaCanonicalKey(newMedia), "library");
         activeProfile.library.unshift(newMedia);
       }
 
@@ -5531,6 +5611,9 @@
 
       if (source === 'library') {
         appState.profiles.forEach(p => {
+          (p.library || []).forEach(item => {
+            if (item.id === id) recordMediaTransition(getMediaCanonicalKey(item), "deleted");
+          });
           p.library = (p.library || []).filter(item => item.id !== id);
         });
         saveStateToLocalStorage(false, true);
@@ -5546,6 +5629,7 @@
           if (found) {
             targetTitle = (found.title || "").trim().toLowerCase();
             targetType = (found.type || "").trim().toLowerCase();
+            recordMediaTransition(getMediaCanonicalKey(found), "deleted");
             break;
           }
         }
@@ -5760,6 +5844,7 @@
       delete targetItem.ukReleaseDate;
       delete targetItem.upcomingSeason;
       targetItem.id = Date.now();
+      targetItem.updatedAt = new Date().toISOString();
       targetItem.addedByProfileId = activeProfile.id;
       targetItem.addedByProfileName = activeProfile.name;
       targetItem.platforms = (targetItem.platforms || []).filter(pl => pl !== "Cinema");
@@ -5773,6 +5858,7 @@
       if (!Array.isArray(activeProfile.library)) {
         activeProfile.library = [];
       }
+      recordMediaTransition(getMediaCanonicalKey(targetItem), "library");
       activeProfile.library.unshift(targetItem);
 
       saveStateToLocalStorage(false, true);
@@ -6030,8 +6116,11 @@
       delete libraryItem._ratedCount;
       delete libraryItem._activeMemberEntry;
       libraryItem.id = Date.now();
+      libraryItem.updatedAt = new Date().toISOString();
       libraryItem.addedByProfileId = activeProfile.id;
       libraryItem.addedByProfileName = activeProfile.name;
+
+      recordMediaTransition(getMediaCanonicalKey(libraryItem), "library");
 
       if (!Array.isArray(activeProfile.library)) {
         activeProfile.library = [];
@@ -7499,10 +7588,12 @@
           : autoDetectPlatforms(suggItem.title, genresList.join(", ")),
         scope: "household",
         collection: "",
+        updatedAt: new Date().toISOString(),
         addedByProfileId: activeProfile.id,
         addedByProfileName: activeProfile.name
       };
 
+      recordMediaTransition(getMediaCanonicalKey(newMedia), "library");
       activeProfile.library.unshift(newMedia);
 
       if (!Array.isArray(appState.dismissedSuggestions)) {
@@ -8068,7 +8159,10 @@
         householdCode: code
       }));
 
-      appState.profiles = mergeHouseholdProfiles(localOwnerProfiles, taggedRemoteProfiles, appState.deletedProfileIds || []);
+      appState.profiles = reconcileProfilesWithTransitions(
+        mergeHouseholdProfiles(localOwnerProfiles, taggedRemoteProfiles, appState.deletedProfileIds || []),
+        appState.mediaTransitions
+      );
       if (!appState.activeProfileId && appState.profiles.length > 0) {
         const ownProf = appState.profiles.find(p => p.ownerUserId === currentCloudUser.id) || appState.profiles[0];
         appState.activeProfileId = ownProf.id;
@@ -8136,8 +8230,8 @@
             });
           }
 
-          const existingTs = existing.ratingUpdatedAt || "";
-          const incomingTs = item.ratingUpdatedAt || "";
+          const existingTs = existing.ratingUpdatedAt || existing.updatedAt || "";
+          const incomingTs = item.ratingUpdatedAt || item.updatedAt || "";
           const primary = incomingTs > existingTs ? item : existing;
           byKey.set(k, {
             ...existing,
@@ -8218,14 +8312,17 @@
       const remoteGroupProfiles = Array.isArray(existingRow?.profiles) ? existingRow.profiles : [];
       const mergedProfiles = mergeHouseholdProfiles(localGroupProfiles, remoteGroupProfiles, appState.deletedProfileIds || []);
 
-      appState.profiles = mergeHouseholdProfiles(appState.profiles, mergedProfiles, appState.deletedProfileIds || []);
+      appState.profiles = reconcileProfilesWithTransitions(
+        mergeHouseholdProfiles(appState.profiles, mergedProfiles, appState.deletedProfileIds || []),
+        appState.mediaTransitions
+      );
 
       const { error } = await supabaseClient
         .from("shared_households")
         .upsert({
           invite_code: code,
           household_name: targetHouseholdName,
-          profiles: mergedProfiles,
+          profiles: appState.profiles.filter(p => areProfilesInSameHousehold(activeProfile, p)),
           updated_at: new Date().toISOString()
         }, { onConflict: "invite_code" });
 
@@ -8252,7 +8349,8 @@
           const row = payload.new;
           if (!row || !Array.isArray(row.profiles)) return;
 
-          appState.profiles = mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []);
+          const merged = mergeHouseholdProfiles(appState.profiles, row.profiles, appState.deletedProfileIds || []);
+          appState.profiles = reconcileProfilesWithTransitions(merged, appState.mediaTransitions);
           if (!appState.activeProfileId && appState.profiles.length > 0) {
             appState.activeProfileId = appState.profiles[0].id;
           }
@@ -8898,7 +8996,11 @@
             ...(appState.deletedProfileIds || []),
             ...(remote.deletedProfileIds || [])
           ]));
-          const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds);
+          const mergedTransitions = mergeMediaTransitions(appState.mediaTransitions || {}, remote.mediaTransitions || {});
+          const mergedProfiles = reconcileProfilesWithTransitions(
+            mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds),
+            mergedTransitions
+          );
           const resolvedApiKey = (remote.omdbApiKey && remote.omdbApiKey.trim())
             ? remote.omdbApiKey.trim()
             : getEffectiveOmdbApiKey();
@@ -8910,6 +9012,7 @@
             ...remote,
             profiles: mergedProfiles,
             deletedProfileIds: mergedDeletedIds,
+            mediaTransitions: mergedTransitions,
             accountEmail: currentCloudUser.email || remote.accountEmail || null,
             accountUserId: expectedUserId,
             omdbApiKey: resolvedApiKey,
@@ -8971,12 +9074,17 @@
               ...(appState.deletedProfileIds || []),
               ...(remote.deletedProfileIds || [])
             ]));
-            const mergedProfiles = mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds);
+            const mergedTransitions = mergeMediaTransitions(appState.mediaTransitions || {}, remote.mediaTransitions || {});
+            const mergedProfiles = reconcileProfilesWithTransitions(
+              mergeHouseholdProfiles(appState.profiles || [], remote.profiles || [], mergedDeletedIds),
+              mergedTransitions
+            );
             appState = {
               ...appState,
               ...remote,
               profiles: mergedProfiles,
               deletedProfileIds: mergedDeletedIds,
+              mediaTransitions: mergedTransitions,
               accountEmail: currentCloudUser.email || remote.accountEmail || null,
               accountUserId: subscribedUserId,
               viewSize: "compact",
