@@ -2018,7 +2018,6 @@
       <h1 class="splash-brand-title">Roll the Credits</h1>
       <div class="splash-divider"></div>
       <p class="splash-slogan">Your one-stop shop when you don't know what to watch.</p>
-      <span class="splash-skip-hint">Tap anywhere to enter</span>
     </div>
   </div>
 
@@ -3621,18 +3620,20 @@
       if (overlay) overlay.classList.remove("open");
     }
 
-    function scrollWindowToTop(modalBodySelector = null) {
+    function scrollWindowToTop() {
       try {
         window.scrollTo({ top: 0, behavior: "smooth" });
         document.documentElement.scrollTop = 0;
         document.body.scrollTop = 0;
-        if (modalBodySelector) {
-          const el = document.querySelector(modalBodySelector);
-          if (el) el.scrollTop = 0;
-        }
       } catch (e) {
         window.scrollTo(0, 0);
       }
+    }
+
+    function scrollModalBodyToTop(modalBodySelector) {
+      if (!modalBodySelector) return;
+      const el = document.querySelector(modalBodySelector);
+      if (el) el.scrollTop = 0;
     }
 
     function syncClearSearchBtn(inputId, btnId) {
@@ -4446,7 +4447,7 @@
       };
 
       document.getElementById("profileInfoModal").classList.add("open");
-      scrollWindowToTop("#profileInfoModal .modal-body");
+      scrollModalBodyToTop("#profileInfoModal .modal-body");
     }
 
     function closeProfileInfoModal() {
@@ -5303,7 +5304,7 @@
                   (item.type || "").trim().toLowerCase() === normType
         );
         if (updatedConsolidated) {
-          showInfoModal(updatedConsolidated, true);
+          showInfoModal(updatedConsolidated, true, true);
         }
       }
       showToast(`Rated "${refItem.title}" ${formatStarRatingValue(newRating)}/10 as ${activeProfile.name}`, "success");
@@ -5374,7 +5375,7 @@
       setImdbDropdownExpanded(false);
       updatePrefillInstructions();
       document.getElementById("addMediaModal").classList.add("open");
-      scrollWindowToTop("#addMediaModal .modal-body");
+      scrollModalBodyToTop("#addMediaModal .modal-body");
     }
 
     function closeAddMediaModal() {
@@ -5468,7 +5469,7 @@
       setImdbDropdownExpanded(false);
       updatePrefillInstructions();
       document.getElementById("addMediaModal").classList.add("open");
-      scrollWindowToTop("#addMediaModal .modal-body");
+      scrollModalBodyToTop("#addMediaModal .modal-body");
     }
 
     function updatePrefillInstructions() {
@@ -5938,7 +5939,7 @@
       document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
       document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
-      scrollWindowToTop("#confirmDeleteModal .modal-body");
+      scrollModalBodyToTop("#confirmDeleteModal .modal-body");
     }
 
     function requestDeleteFromWatched(id) {
@@ -5956,7 +5957,7 @@
       document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
       document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
-      scrollWindowToTop("#confirmDeleteModal .modal-body");
+      scrollModalBodyToTop("#confirmDeleteModal .modal-body");
     }
 
     function closeDeleteConfirmModal() {
@@ -6268,7 +6269,7 @@
       document.getElementById("deleteConfirmTitleName").innerText = `"${targetItem.title}"`;
       document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
-      scrollWindowToTop("#confirmDeleteModal .modal-body");
+      scrollModalBodyToTop("#confirmDeleteModal .modal-body");
     }
 
     // Star Rating Modal Logic
@@ -6342,7 +6343,7 @@
 
       renderRateModalStars();
       document.getElementById("rateMediaModal").classList.add("open");
-      scrollWindowToTop("#rateMediaModal .modal-body");
+      scrollModalBodyToTop("#rateMediaModal .modal-body");
     }
 
     function openRateModalForSuggested(title) {
@@ -6362,7 +6363,7 @@
 
       renderRateModalStars();
       document.getElementById("rateMediaModal").classList.add("open");
-      scrollWindowToTop("#rateMediaModal .modal-body");
+      scrollModalBodyToTop("#rateMediaModal .modal-body");
     }
 
     function closeRateModal() {
@@ -6907,8 +6908,10 @@
       seasonsSection.style.display = "block";
     }
 
-    function showInfoModal(item, isWatched) {
+    function showInfoModal(item, isWatched, preserveScroll = false) {
       const modal = document.getElementById("infoMediaModal");
+      const modalBodyEl = modal ? modal.querySelector(".modal-body") : null;
+      const savedScrollTop = (preserveScroll && modalBodyEl) ? modalBodyEl.scrollTop : 0;
       if (modal) modal.dataset.activeItemId = String(item.id || "");
 
       if (item.isCollection) {
@@ -7002,7 +7005,11 @@
         if (seasonsSectionCol) seasonsSectionCol.style.display = "none";
 
         document.getElementById("infoMediaModal").classList.add("open");
-        scrollWindowToTop("#infoMediaModal .modal-body");
+        if (preserveScroll && modalBodyEl) {
+          modalBodyEl.scrollTop = savedScrollTop;
+        } else {
+          scrollModalBodyToTop("#infoMediaModal .modal-body");
+        }
         return;
       }
 
@@ -7189,7 +7196,11 @@
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
-      scrollWindowToTop("#infoMediaModal .modal-body");
+      if (preserveScroll && modalBodyEl) {
+        modalBodyEl.scrollTop = savedScrollTop;
+      } else {
+        scrollModalBodyToTop("#infoMediaModal .modal-body");
+      }
     }
 
     function toggleSeasonStatus(id, seasonNum, isChecked) {
@@ -8055,7 +8066,7 @@
       }
 
       document.getElementById("infoMediaModal").classList.add("open");
-      scrollWindowToTop("#infoMediaModal .modal-body");
+      scrollModalBodyToTop("#infoMediaModal .modal-body");
     }
 
     async function renderSuggested(forceRefresh = true) {
@@ -8904,7 +8915,7 @@
                 item => (item.title || "").trim().toLowerCase() === activeTitle
               );
               if (updatedWatched) {
-                showInfoModal(updatedWatched, true);
+                showInfoModal(updatedWatched, true, true);
               }
             }
           }
@@ -9133,11 +9144,6 @@
             pullLatestCloudUpdates(true);
           }
         });
-        window.addEventListener("focus", () => {
-          if (isCloudConnected && currentCloudUser && isCloudHydrated) {
-            pullLatestCloudUpdates(true);
-          }
-        });
         window.addEventListener("online", () => {
           if (isCloudConnected && currentCloudUser && isCloudHydrated) {
             pullLatestCloudUpdates(true);
@@ -9302,7 +9308,7 @@
         renderSignInFormInOverlay();
       }
       overlay.classList.add("open");
-      scrollWindowToTop("#supabaseAuthOverlay .supabase-auth-container");
+      scrollModalBodyToTop("#supabaseAuthOverlay .supabase-auth-container");
     }
 
     function closeSupabaseAuthOverlay() {
