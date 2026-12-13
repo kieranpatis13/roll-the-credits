@@ -3102,6 +3102,10 @@
                 <button class="btn btn-secondary" onclick="exportWatchlistData()" style="flex: 1;">
                   <i class="fa-solid fa-download"></i> Export Watchlist Backup
                 </button>
+                <button class="btn btn-secondary" onclick="triggerImportWatchlistBackup()" style="flex: 1;">
+                  <i class="fa-solid fa-upload"></i> Recover / Import Backup
+                </button>
+                <input type="file" id="importBackupFileInput" accept="application/json,.json" style="display: none;" onchange="handleImportWatchlistBackupFile(event)">
                 <button class="btn btn-primary" onclick="triggerResetHousehold()" style="flex: 1; background-color: var(--brand);">
                   <i class="fa-solid fa-trash-arrow-up"></i> Reset Household Database
                 </button>
@@ -9130,6 +9134,65 @@
       }
     }
 
+    function triggerImportWatchlistBackup() {
+      const fileInput = document.getElementById("importBackupFileInput");
+      if (fileInput) {
+        fileInput.value = "";
+        fileInput.click();
+      }
+    }
+
+    function handleImportWatchlistBackupFile(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || "{}"));
+          const candidateRaw = parsed?.state || parsed?.data || parsed;
+          const importedState = sanitizeLoadedState(candidateRaw);
+
+          if (!importedState.profiles || importedState.profiles.length === 0) {
+            showToast("Backup file did not contain any profiles to recover.", "error");
+            return;
+          }
+
+          const mergedTransitions = mergeMediaTransitions(
+            appState.mediaTransitions || {},
+            importedState.mediaTransitions || {}
+          );
+          const mergedProfiles = reconcileProfilesWithTransitions(
+            mergeHouseholdProfiles(appState.profiles || [], importedState.profiles || [], appState.deletedProfileIds || []),
+            mergedTransitions
+          );
+
+          appState = {
+            ...importedState,
+            ...appState,
+            profiles: mergedProfiles,
+            activeProfileId: appState.activeProfileId || importedState.activeProfileId || (mergedProfiles[0]?.id ?? null),
+            sharedHouseholdCode: appState.sharedHouseholdCode || importedState.sharedHouseholdCode || null,
+            mediaTransitions: mergedTransitions
+          };
+
+          if (currentCloudUser) {
+            appState.accountUserId = currentCloudUser.id;
+            appState.accountEmail = currentCloudUser.email || appState.accountEmail || null;
+          }
+
+          saveStateToLocalStorage(false, true);
+          applySystemSettingsToInputs();
+          applySyncedStateToUI(false);
+          showToast(`Recovered ${mergedProfiles.length} profile${mergedProfiles.length === 1 ? "" : "s"} from backup!`, "success");
+        } catch (err) {
+          console.warn("Backup import error:", err);
+          showToast("Invalid JSON backup file.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function triggerResetHousehold() {
       appState = createFreshAppState();
       saveStateToLocalStorage(false, true);
@@ -9472,98 +9535,204 @@
       );
     }
 
+    function extractStateFromCloudRow(row) {
+      if (!row || typeof row !== "object") return null;
+
+      const jsonCols = ["state", "data", "app_state", "watchlist_data", "watchlist", "payload", "content", "json_data"];
+      for (const col of jsonCols) {
+        let val = row[col];
+        if (typeof val === "string") {
+          try {
+            val = JSON.parse(val);
+          } catch (e) {
+            val = null;
+          }
+        }
+        if (val && typeof val === "object") {
+          if (Array.isArray(val)) {
+            return { profiles: val };
+          }
+          if (Array.isArray(val.profiles) || val.sharedHouseholdCode || val.mediaTransitions) {
+            return val;
+          }
+        }
+      }
+
+      // Reconstruct from flat columns if the table stores profiles directly
+      let flatProfiles = row.profiles;
+      if (typeof flatProfiles === "string") {
+        try {
+          flatProfiles = JSON.parse(flatProfiles);
+        } catch (e) {
+          flatProfiles = null;
+        }
+      }
+
+      if (Array.isArray(flatProfiles)) {
+        return {
+          profiles: flatProfiles,
+          activeProfileId: row.active_profile_id ?? row.activeProfileId ?? null,
+          sharedHouseholdCode: row.shared_household_code || row.household_code || row.invite_code || null,
+          deletedProfileIds: Array.isArray(row.deleted_profile_ids) ? row.deleted_profile_ids : [],
+          mediaTransitions: (row.media_transitions && typeof row.media_transitions === "object") ? row.media_transitions : {},
+          omdbApiKey: row.omdb_api_key || row.omdbApiKey || DEFAULT_OMDB_API_KEY,
+          tmdbApiKey: row.tmdb_api_key || row.tmdbApiKey || "",
+          settingsLanguage: row.settings_language || row.settingsLanguage || "en",
+          settingsCountry: row.settings_country || row.settingsCountry || "uk",
+          settingsRollSpeed: row.settings_roll_speed || row.settingsRollSpeed || "cinematic"
+        };
+      }
+
+      return null;
+    }
+
+    function extractStateFromAuthMetadata(userObj) {
+      const meta = userObj?.user_metadata;
+      if (!meta || typeof meta !== "object") return null;
+      const metaKeys = ["rtc_cloud_state", "appState", "app_state", "state", "watchlists", "data", "profiles"];
+      for (const key of metaKeys) {
+        let val = meta[key];
+        if (typeof val === "string") {
+          try {
+            val = JSON.parse(val);
+          } catch (e) {
+            val = null;
+          }
+        }
+        if (val && typeof val === "object") {
+          if (Array.isArray(val)) return { profiles: val };
+          if (Array.isArray(val.profiles) || val.sharedHouseholdCode || val.mediaTransitions) {
+            return val;
+          }
+        }
+      }
+      return null;
+    }
+
+    function recoverLegacyLocalStorageForUser(user) {
+      if (!user) return null;
+      const emailLower = String(user.email || "").trim().toLowerCase();
+      const candidateKeys = [LEGACY_STORAGE_KEY, GUEST_STORAGE_KEY];
+
+      // Also scan any previous rollTheCredits_state* keys in localStorage
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("rollTheCredits_state") && k !== getStorageKeyForUserId(user.id) && !candidateKeys.includes(k)) {
+            candidateKeys.push(k);
+          }
+        }
+      } catch (e) {}
+
+      let recoveredMerged = null;
+      for (const key of candidateKeys) {
+        const candidate = loadStateFromStorageKey(key);
+        if (!candidate || !Array.isArray(candidate.profiles) || candidate.profiles.length === 0) continue;
+
+        const belongsToAnotherUser =
+          (candidate.accountUserId && candidate.accountUserId !== user.id) ||
+          (candidate.accountEmail && emailLower && candidate.accountEmail.toLowerCase() !== emailLower);
+
+        if (belongsToAnotherUser) continue;
+
+        const matchingOrUnclaimedProfiles = candidate.profiles.filter(p => {
+          if (p.ownerUserId && p.ownerUserId !== user.id) return false;
+          if (p.ownerEmail && emailLower && p.ownerEmail.toLowerCase() !== emailLower) return false;
+          return true;
+        });
+
+        if (matchingOrUnclaimedProfiles.length === 0) continue;
+
+        const stampedProfiles = matchingOrUnclaimedProfiles.map(p => ({
+          ...p,
+          ownerUserId: p.ownerUserId || user.id,
+          ownerEmail: p.ownerEmail || user.email || null
+        }));
+
+        if (!recoveredMerged) {
+          recoveredMerged = {
+            ...candidate,
+            accountUserId: user.id,
+            accountEmail: user.email || null,
+            profiles: stampedProfiles
+          };
+        } else {
+          recoveredMerged.profiles = mergeHouseholdProfiles(
+            recoveredMerged.profiles,
+            stampedProfiles,
+            recoveredMerged.deletedProfileIds || []
+          );
+          recoveredMerged.mediaTransitions = mergeMediaTransitions(
+            recoveredMerged.mediaTransitions || {},
+            candidate.mediaTransitions || {}
+          );
+          if (!recoveredMerged.sharedHouseholdCode && candidate.sharedHouseholdCode) {
+            recoveredMerged.sharedHouseholdCode = candidate.sharedHouseholdCode;
+          }
+        }
+      }
+
+      return recoveredMerged;
+    }
+
     function getCandidateCloudTargets(userId, email, stateObj) {
       const nowIso = new Date().toISOString();
-      const allCandidates = [
-        {
-          key: "user_watchlists:state",
-          kind: "table",
-          table: "user_watchlists",
-          selectCol: "state",
-          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_watchlists:data",
-          kind: "table",
-          table: "user_watchlists",
-          selectCol: "data",
-          payload: { user_id: userId, data: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_watchlists:watchlist_data",
-          kind: "table",
-          table: "user_watchlists",
-          selectCol: "watchlist_data",
-          payload: { user_id: userId, watchlist_data: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_watchlists:app_state",
-          kind: "table",
-          table: "user_watchlists",
-          selectCol: "app_state",
-          payload: { user_id: userId, app_state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "watchlists:state",
-          kind: "table",
-          table: "watchlists",
-          selectCol: "state",
-          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "watchlists:data",
-          kind: "table",
-          table: "watchlists",
-          selectCol: "data",
-          payload: { user_id: userId, data: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_profiles:app_state",
-          kind: "table",
-          table: "user_profiles",
-          selectCol: "app_state",
-          payload: { user_id: userId, app_state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_profiles:state",
-          kind: "table",
-          table: "user_profiles",
-          selectCol: "state",
-          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "profiles:app_state",
-          kind: "table",
-          table: "profiles",
-          selectCol: "app_state",
-          payload: { id: userId, app_state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "profiles:state",
-          kind: "table",
-          table: "profiles",
-          selectCol: "state",
-          payload: { id: userId, state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_sync_data:state",
-          kind: "table",
-          table: "user_sync_data",
-          selectCol: "state",
-          payload: { user_id: userId, state: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "user_sync_data:data",
-          kind: "table",
-          table: "user_sync_data",
-          selectCol: "data",
-          payload: { user_id: userId, data: stateObj, updated_at: nowIso }
-        },
-        {
-          key: "auth:user_metadata",
-          kind: "auth_metadata"
-        }
+      const baseWriteData = {
+        state: stateObj,
+        data: stateObj,
+        app_state: stateObj,
+        watchlist_data: stateObj,
+        profiles: stateObj?.profiles || [],
+        shared_household_code: stateObj?.sharedHouseholdCode || null,
+        deleted_profile_ids: stateObj?.deletedProfileIds || [],
+        media_transitions: stateObj?.mediaTransitions || {}
+      };
+
+      const tableSpecs = [
+        { table: "user_watchlists", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data", "watchlist_data", "app_state", "profiles"] },
+        { table: "watchlists", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data", "watchlist", "profiles"] },
+        { table: "user_profiles", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["app_state", "state", "data", "profiles"] },
+        { table: "profiles", matchCols: ["id", "user_id", "email"], writeCols: ["app_state", "state", "data", "profiles"] },
+        { table: "user_data", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data", "app_state", "profiles"] },
+        { table: "app_states", matchCols: ["user_id", "email", "id"], writeCols: ["state", "data", "app_state"] },
+        { table: "roll_the_credits", matchCols: ["user_id", "email", "id"], writeCols: ["state", "data", "app_state", "profiles"] },
+        { table: "user_sync_data", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data"] }
       ];
+
+      const allCandidates = [];
+      tableSpecs.forEach(spec => {
+        spec.matchCols.forEach(matchCol => {
+          const matchVal = (matchCol === "email" || matchCol === "user_email") ? email : userId;
+          if (!matchVal) return;
+
+          spec.writeCols.forEach(writeCol => {
+            const payload = {
+              [matchCol]: matchVal,
+              [writeCol]: baseWriteData[writeCol],
+              updated_at: nowIso
+            };
+            if (writeCol === "profiles") {
+              payload.shared_household_code = baseWriteData.shared_household_code;
+              payload.deleted_profile_ids = baseWriteData.deleted_profile_ids;
+              payload.media_transitions = baseWriteData.media_transitions;
+            }
+            allCandidates.push({
+              key: `${spec.table}:${matchCol}:${writeCol}`,
+              kind: "table",
+              table: spec.table,
+              matchCol,
+              matchVal,
+              writeCol,
+              payload
+            });
+          });
+        });
+      });
+
+      allCandidates.push({
+        key: "auth:user_metadata",
+        kind: "auth_metadata"
+      });
 
       if (resolvedCloudSyncTarget) {
         allCandidates.sort((a, b) => (a.key === resolvedCloudSyncTarget ? -1 : b.key === resolvedCloudSyncTarget ? 1 : 0));
@@ -9587,15 +9756,26 @@
         mergedTransitions
       );
 
+      // Remote non-null settings and active/household IDs must NOT be overwritten by empty/default initial state
+      const resolvedActiveId =
+        (mergedProfiles.some(p => p.id === appState.activeProfileId) ? appState.activeProfileId : null) ||
+        (mergedProfiles.some(p => p.id === remoteState.activeProfileId) ? remoteState.activeProfileId : null) ||
+        (mergedProfiles[0]?.id ?? null);
+
       appState = {
-        ...remoteState,
         ...appState,
+        ...remoteState,
         accountUserId: currentCloudUser.id,
-        accountEmail: currentCloudUser.email || appState.accountEmail || remoteState.accountEmail || null,
+        accountEmail: currentCloudUser.email || remoteState.accountEmail || appState.accountEmail || null,
         profiles: mergedProfiles,
+        activeProfileId: resolvedActiveId,
         deletedProfileIds: mergedDeletedIds,
         mediaTransitions: mergedTransitions,
-        sharedHouseholdCode: appState.sharedHouseholdCode || remoteState.sharedHouseholdCode || null
+        sharedHouseholdCode: remoteState.sharedHouseholdCode || appState.sharedHouseholdCode || null,
+        omdbApiKey: (remoteState.omdbApiKey && remoteState.omdbApiKey !== DEFAULT_OMDB_API_KEY)
+          ? remoteState.omdbApiKey
+          : (appState.omdbApiKey || remoteState.omdbApiKey || DEFAULT_OMDB_API_KEY),
+        tmdbApiKey: remoteState.tmdbApiKey || appState.tmdbApiKey || ""
       };
       saveStateToLocalStorage(true);
     }
@@ -9631,10 +9811,9 @@
             continue;
           }
 
-          const conflictCol = candidate.payload.id !== undefined ? "id" : "user_id";
           const { error } = await supabaseClient
             .from(candidate.table)
-            .upsert(candidate.payload, { onConflict: conflictCol });
+            .upsert(candidate.payload, { onConflict: candidate.matchCol });
 
           if (!error) {
             resolvedCloudSyncTarget = candidate.key;
@@ -9662,6 +9841,53 @@
       }
     }
 
+    async function recoverHouseholdMembershipByEmail(user) {
+      if (!supabaseClient || !user) return false;
+      const emailLower = String(user.email || "").trim().toLowerCase();
+      if (!emailLower && !user.id) return false;
+
+      try {
+        const { data: rows, error } = await supabaseClient
+          .from("shared_households")
+          .select("*")
+          .limit(50);
+
+        if (error || !Array.isArray(rows)) return false;
+
+        let foundAny = false;
+        for (const hhRow of rows) {
+          const hhProfiles = Array.isArray(hhRow.profiles) ? hhRow.profiles : [];
+          const hasMember = hhProfiles.some(
+            p => (p.ownerUserId && p.ownerUserId === user.id) ||
+                 (p.ownerEmail && emailLower && p.ownerEmail.toLowerCase() === emailLower)
+          );
+          if (!hasMember) continue;
+
+          foundAny = true;
+          if (hhRow.invite_code && !appState.sharedHouseholdCode) {
+            appState.sharedHouseholdCode = hhRow.invite_code;
+          }
+          const mergedTransitions = mergeMediaTransitions(
+            appState.mediaTransitions || {},
+            hhRow.media_transitions || {}
+          );
+          appState.mediaTransitions = mergedTransitions;
+          appState.profiles = reconcileProfilesWithTransitions(
+            mergeHouseholdProfiles(appState.profiles || [], hhProfiles, appState.deletedProfileIds || []),
+            mergedTransitions
+          ).map(p => ({ ...p, householdCode: appState.sharedHouseholdCode || p.householdCode || null }));
+        }
+
+        if (foundAny) {
+          saveStateToLocalStorage(true);
+        }
+        return foundAny;
+      } catch (e) {
+        console.warn("Shared households recovery scan skipped:", e);
+        return false;
+      }
+    }
+
     async function refreshFromSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
       try {
@@ -9674,47 +9900,58 @@
         let loadedRemoteRaw = null;
         let lastErr = null;
         let querySucceeded = false;
+        const checkedTableQueries = new Set();
 
         for (const candidate of candidates) {
           if (candidate.kind === "auth_metadata") {
             const { data: userRes, error: userErr } = await supabaseClient.auth.getUser();
             if (!userErr && userRes && userRes.user) {
               currentCloudUser = userRes.user;
-              resolvedCloudSyncTarget = candidate.key;
-              querySucceeded = true;
-              loadedRemoteRaw = userRes.user.user_metadata?.rtc_cloud_state || null;
-              break;
+              const metaPayload = extractStateFromAuthMetadata(userRes.user);
+              if (metaPayload) {
+                resolvedCloudSyncTarget = candidate.key;
+                querySucceeded = true;
+                loadedRemoteRaw = metaPayload;
+                break;
+              }
+              if (!querySucceeded) {
+                resolvedCloudSyncTarget = candidate.key;
+                querySucceeded = true;
+              }
+              continue;
             }
-            if (currentCloudUser?.user_metadata?.rtc_cloud_state) {
+            const cachedMetaPayload = extractStateFromAuthMetadata(currentCloudUser);
+            if (cachedMetaPayload) {
               resolvedCloudSyncTarget = candidate.key;
               querySucceeded = true;
-              loadedRemoteRaw = currentCloudUser.user_metadata.rtc_cloud_state;
+              loadedRemoteRaw = cachedMetaPayload;
               break;
             }
             if (userErr) lastErr = userErr;
             continue;
           }
 
-          const matchCol = candidate.payload.id !== undefined ? "id" : "user_id";
+          const querySig = `${candidate.table}:${candidate.matchCol}:${candidate.matchVal}`;
+          if (checkedTableQueries.has(querySig)) continue;
+          checkedTableQueries.add(querySig);
+
           const { data, error } = await supabaseClient
             .from(candidate.table)
             .select("*")
-            .eq(matchCol, currentCloudUser.id)
+            .eq(candidate.matchCol, candidate.matchVal)
             .maybeSingle();
 
           if (!error) {
-            resolvedCloudSyncTarget = candidate.key;
             querySucceeded = true;
             if (data) {
-              loadedRemoteRaw =
-                data[candidate.selectCol] ||
-                data.state ||
-                data.data ||
-                data.watchlist_data ||
-                data.app_state ||
-                null;
+              const extracted = extractStateFromCloudRow(data);
+              if (extracted) {
+                resolvedCloudSyncTarget = candidate.key;
+                loadedRemoteRaw = extracted;
+                break;
+              }
             }
-            break;
+            continue;
           }
           lastErr = error;
         }
@@ -9726,6 +9963,12 @@
         if (loadedRemoteRaw) {
           applyRemoteStatePayload(loadedRemoteRaw);
         }
+
+        // If user tables returned no profiles yet, check if this email belongs to a shared_households row
+        if (!appState.profiles || appState.profiles.length === 0) {
+          await recoverHouseholdMembershipByEmail(currentCloudUser);
+        }
+
         lastCloudSyncError = null;
       } catch (err) {
         lastCloudSyncError = err.message || "Failed to fetch cloud state";
@@ -9756,26 +9999,32 @@
         !resolvedCloudSyncTarget.startsWith("auth:");
 
       if (hasPostgresUserTable) {
-        const [activeTable, activeCol] = resolvedCloudSyncTarget.split(":");
-        const filterCol = activeTable === "profiles" && (activeCol === "app_state" || activeCol === "state") ? "id" : "user_id";
-        try {
-          cloudRealtimeChannel = supabaseClient
-            .channel(`rtc-user-${currentCloudUser.id}`)
-            .on(
-              "postgres_changes",
-              {
-                event: "*",
-                schema: "public",
-                table: activeTable,
-                filter: `${filterCol}=eq.${currentCloudUser.id}`
-              },
-              () => {
-                pullLatestCloudUpdates(true);
-              }
-            )
-            .subscribe();
-        } catch (e) {
-          console.warn("Realtime user channel subscription skipped:", e);
+        const parts = resolvedCloudSyncTarget.split(":");
+        const activeTable = parts[0];
+        const filterCol = parts.length >= 3 ? parts[1] : "user_id";
+        const filterVal = (filterCol === "email" || filterCol === "user_email")
+          ? currentCloudUser.email
+          : currentCloudUser.id;
+        if (activeTable && filterCol && filterVal) {
+          try {
+            cloudRealtimeChannel = supabaseClient
+              .channel(`rtc-user-${currentCloudUser.id}`)
+              .on(
+                "postgres_changes",
+                {
+                  event: "*",
+                  schema: "public",
+                  table: activeTable,
+                  filter: `${filterCol}=eq.${filterVal}`
+                },
+                () => {
+                  pullLatestCloudUpdates(true);
+                }
+              )
+              .subscribe();
+          } catch (e) {
+            console.warn("Realtime user channel subscription skipped:", e);
+          }
         }
       }
 
@@ -9906,15 +10155,28 @@
       inFlightAuthPromise = (async () => {
         isCloudConnected = true;
         currentCloudUser = user;
+        isCloudHydrated = false;
 
         const userCached = loadStateFromStorageKey(getStorageKeyForUserId(user.id));
-        if (userCached) {
+        const legacyRecovered = recoverLegacyLocalStorageForUser(user);
+
+        if (userCached && Array.isArray(userCached.profiles) && userCached.profiles.length > 0) {
           appState = userCached;
+          if (legacyRecovered && legacyRecovered.profiles.length > 0) {
+            appState.profiles = reconcileProfilesWithTransitions(
+              mergeHouseholdProfiles(appState.profiles, legacyRecovered.profiles, appState.deletedProfileIds || []),
+              appState.mediaTransitions || {}
+            );
+          }
+        } else if (legacyRecovered && legacyRecovered.profiles.length > 0) {
+          appState = legacyRecovered;
         } else {
-          appState = createFreshAppState();
+          appState = userCached || createFreshAppState();
           appState.accountUserId = user.id;
           appState.accountEmail = user.email || null;
         }
+
+        const hadLocalProfilesBeforeCloud = Array.isArray(appState.profiles) && appState.profiles.length > 0;
 
         await refreshFromSupabase();
 
@@ -9928,6 +10190,12 @@
 
         isCloudHydrated = true;
         saveStateToLocalStorage(true);
+
+        // If legacy local profiles were recovered and remote cloud was empty, persist them to cloud now
+        if (hadLocalProfilesBeforeCloud && Array.isArray(appState.profiles) && appState.profiles.length > 0) {
+          await syncToSupabase();
+        }
+
         await setupRealtimeSubscriptions();
         closeSupabaseAuthOverlay();
         updateDbStatusBadge();
