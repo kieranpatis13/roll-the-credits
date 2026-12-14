@@ -11216,11 +11216,13 @@
         );
 
         if (upsertErr) {
-          // If user_sync_data is blocked by RLS, fall back to compact user_metadata backup while surfacing the RLS guidance
-          const isRlsErr = String(upsertErr.code || "") === "42501" ||
-            String(upsertErr.message || "").toLowerCase().includes("row-level security");
+          // If user_sync_data is blocked by RLS or table GRANT permissions (42501), fall back to compact user_metadata backup
+          const errMsgLower = String(upsertErr.message || "").toLowerCase();
+          const isPermissionOrRlsErr = String(upsertErr.code || "") === "42501" ||
+            errMsgLower.includes("row-level security") ||
+            errMsgLower.includes("permission denied");
 
-          if (isRlsErr) {
+          if (isPermissionOrRlsErr) {
             clearResolvedCloudSyncTarget();
             const compactBackup = buildCompactMetadataSnapshot(appState);
             const { data: metaRes, error: metaErr } = await withTimeout(
@@ -11333,29 +11335,13 @@
           setResolvedCloudSyncTarget("user_sync_data");
           loadedRemoteRaw = extractStateFromCloudRow(data);
         } else if (error) {
-          throw error;
-        }
-
-        // Legacy fallback migration if user_sync_data has no row yet
-        if (!loadedRemoteRaw) {
-          const legacyTables = ["user_states", "watchlists"];
-          for (const tbl of legacyTables) {
-            const { data: legData, error: legErr } = await withTimeout(
-              supabaseClient
-                .from(tbl)
-                .select("*")
-                .eq("user_id", currentCloudUser.id)
-                .maybeSingle(),
-              6000,
-              `Legacy ${tbl} read`
-            );
-            if (!legErr && legData) {
-              const extracted = extractStateFromCloudRow(legData);
-              if (extracted) {
-                loadedRemoteRaw = extracted;
-                break;
-              }
-            }
+          const readErrLower = String(error.message || "").toLowerCase();
+          const isReadPermOrMissingErr =
+            String(error.code || "") === "42501" ||
+            readErrLower.includes("permission denied") ||
+            isMissingSchemaTableOrColumnError(error);
+          if (!isReadPermOrMissingErr) {
+            throw error;
           }
         }
 
