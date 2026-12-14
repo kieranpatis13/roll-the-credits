@@ -11155,15 +11155,19 @@
       updateDbStatusBadge();
 
       try {
-        // Ensure active session JWT is fresh so auth.uid() matches user_id under RLS
-        const { data: sessData } = await withTimeout(
+        // Ensure active session JWT (Bearer token) is present so auth.uid() matches user_id under RLS
+        const { data: sessData, error: sessErr } = await withTimeout(
           supabaseClient.auth.getSession(),
           6000,
           "Session check"
         );
-        const activeUser = sessData?.session?.user || currentCloudUser;
-        if (!activeUser || !activeUser.id) {
-          throw new Error("No active authenticated session. Please sign in again.");
+        const activeSession = sessData?.session || null;
+        const activeUser = activeSession?.user || null;
+
+        if (sessErr || !activeSession || !activeSession.access_token || !activeUser || !activeUser.id) {
+          isCloudConnected = false;
+          currentCloudUser = null;
+          throw new Error("No active sign-in session (missing Bearer token). Please sign in to Cloud Sync; changes are saved locally.");
         }
         currentCloudUser = activeUser;
 
@@ -11214,7 +11218,7 @@
               "Metadata fallback sync"
             );
             if (metaErr) {
-              throw new Error(`RLS policy rejected write (${upsertErr.message}) and metadata fallback failed: ${metaErr.message}`);
+              throw new Error(`RLS policy rejected (${upsertErr.message}). Check that you are signed in with a confirmed account and run the user_sync_data RLS policy in Supabase.`);
             }
             if (metaRes && metaRes.user) currentCloudUser = metaRes.user;
             recordSyncSuccess();
@@ -11233,9 +11237,14 @@
           await pushToSharedHousehold(appState.sharedHouseholdCode);
         }
       } catch (err) {
-        const diagMsg = await diagnoseSupabaseReachability(err);
-        const isNetErr = err instanceof TypeError || /failed to fetch|networkerror|load failed|timed out|offline|cors|cannot reach/i.test(diagMsg);
-        recordSyncFailure(diagMsg, isNetErr);
+        const rawMsg = String(err?.message || err || "");
+        if (/missing bearer token|no active sign-in session|invalid jwt|jwt expired/i.test(rawMsg)) {
+          recordSyncFailure("Sign-in session required for Cloud Sync. Changes are saved locally.", false);
+        } else {
+          const diagMsg = await diagnoseSupabaseReachability(err);
+          const isNetErr = err instanceof TypeError || /failed to fetch|networkerror|load failed|timed out|offline|cors|cannot reach/i.test(diagMsg);
+          recordSyncFailure(diagMsg, isNetErr);
+        }
         console.warn("Supabase sync error:", err);
       } finally {
         isCloudSyncInFlight = false;
