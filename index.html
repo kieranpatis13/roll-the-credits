@@ -68,6 +68,9 @@
       width: 100%;
       max-width: 100%;
       overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
 
     body {
@@ -82,6 +85,7 @@
       flex-direction: column;
       min-height: 100vh;
       width: 100%;
+      overflow-x: clip;
     }
 
     /* Top Navigation bar */
@@ -287,11 +291,18 @@
 
     /* Main Area Containers */
     .app-main {
-      flex: 1;
+      flex: 1 0 auto;
       padding: 24px clamp(14px, 3vw, 28px);
       max-width: 1440px;
       width: 100%;
       margin: 0 auto;
+      overflow: visible;
+    }
+
+    .app-view {
+      display: none;
+      animation: fadeIn var(--transition-smooth);
+      overflow: visible;
     }
 
     .app-view {
@@ -458,9 +469,11 @@
     /* Cards Grid */
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 14px;
-      margin-top: 15px;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+      align-items: stretch;
+      width: 100%;
     }
 
     .media-card {
@@ -473,32 +486,31 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      height: 100%;
-      min-height: 365px;
       min-width: 0;
+      width: 100%;
     }
 
     .cards-grid.size-compact {
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 16px;
     }
 
     .cards-grid.size-compact .media-card {
-      height: 100%;
-      min-height: 365px;
+      min-height: 0;
     }
 
     .cards-grid.size-compact .media-poster-wrapper {
-      height: 215px;
-      flex: 0 0 215px;
+      height: 245px;
+      flex: 0 0 245px;
     }
 
     .cards-grid.size-compact .media-card-info {
-      padding: 11px;
+      padding: 12px;
+      gap: 6px;
     }
 
     .cards-grid.size-compact .media-title {
-      font-size: 13.5px;
+      font-size: 14px;
     }
 
     .cards-grid.size-compact .media-meta-row {
@@ -514,9 +526,10 @@
 
     .media-poster-wrapper {
       position: relative;
-      height: 215px;
-      flex: 0 0 215px;
-      background-color: #0b0c10;
+      width: 100%;
+      height: 245px;
+      flex: 0 0 245px;
+      background: radial-gradient(circle at center, #161b26 0%, #090b0f 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -526,7 +539,9 @@
     .media-poster {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
       transition: var(--transition-smooth);
       cursor: zoom-in;
     }
@@ -586,11 +601,62 @@
     }
 
     .media-card-info {
-      padding: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      flex: 1;
+      flex: 1 1 auto;
       justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .media-card-info > div:first-child {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .media-title-row {
+      margin-bottom: 2px;
+      min-width: 0;
+    }
+
+    .media-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .media-meta-row {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .media-genres {
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .card-actions-overlay {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 8px;
     }
 
     .media-title-row {
@@ -2023,8 +2089,26 @@
     /* Profile Favourites Grid with OMDb Metadata */
     .fav-cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
       gap: 12px;
+      align-items: stretch;
+    }
+
+    .fav-cards-grid .media-card {
+      min-height: 0;
+    }
+
+    .fav-cards-grid .media-poster-wrapper {
+      height: 195px;
+      flex: 0 0 195px;
+    }
+
+    .fav-cards-grid .media-card-info {
+      padding: 10px;
+    }
+
+    .fav-cards-grid .media-title {
+      font-size: 13px;
     }
 
     .fav-cards-grid .media-card {
@@ -2195,7 +2279,14 @@
         width: 100%;
         max-width: 100%;
         overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
         position: relative;
+      }
+      body {
+        -webkit-text-size-adjust: 100%;
+        padding-bottom: calc(84px + env(safe-area-inset-bottom));
       }
       body {
         -webkit-text-size-adjust: 100%;
@@ -2312,8 +2403,9 @@
       .app-main {
         width: 100%;
         max-width: 100%;
-        padding: 14px 12px 24px 12px;
+        padding: 14px 12px 32px 12px;
         overflow-x: hidden;
+        overflow-y: visible;
       }
       .app-view {
         width: 100%;
@@ -2417,26 +2509,27 @@
       .cards-grid,
       .cards-grid.size-compact {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 10px;
         margin-top: 10px;
         width: 100%;
+        align-items: stretch;
       }
       .media-card,
       .cards-grid.size-compact .media-card {
         min-width: 0;
         width: 100%;
-        min-height: 335px;
+        min-height: 0;
         border-radius: 12px;
       }
       .media-poster-wrapper,
       .cards-grid.size-compact .media-poster-wrapper {
-        height: 170px;
-        flex: 0 0 170px;
+        height: 195px;
+        flex: 0 0 195px;
       }
       .media-card-info,
       .cards-grid.size-compact .media-card-info {
-        padding: 8px;
-        gap: 4px;
+        padding: 9px;
+        gap: 6px;
         min-width: 0;
       }
       .media-title {
@@ -2784,11 +2877,11 @@
         gap: 8px;
       }
       .cards-grid.size-compact .media-poster-wrapper {
-        height: 155px;
-        flex: 0 0 155px;
+        height: 175px;
+        flex: 0 0 175px;
       }
       .cards-grid.size-compact .media-card {
-        min-height: 320px;
+        min-height: 0;
       }
       .profiles-grid {
         gap: 8px;
@@ -3653,6 +3746,71 @@
               </div>
             </div>
 
+            <!-- Household Sync & Invites Section -->
+            <div class="form-field form-grid-full" style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 12px;">
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">
+                <i class="fa-solid fa-users"></i> Household Sync &amp; Invites
+              </h4>
+              <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+                Invite family or housemates to collaborate on your Library and Watched ratings in real time across different accounts and devices.
+              </p>
+
+              <!-- Local Storage to Cloud Transfer Card -->
+              <div id="localToCloudTransferBox" style="background: rgba(0, 176, 255, 0.06); border: 1px solid rgba(0, 176, 255, 0.28); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <div style="font-size: 12px; color: var(--text-main); line-height: 1.4;">
+                  <div style="font-weight: 700; color: var(--accent); margin-bottom: 2px;">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Local Storage to Cloud Transfer
+                  </div>
+                  <span id="localTransferSummaryText" style="color: var(--text-muted);">Checking local storage library...</span>
+                </div>
+                <button type="button" class="btn btn-accent" id="btnTransferLocalToCloud" onclick="transferLocalStorageToCloud()" style="font-size: 11px; padding: 8px 12px;">
+                  <i class="fa-solid fa-cloud-arrow-up"></i> Transfer to Cloud
+                </button>
+              </div>
+
+              <!-- Active Connected Household Banner -->
+              <div id="activeHouseholdSyncBanner" style="display: none; background-color: rgba(0, 176, 255, 0.1); border: 1px solid rgba(0, 176, 255, 0.35); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div style="font-size: 12px; color: var(--text-main);">
+                  <i class="fa-solid fa-link" style="color: var(--accent); margin-right: 6px;"></i>
+                  Connected to Shared Household: <strong id="activeHouseholdCodeLabel" style="color: var(--accent); font-family: monospace;">-</strong>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="leaveSharedHousehold()" style="font-size: 11px; padding: 5px 10px; color: #ff6b6b; border-color: rgba(255, 107, 107, 0.3);">
+                  <i class="fa-solid fa-link-slash"></i> Leave Shared Sync
+                </button>
+              </div>
+
+              <!-- 1. Generate & Share an Invitation -->
+              <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 16px;">
+                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">1. Generate &amp; Share an Invitation</div>
+                <button type="button" class="btn btn-secondary" id="btnGenerateInvite" onclick="triggerCreateInviteLink()" style="align-self: flex-start;">
+                  <i class="fa-solid fa-share-nodes"></i> Generate Household Invite Link
+                </button>
+                <div id="inviteLinkContainer" style="display: none; margin-top: 8px; width: 100%;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px;">
+                    <span style="color: var(--text-muted);">Invite Code: <strong id="settingsInviteCodeBadge" style="color: var(--accent); font-family: monospace; font-size: 14px; letter-spacing: 1px;"></strong></span>
+                  </div>
+                  <input type="text" id="settingsInviteUrl" class="form-input" style="width: 100%; font-size: 11px; font-family: monospace;" readonly>
+                  <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary" onclick="copyInviteLinkToClipboard()" style="font-size: 11px; padding: 6px 12px;">
+                      <i class="fa-solid fa-copy"></i> Copy Invite Link
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="copyInviteCodeOnly()" style="font-size: 11px; padding: 6px 12px;">
+                      <i class="fa-solid fa-key"></i> Copy Code Only
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Join an Existing Household -->
+              <div style="display: flex; gap: 12px; flex-direction: column; background-color: rgba(0,0,0,0.2); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">2. Join an Existing Household</div>
+                <textarea id="settingsJoinInput" class="form-input" rows="2" style="width: 100%; font-family: monospace; font-size: 11px; resize: vertical;" placeholder="Paste invite code (e.g. RTC-4829AB) or invitation link here..."></textarea>
+                <button type="button" class="btn btn-primary" id="btnJoinHousehold" onclick="triggerJoinHousehold()" style="align-self: flex-start; font-size: 11px; padding: 8px 16px;">
+                  <i class="fa-solid fa-right-to-bracket"></i> Join Household
+                </button>
+              </div>
+            </div>
+
             <div class="form-field form-grid-full">
               <h4 style="font-size: 15px; font-weight: 700; color: #ff4d4d; margin-bottom: 12px;">
                 <i class="fa-solid fa-triangle-exclamation"></i> Backup &amp; Reset
@@ -4290,10 +4448,10 @@
     let modalSelectedGenres = [];
     let selectedFormColor = "#00b0ff";
     let pendingDeleteTarget = null;
-
-    const runtimeModalItemsRegistry = new Map();
-    let runtimeModalItemSeq = 1;
-    let runtimeSuggestedCuratedPool = [];
+    let pendingUrlInviteCode = null;
+    let cloudRealtimeChannel = null;
+    let householdRealtimeChannel = null;
+    let isSharedHouseholdsTableAvailable = null;
     let runtimeSuggestedNewReleasesPool = [];
 
     const STANDARD_GENRE_PRESETS = [
@@ -4681,6 +4839,322 @@
         if (secStatus) secStatus.textContent = "Local Storage Mode (Not Signed In)";
         if (secHint) secHint.textContent = "Sign in with your email to sync your watchlist across devices.";
       }
+      refreshLocalTransferSummaryUI();
+    }
+
+    function getLocalGuestLibrarySnapshot() {
+      const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY);
+      if (!guestState || !Array.isArray(guestState.profiles) || guestState.profiles.length === 0) {
+        return { hasData: false, profileCount: 0, libraryCount: 0, watchedCount: 0, state: null };
+      }
+      let libraryCount = 0;
+      let watchedCount = 0;
+      guestState.profiles.forEach(p => {
+        libraryCount += Array.isArray(p.library) ? p.library.length : 0;
+        watchedCount += Array.isArray(p.watched) ? p.watched.length : 0;
+      });
+      return {
+        hasData: guestState.profiles.length > 0 || libraryCount > 0 || watchedCount > 0,
+        profileCount: guestState.profiles.length,
+        libraryCount,
+        watchedCount,
+        state: guestState
+      };
+    }
+
+    function refreshLocalTransferSummaryUI() {
+      const summaryEl = document.getElementById("localTransferSummaryText");
+      const btnEl = document.getElementById("btnTransferLocalToCloud");
+      if (!summaryEl || !btnEl) return;
+
+      const snap = getLocalGuestLibrarySnapshot();
+      if (!snap.hasData) {
+        summaryEl.textContent = "No separate local guest library found on this device.";
+        btnEl.disabled = true;
+        btnEl.style.opacity = "0.55";
+        return;
+      }
+
+      summaryEl.textContent = `Found ${snap.profileCount} profile${snap.profileCount === 1 ? "" : "s"}, ${snap.libraryCount} library title${snap.libraryCount === 1 ? "" : "s"}, and ${snap.watchedCount} watched log${snap.watchedCount === 1 ? "" : "s"} in local storage.`;
+      btnEl.disabled = false;
+      btnEl.style.opacity = "1";
+    }
+
+    function transferLocalStorageToCloud() {
+      if (!isCloudConnected || !currentCloudUser) {
+        showToast("Sign in to your Cloud Sync account first to transfer your local library.", "info");
+        openSupabaseAuthOverlay();
+        return;
+      }
+
+      const snap = getLocalGuestLibrarySnapshot();
+      if (!snap.hasData || !snap.state) {
+        showToast("No local storage library data found to transfer on this device.", "info");
+        return;
+      }
+
+      const incomingProfiles = (snap.state.profiles || []).map(p => ({
+        ...p,
+        ownerUserId: currentCloudUser.id,
+        ownerEmail: currentCloudUser.email || p.ownerEmail || null,
+        householdCode: appState.sharedHouseholdCode || p.householdCode || null,
+        updatedAt: new Date().toISOString()
+      }));
+
+      const existingIds = new Set((appState.profiles || []).map(p => String(p.id)));
+      incomingProfiles.forEach(p => {
+        if (!existingIds.has(String(p.id))) {
+          appState.profiles.push(p);
+        }
+      });
+
+      if (!appState.activeProfileId && appState.profiles.length > 0) {
+        appState.activeProfileId = appState.profiles[0].id;
+      }
+
+      saveStateToLocalStorage(false);
+      applySyncedStateToUI(true);
+      updateDbStatusBadge();
+      showToast(`Transferred ${snap.libraryCount} library title${snap.libraryCount === 1 ? "" : "s"} & ${snap.watchedCount} watched log${snap.watchedCount === 1 ? "" : "s"} to Cloud Sync!`, "success");
+    }
+
+    function updateHouseholdSyncBanner() {
+      const banner = document.getElementById("activeHouseholdSyncBanner");
+      const codeLabel = document.getElementById("activeHouseholdCodeLabel");
+      if (!banner || !codeLabel) return;
+
+      if (appState.sharedHouseholdCode) {
+        banner.style.display = "flex";
+        codeLabel.textContent = appState.sharedHouseholdCode;
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function generateInviteCodeString() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let token = "";
+      for (let i = 0; i < 6; i++) {
+        token += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return `RTC-${token}`;
+    }
+
+    function teardownRealtimeSubscriptions() {
+      if (!supabaseClient) return;
+      if (cloudRealtimeChannel) {
+        supabaseClient.removeChannel(cloudRealtimeChannel);
+        cloudRealtimeChannel = null;
+      }
+      if (householdRealtimeChannel) {
+        supabaseClient.removeChannel(householdRealtimeChannel);
+        householdRealtimeChannel = null;
+      }
+    }
+
+    function setupRealtimeSubscriptions() {
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
+      teardownRealtimeSubscriptions();
+
+      cloudRealtimeChannel = supabaseClient
+        .channel(`user-sync-${currentCloudUser.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "user_sync_data",
+            filter: `user_id=eq.${currentCloudUser.id}`
+          },
+          (payload) => {
+            if (payload?.new?.payload) {
+              appState = sanitizeLoadedState({ ...appState, ...payload.new.payload });
+              saveStateToLocalStorage(true);
+              applySyncedStateToUI(true);
+            }
+          }
+        )
+        .subscribe();
+
+      if (appState.sharedHouseholdCode && isSharedHouseholdsTableAvailable !== false) {
+        householdRealtimeChannel = supabaseClient
+          .channel(`shared-hh-${appState.sharedHouseholdCode}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "shared_households",
+              filter: `invite_code=eq.${appState.sharedHouseholdCode}`
+            },
+            (payload) => {
+              const hhRow = payload?.new;
+              if (hhRow && Array.isArray(hhRow.profiles)) {
+                const byId = new Map((appState.profiles || []).map(p => [String(p.id), p]));
+                hhRow.profiles.forEach(rp => {
+                  if (rp && rp.id != null) byId.set(String(rp.id), rp);
+                });
+                appState.profiles = Array.from(byId.values());
+                saveStateToLocalStorage(true);
+                applySyncedStateToUI(true);
+              }
+            }
+          )
+          .subscribe();
+      }
+    }
+
+    async function triggerCreateInviteLink() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        showToast("Create a profile before generating a household invite.", "error");
+        return;
+      }
+
+      if (!appState.sharedHouseholdCode) {
+        appState.sharedHouseholdCode = generateInviteCodeString();
+      }
+      const code = appState.sharedHouseholdCode;
+      appState.profiles.forEach(p => {
+        if (areProfilesInSameHousehold(activeProfile, p)) {
+          p.householdCode = code;
+        }
+      });
+
+      const inviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(code)}`;
+      const container = document.getElementById("inviteLinkContainer");
+      const urlInput = document.getElementById("settingsInviteUrl");
+      const codeBadge = document.getElementById("settingsInviteCodeBadge");
+      if (container) container.style.display = "block";
+      if (urlInput) urlInput.value = inviteUrl;
+      if (codeBadge) codeBadge.textContent = code;
+
+      updateHouseholdSyncBanner();
+      saveStateToLocalStorage(false);
+      setupRealtimeSubscriptions();
+      showToast(`Household invite code ${code} ready!`, "success");
+    }
+
+    function copyInviteLinkToClipboard() {
+      const input = document.getElementById("settingsInviteUrl");
+      if (!input) return;
+      navigator.clipboard.writeText(input.value).then(() => {
+        showToast("Household invite link copied! Send it to family or housemates to collaborate.", "success");
+      }).catch(() => {
+        input.select();
+        showToast("Select and copy the invite link from the text box.", "info");
+      });
+    }
+
+    function copyInviteCodeOnly() {
+      const code = appState.sharedHouseholdCode;
+      if (!code) return;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast(`Copied invite code ${code}!`, "success");
+      }).catch(() => {
+        showToast(`Invite code: ${code}`, "info");
+      });
+    }
+
+    async function importHouseholdFromCode(rawCodeOrUrl) {
+      const match = String(rawCodeOrUrl || "").toUpperCase().match(/RTC-[A-Z0-9]{4,10}/);
+      const code = match ? match[0] : String(rawCodeOrUrl || "").trim().toUpperCase();
+      if (!code) return null;
+
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) {
+        pendingUrlInviteCode = code;
+        return { status: "pending_auth", code };
+      }
+
+      try {
+        const { data: hhRow, error } = await withTimeout(
+          supabaseClient
+            .from("shared_households")
+            .select("*")
+            .eq("invite_code", code)
+            .maybeSingle(),
+          8000,
+          "Household lookup"
+        );
+
+        if (error) {
+          const msg = String(error?.message || error || "").toLowerCase();
+          if (msg.includes("does not exist") || msg.includes("schema cache") || msg.includes("42p01") || msg.includes("pgrst205")) {
+            isSharedHouseholdsTableAvailable = false;
+          }
+          return null;
+        }
+        if (!hhRow) return null;
+
+        isSharedHouseholdsTableAvailable = true;
+        appState.sharedHouseholdCode = code;
+        const targetHouseholdName = hhRow.household_name || "Main Household";
+
+        appState.profiles.forEach(p => {
+          p.household = targetHouseholdName;
+          p.householdCode = code;
+        });
+
+        const byId = new Map((appState.profiles || []).map(p => [String(p.id), p]));
+        (hhRow.profiles || []).forEach(rp => {
+          if (rp && rp.id != null) byId.set(String(rp.id), rp);
+        });
+        appState.profiles = Array.from(byId.values());
+        getActiveProfile();
+        saveStateToLocalStorage(false);
+        setupRealtimeSubscriptions();
+        return { status: "joined", code, householdName: targetHouseholdName };
+      } catch (e) {
+        console.warn("Join household failed:", e);
+        return null;
+      }
+    }
+
+    async function triggerJoinHousehold() {
+      const inputEl = document.getElementById("settingsJoinInput");
+      const text = (inputEl ? inputEl.value : "").trim();
+      if (!text) {
+        showToast("Please paste an invite code (e.g. RTC-XXXXXX) or invitation link first.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btnJoinHousehold");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Joining...`;
+      }
+
+      try {
+        const result = await importHouseholdFromCode(text);
+        if (result && result.status === "joined") {
+          if (inputEl) inputEl.value = "";
+          applySyncedStateToUI(true);
+          updateHouseholdSyncBanner();
+          showToast(`Joined household "${result.householdName}" (${result.code})! Library & Watched list synced.`, "success");
+          switchView("watched");
+        } else if (result && result.status === "pending_auth") {
+          showToast(`Invite code ${result.code} saved! Sign in to your account to complete joining.`, "info");
+        } else {
+          showToast("Could not find a household for that invite code or link. Please verify and try again.", "error");
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Join Household`;
+        }
+      }
+    }
+
+    function leaveSharedHousehold() {
+      appState.sharedHouseholdCode = null;
+      appState.profiles.forEach(p => {
+        p.householdCode = null;
+      });
+      teardownRealtimeSubscriptions();
+      updateHouseholdSyncBanner();
+      updateProfileUI(true);
+      saveStateToLocalStorage(false);
+      showToast("Disconnected from shared household sync.", "info");
     }
 
     function openSupabaseAuthOverlay() {
@@ -4881,6 +5355,15 @@
       } catch (e) {
         console.warn("Cloud fetch skipped:", e);
       }
+
+      if (pendingUrlInviteCode) {
+        const codeToJoin = pendingUrlInviteCode;
+        pendingUrlInviteCode = null;
+        await importHouseholdFromCode(codeToJoin);
+      }
+
+      updateHouseholdSyncBanner();
+      setupRealtimeSubscriptions();
       showToast(`Signed in as ${user.email}`, "success");
     }
 
@@ -4896,6 +5379,32 @@
           7000,
           "Cloud save"
         );
+
+        if (appState.sharedHouseholdCode && isSharedHouseholdsTableAvailable !== false) {
+          const activeProf = getActiveProfile();
+          const householdMembers = getHouseholdMemberProfiles();
+          const { error: hhErr } = await withTimeout(
+            supabaseClient.from("shared_households").upsert(
+              {
+                invite_code: appState.sharedHouseholdCode,
+                household_name: activeProf?.household || "Main Household",
+                profiles: householdMembers,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "invite_code" }
+            ),
+            7000,
+            "Household cloud save"
+          );
+          if (hhErr) {
+            const msg = String(hhErr?.message || hhErr || "").toLowerCase();
+            if (msg.includes("does not exist") || msg.includes("schema cache") || msg.includes("42p01") || msg.includes("pgrst205")) {
+              isSharedHouseholdsTableAvailable = false;
+            }
+          } else {
+            isSharedHouseholdsTableAvailable = true;
+          }
+        }
       } catch (e) {
         console.warn("Cloud upsert skipped:", e);
       }
@@ -5148,6 +5657,10 @@
       else if (viewName === "upcoming") renderUpcoming();
       else if (viewName === "insights") renderInsights();
       else if (viewName === "profile") updateProfileUI(true);
+      else if (viewName === "settings") {
+        updateHouseholdSyncBanner();
+        refreshLocalTransferSummaryUI();
+      }
 
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
     }
@@ -5707,8 +6220,6 @@
       filteredList.forEach(item => {
         const card = document.createElement("div");
         card.className = "media-card";
-        card.style.height = "auto";
-        card.style.minHeight = "390px";
         card.onclick = () => showInfoModal(item, true);
 
         const avgRating = item._avgRating || 0;
@@ -7200,7 +7711,311 @@
         hhRatingSection.style.display = "none";
       }
 
+      setupSeasonEpisodeTracker(item);
+
       modal.classList.add("open");
+    }
+
+    // --- SEASON & EPISODE TRACKER ---
+    const tvSeasonsMetaCache = {};
+
+    function getParsedSeasonCount(item) {
+      if (item._omdbTotalSeasons && item._omdbTotalSeasons > 0) return item._omdbTotalSeasons;
+      const match = String(item.length || "").match(/(\d+)\s*Season/i) || String(item.length || "").match(/^(\d+)$/);
+      return match ? Math.min(Math.max(parseInt(match[1], 10), 1), 40) : 1;
+    }
+
+    function getFallbackEpisodesForSeason(seasonNum) {
+      return Array.from({ length: 10 }, (_, idx) => ({
+        episodeNumber: idx + 1,
+        title: `Episode ${idx + 1}`,
+        released: ""
+      }));
+    }
+
+    async function fetchOmdbSeasonEpisodes(item, seasonNum) {
+      const imdbId = extractImdbIdFromInput(item.imdb || "");
+      const cacheKey = `${imdbId || item.title.toLowerCase()}::S${seasonNum}`;
+      if (tvSeasonsMetaCache[cacheKey]) return tvSeasonsMetaCache[cacheKey];
+
+      try {
+        const query = imdbId
+          ? `i=${encodeURIComponent(imdbId)}&Season=${seasonNum}`
+          : `t=${encodeURIComponent(item.title)}&Season=${seasonNum}`;
+        const data = await fetchOmdbCached(query);
+        if (data && data.Response === "True" && Array.isArray(data.Episodes) && data.Episodes.length > 0) {
+          const totalS = parseInt(data.totalSeasons, 10);
+          const episodes = data.Episodes.map((ep, idx) => ({
+            episodeNumber: parseInt(ep.Episode, 10) || (idx + 1),
+            title: (ep.Title && ep.Title !== "N/A") ? ep.Title.trim() : `Episode ${idx + 1}`,
+            released: (ep.Released && ep.Released !== "N/A") ? ep.Released : ""
+          }));
+          const result = {
+            totalSeasons: !isNaN(totalS) && totalS > 0 ? totalS : null,
+            episodes
+          };
+          tvSeasonsMetaCache[cacheKey] = result;
+          return result;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function syncTvTrackerProgressAcrossHousehold(sourceItem) {
+      if (!sourceItem) return;
+      const activeProfile = getActiveProfile();
+      const canonKey = getCanonicalMediaKey(sourceItem.title, sourceItem.type);
+      const nowIso = new Date().toISOString();
+
+      (appState.profiles || []).forEach(prof => {
+        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
+        ["library", "watched"].forEach(listName => {
+          (prof[listName] || []).forEach(entry => {
+            if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
+              entry.watchedSeasons = [...(sourceItem.watchedSeasons || [])];
+              entry.watchedEpisodes = JSON.parse(JSON.stringify(sourceItem.watchedEpisodes || {}));
+              if (sourceItem.length) entry.length = sourceItem.length;
+              entry.updatedAt = nowIso;
+            }
+          });
+        });
+      });
+    }
+
+    function updateSeasonEpisodeBadges(item) {
+      const totalSeasons = getParsedSeasonCount(item);
+      const watchedSeasonsSet = new Set(item.watchedSeasons || []);
+      const watchedEpsMap = item.watchedEpisodes || {};
+      const seasonsMeta = item._seasonsEpisodesMap || {};
+
+      let totalWatchedEps = 0;
+      let totalKnownEps = 0;
+      let nextUpText = "";
+
+      for (let s = 1; s <= totalSeasons; s++) {
+        const epList = seasonsMeta[s] || getFallbackEpisodesForSeason(s);
+        const watchedInSeason = new Set(watchedEpsMap[s] || []);
+        if (watchedSeasonsSet.has(s) && watchedInSeason.size === 0) {
+          epList.forEach(ep => watchedInSeason.add(ep.episodeNumber));
+        }
+        totalKnownEps += epList.length;
+        totalWatchedEps += watchedInSeason.size;
+
+        if (!nextUpText) {
+          const nextEp = epList.find(ep => !watchedInSeason.has(ep.episodeNumber));
+          if (nextEp) {
+            const titleSuffix = nextEp.title && nextEp.title !== `Episode ${nextEp.episodeNumber}` ? ` - ${nextEp.title}` : "";
+            nextUpText = `Next Up: S${s}E${nextEp.episodeNumber}${titleSuffix}`;
+          }
+        }
+      }
+
+      const progressBadge = document.getElementById("infoEpisodeProgressBadge");
+      if (progressBadge) {
+        progressBadge.textContent = `${totalWatchedEps}/${totalKnownEps} Episodes Watched (${watchedSeasonsSet.size}/${totalSeasons} Seasons)`;
+      }
+
+      const nextUpBadge = document.getElementById("infoNextUpEpisodeBadge");
+      if (nextUpBadge) {
+        if (nextUpText) {
+          nextUpBadge.textContent = nextUpText;
+          nextUpBadge.style.display = "inline-block";
+        } else if (totalKnownEps > 0 && totalWatchedEps >= totalKnownEps) {
+          nextUpBadge.textContent = "All Episodes Watched ✓";
+          nextUpBadge.style.display = "inline-block";
+        } else {
+          nextUpBadge.style.display = "none";
+        }
+      }
+    }
+
+    function toggleTvSeasonWatched(itemId, seasonNum, isChecked) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+
+      const epList = (item._seasonsEpisodesMap && item._seasonsEpisodesMap[seasonNum]) || getFallbackEpisodesForSeason(seasonNum);
+      if (isChecked) {
+        if (!item.watchedSeasons.includes(seasonNum)) item.watchedSeasons.push(seasonNum);
+        item.watchedEpisodes[seasonNum] = epList.map(ep => ep.episodeNumber);
+      } else {
+        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+        item.watchedEpisodes[seasonNum] = [];
+      }
+
+      syncTvTrackerProgressAcrossHousehold(item);
+      saveStateToLocalStorage(false);
+      if (typeof item._refreshTrackerUI === "function") item._refreshTrackerUI();
+    }
+
+    function toggleTvEpisodeWatched(itemId, seasonNum, episodeNum, isChecked) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+      if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
+
+      const epList = (item._seasonsEpisodesMap && item._seasonsEpisodesMap[seasonNum]) || getFallbackEpisodesForSeason(seasonNum);
+      if (isChecked) {
+        if (!item.watchedEpisodes[seasonNum].includes(episodeNum)) {
+          item.watchedEpisodes[seasonNum].push(episodeNum);
+        }
+        if (item.watchedEpisodes[seasonNum].length >= epList.length && !item.watchedSeasons.includes(seasonNum)) {
+          item.watchedSeasons.push(seasonNum);
+        }
+      } else {
+        item.watchedEpisodes[seasonNum] = item.watchedEpisodes[seasonNum].filter(e => e !== episodeNum);
+        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+      }
+
+      syncTvTrackerProgressAcrossHousehold(item);
+      saveStateToLocalStorage(false);
+      if (typeof item._refreshTrackerUI === "function") item._refreshTrackerUI();
+    }
+
+    function setupSeasonEpisodeTracker(item) {
+      const section = document.getElementById("infoSeasonsTrackerSection");
+      if (!section) return;
+
+      if (item.isCollection && Array.isArray(item.items)) {
+        section.style.display = "block";
+        document.getElementById("infoEpisodeProgressBadge").textContent = `${item.items.length} Titles in Order`;
+        document.getElementById("infoNextUpEpisodeBadge").style.display = "none";
+        document.getElementById("infoSeasonsChecklist").style.display = "none";
+        const controlsRow = document.getElementById("infoEpisodeSeasonSelect")?.parentElement?.parentElement;
+        if (controlsRow) controlsRow.style.display = "none";
+        const epListEl = document.getElementById("infoEpisodesList");
+        epListEl.innerHTML = item.items.map((sub, idx) => {
+          const subKey = registerModalItem(sub, false);
+          return `
+            <div onclick="openRegisteredModalItem('${subKey}')" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer;">
+              <span style="font-size: 12px; font-weight: 700; color: var(--text-main);"><span style="color: var(--accent); margin-right: 6px;">#${idx + 1}</span>${escapeHTML(sub.title)}</span>
+              <span style="font-size: 11px; color: var(--text-muted);">${escapeHTML(sub.year || "")}</span>
+            </div>
+          `;
+        }).join("");
+        return;
+      }
+
+      if (item.type !== "TV Show") {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      const checklistEl = document.getElementById("infoSeasonsChecklist");
+      const seasonSelect = document.getElementById("infoEpisodeSeasonSelect");
+      const controlsRow = seasonSelect?.parentElement?.parentElement;
+      const epCountLabel = document.getElementById("infoSeasonEpisodeCountLabel");
+      const toggleSeasonBtn = document.getElementById("infoToggleSeasonEpisodesBtn");
+      const epListEl = document.getElementById("infoEpisodesList");
+
+      if (checklistEl) checklistEl.style.display = "grid";
+      if (controlsRow) controlsRow.style.display = "flex";
+
+      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
+      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+      if (!item._seasonsEpisodesMap) item._seasonsEpisodesMap = {};
+
+      const isSavedItem = Boolean(findMediaItemById(item.id));
+
+      const renderSeasonAndEpisodeUI = async (preferredSeason = null) => {
+        const totalSeasons = getParsedSeasonCount(item);
+        const watchedSeasonsSet = new Set(item.watchedSeasons || []);
+
+        checklistEl.innerHTML = Array.from({ length: totalSeasons }, (_, idx) => {
+          const sNum = idx + 1;
+          const checked = watchedSeasonsSet.has(sNum) ? "checked" : "";
+          const disabledAttr = isSavedItem ? "" : "disabled";
+          return `
+            <label class="checkbox-label" style="font-size: 12px;">
+              <input type="checkbox" ${checked} ${disabledAttr} onchange="toggleTvSeasonWatched(${item.id}, ${sNum}, this.checked)"> Season ${sNum}
+            </label>
+          `;
+        }).join("");
+
+        let activeSeason = preferredSeason || parseInt(seasonSelect.value || "0", 10);
+        if (!activeSeason || activeSeason < 1 || activeSeason > totalSeasons) {
+          activeSeason = 1;
+          for (let s = 1; s <= totalSeasons; s++) {
+            if (!watchedSeasonsSet.has(s)) {
+              activeSeason = s;
+              break;
+            }
+          }
+        }
+
+        seasonSelect.innerHTML = Array.from({ length: totalSeasons }, (_, idx) => `<option value="${idx + 1}">Season ${idx + 1}</option>`).join("");
+        seasonSelect.value = String(activeSeason);
+
+        if (!item._seasonsEpisodesMap[activeSeason]) {
+          epListEl.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading Season ${activeSeason} episodes...</div>`;
+          const omdbSeasonData = await fetchOmdbSeasonEpisodes(item, activeSeason);
+          if (omdbSeasonData) {
+            item._seasonsEpisodesMap[activeSeason] = omdbSeasonData.episodes;
+            if (omdbSeasonData.totalSeasons && omdbSeasonData.totalSeasons !== totalSeasons) {
+              item._omdbTotalSeasons = omdbSeasonData.totalSeasons;
+              const formattedLen = `${omdbSeasonData.totalSeasons} ${omdbSeasonData.totalSeasons === 1 ? "Season" : "Seasons"}`;
+              if (!item.length || /^\d+\s*Season/i.test(item.length) || item.length === "TV Series") {
+                item.length = formattedLen;
+                const infoLenEl = document.getElementById("infoLength");
+                if (infoLenEl) infoLenEl.textContent = formattedLen;
+              }
+              renderSeasonAndEpisodeUI(activeSeason);
+              return;
+            }
+          } else {
+            item._seasonsEpisodesMap[activeSeason] = getFallbackEpisodesForSeason(activeSeason);
+          }
+        }
+
+        const episodes = item._seasonsEpisodesMap[activeSeason] || getFallbackEpisodesForSeason(activeSeason);
+        const watchedEpsSet = new Set(item.watchedEpisodes[activeSeason] || []);
+        if (watchedSeasonsSet.has(activeSeason) && watchedEpsSet.size === 0) {
+          episodes.forEach(ep => watchedEpsSet.add(ep.episodeNumber));
+        }
+
+        if (epCountLabel) {
+          epCountLabel.textContent = `(${watchedEpsSet.size}/${episodes.length})`;
+        }
+
+        epListEl.innerHTML = episodes.map(ep => {
+          const isEpWatched = watchedEpsSet.has(ep.episodeNumber);
+          const disabledAttr = isSavedItem ? "" : "disabled";
+          return `
+            <label class="checkbox-label" style="font-size: 12px; padding: 6px 8px; border-radius: 6px; background: ${isEpWatched ? "rgba(0, 176, 255, 0.08)" : "rgba(255,255,255,0.03)"}; border: 1px solid ${isEpWatched ? "rgba(0, 176, 255, 0.25)" : "transparent"}; justify-content: space-between; gap: 8px;">
+              <span style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+                <input type="checkbox" ${isEpWatched ? "checked" : ""} ${disabledAttr} onchange="toggleTvEpisodeWatched(${item.id}, ${activeSeason}, ${ep.episodeNumber}, this.checked)">
+                <span style="font-weight: 700; color: var(--accent); flex-shrink: 0;">E${ep.episodeNumber}</span>
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; ${isEpWatched ? "text-decoration: line-through; opacity: 0.72;" : ""}" title="${escapeHTML(ep.title)}">${escapeHTML(ep.title)}</span>
+              </span>
+              ${ep.released ? `<span style="font-size: 10px; color: var(--text-muted); flex-shrink: 0;">${escapeHTML(ep.released)}</span>` : ""}
+            </label>
+          `;
+        }).join("");
+
+        if (toggleSeasonBtn) {
+          const allDone = episodes.length > 0 && watchedEpsSet.size >= episodes.length;
+          toggleSeasonBtn.disabled = !isSavedItem;
+          toggleSeasonBtn.innerHTML = allDone
+            ? `<i class="fa-solid fa-rotate-left"></i> Unmark Season ${activeSeason}`
+            : `<i class="fa-solid fa-check-double"></i> Mark Season ${activeSeason} Watched`;
+          toggleSeasonBtn.onclick = () => {
+            if (!isSavedItem) {
+              showToast("Add this TV Show to your Library first to track episodes.", "info");
+              return;
+            }
+            toggleTvSeasonWatched(item.id, activeSeason, !allDone);
+          };
+        }
+
+        updateSeasonEpisodeBadges(item);
+      };
+
+      seasonSelect.onchange = () => renderSeasonAndEpisodeUI(parseInt(seasonSelect.value || "1", 10) || 1);
+      item._refreshTrackerUI = () => renderSeasonAndEpisodeUI(parseInt(seasonSelect.value || "1", 10) || 1);
+      renderSeasonAndEpisodeUI(1);
     }
 
     function closeInfoModal() {
@@ -7340,6 +8155,12 @@
     async function initializeApp() {
       initOpeningSplash();
 
+      const urlParams = new URLSearchParams(window.location.search);
+      const inviteParam = urlParams.get("invite");
+      if (inviteParam) {
+        pendingUrlInviteCode = inviteParam.trim().toUpperCase();
+      }
+
       appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY) || createFreshAppState();
       const langEl = document.getElementById("settingsLanguage");
       const countryEl = document.getElementById("settingsCountry");
@@ -7348,6 +8169,7 @@
       if (countryEl) countryEl.value = appState.settingsCountry || "uk";
       if (speedEl) speedEl.value = appState.settingsRollSpeed || "cinematic";
 
+      updateHouseholdSyncBanner();
       applySyncedStateToUI(false);
 
       let signedInOnInit = false;
