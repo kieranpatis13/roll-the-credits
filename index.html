@@ -683,6 +683,34 @@
       color: #fff;
     }
 
+    .library-scope-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 0;
+    }
+
+    .btn-library-scope-toggle {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: var(--transition-fast);
+    }
+
+    .btn-library-scope-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 176, 255, 0.12);
+    }
+
     .btn-card-action.btn-dismiss-suggested {
       flex: 0 0 32px;
       color: #ff6b6b;
@@ -2259,6 +2287,14 @@
       .cards-grid.size-compact .btn-card-action.btn-edit-platforms {
         flex: 0 0 28px;
       }
+      .library-scope-pill {
+        font-size: 10px;
+      }
+      .btn-library-scope-toggle {
+        padding: 3px 6px;
+        font-size: 9.5px;
+        min-height: 24px;
+      }
       .randomizer-wrapper {
         margin: 16px auto;
       }
@@ -2466,31 +2502,34 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #upcomingContainer.cards-grid.size-compact .media-title {
-        font-size: 12px;
-        line-height: 1.25;
+    }
+
+    @media (max-width: 420px) {
+      .app-header {
+        padding: 8px 10px;
+        padding-top: calc(8px + env(safe-area-inset-top));
       }
-      #upcomingContainer.cards-grid.size-compact .media-meta-row {
-        font-size: 10px;
-        gap: 6px;
-        margin-bottom: 4px;
+      .brand-title {
+        font-size: 14px;
+        letter-spacing: 0.3px;
       }
-      #upcomingContainer.cards-grid.size-compact .media-genres {
-        font-size: 9px;
+      .nav-tab {
+        padding: 7px 9px;
+        font-size: 11px;
       }
-      #upcomingContainer.cards-grid.size-compact .platforms-container {
-        margin-top: 5px;
-        gap: 4px;
+      .cards-grid,
+      .cards-grid.size-compact {
+        gap: 8px;
       }
-      #upcomingContainer.cards-grid.size-compact .card-actions-overlay {
-        margin-top: 6px;
-        gap: 5px;
-        flex-wrap: nowrap;
+      .cards-grid.size-compact .media-poster-wrapper {
+        height: 148px;
+        flex: 0 0 148px;
       }
-      #upcomingContainer.cards-grid.size-compact .btn-card-action {
-        padding: 6px 6px;
-        font-size: 10px;
-        min-height: 30px;
+      .cards-grid.size-compact .media-card {
+        min-height: 305px;
+      }
+      .section-actions-group {
+        grid-template-columns: 1fr;
       }
     }
 
@@ -2707,6 +2746,9 @@
 
         <div id="authSignedInActions" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
           <div id="authSignedInEmailLabel" style="font-size: 12px; color: #00e676; font-weight: 700; margin-bottom: 8px;"></div>
+          <button type="button" id="btnTransferLocalInAuth" class="btn btn-accent" onclick="transferLocalStorageToCloud()" style="width: 100%; font-size: 12px; margin-bottom: 8px; display: none;">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Transfer Local Library to Cloud
+          </button>
           <button type="button" class="btn btn-secondary" onclick="signOutFromCloud()" style="width: 100%; font-size: 13px; color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35);">
             <i class="fa-solid fa-right-from-bracket"></i> Sign Out
           </button>
@@ -2773,6 +2815,9 @@
           </div>
           <div class="dropdown-item" id="dropdownCloudAuthItem" onclick="openSupabaseAuthOverlay(); toggleProfileDropdown(event);" style="color: var(--accent);">
             <i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In
+          </div>
+          <div class="dropdown-item" id="dropdownTransferLocalItem" onclick="transferLocalStorageToCloud(); toggleProfileDropdown(event);" style="display: none; color: #00e676;">
+            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 12px;"></i> Transfer Local Library to Cloud
           </div>
           <div class="dropdown-item" id="dropdownCloudSignOutItem" onclick="signOutFromCloud(); toggleProfileDropdown(event);" style="display: none; color: #ff6b6b;">
             <i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Sign Out
@@ -2873,9 +2918,9 @@
               </select>
             </div>
 
-            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+            <div class="filter-group">
               <span class="filter-label">Watchlist Scope</span>
-              <select id="libraryFilterScope" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+              <select id="libraryFilterScope" class="form-select" onchange="setLibraryScopeFilter(this.value)" style="width: 100%;">
                 <option value="all">All Watchlists</option>
                 <option value="household">Household (Shared)</option>
                 <option value="private">Private (Just Me)</option>
@@ -2937,7 +2982,7 @@
               <i class="fa-solid fa-lock"></i> Private
             </button>
           </div>
-
+          
           <div class="filter-group">
             <span class="filter-label">Sort By</span>
             <select id="watchedSortBy" class="form-select" onchange="renderWatched()">
@@ -3388,6 +3433,19 @@
               <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
                 Invite family or housemates to collaborate on your Library and Watched ratings in real time across different accounts and devices.
               </p>
+
+              <!-- Local Storage to Cloud Transfer Card -->
+              <div id="localToCloudTransferBox" style="background: rgba(0, 176, 255, 0.06); border: 1px solid rgba(0, 176, 255, 0.28); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <div style="font-size: 12px; color: var(--text-main); line-height: 1.4;">
+                  <div style="font-weight: 700; color: var(--accent); margin-bottom: 2px;">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Local Storage to Cloud Transfer
+                  </div>
+                  <span id="localTransferSummaryText" style="color: var(--text-muted);">Checking local storage library...</span>
+                </div>
+                <button type="button" class="btn btn-accent" id="btnTransferLocalToCloud" onclick="transferLocalStorageToCloud()" style="font-size: 11px; padding: 8px 12px;">
+                  <i class="fa-solid fa-cloud-arrow-up"></i> Transfer to Cloud
+                </button>
+              </div>
 
               <!-- Active Connected Household Banner -->
               <div id="activeHouseholdSyncBanner" style="display: none; background-color: rgba(0, 176, 255, 0.1); border: 1px solid rgba(0, 176, 255, 0.35); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
@@ -4041,6 +4099,8 @@
     function initOpeningSplash() {
       const splash = document.getElementById("openingSplashScreen");
       if (!splash) return;
+      splash.classList.remove("fade-out");
+      clearTimeout(splashDismissTimer);
       splashDismissTimer = setTimeout(dismissOpeningSplash, 2600);
     }
 
@@ -5979,13 +6039,13 @@
       }
 
       appState.profiles = appState.profiles.filter(p => p.id !== pId);
-      
+
       if (appState.activeProfileId === pId) {
         appState.activeProfileId = appState.profiles[0].id;
       }
 
       saveStateToLocalStorage(false, true);
-      
+
       const activeProfile = getActiveProfile();
       if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
@@ -5999,11 +6059,18 @@
 
     function extractUniqueGenres(dataList) {
       const genres = new Set();
-      dataList.forEach(item => {
+      (dataList || []).forEach(item => {
+        if (!item || !item.genres) return;
         if (Array.isArray(item.genres)) {
-          item.genres.forEach(g => genres.add(g.trim()));
-        } else if (typeof item.genres === 'string') {
-          item.genres.split(",").forEach(g => genres.add(g.trim()));
+          item.genres.forEach(g => {
+            const clean = String(g || "").trim();
+            if (clean) genres.add(clean);
+          });
+        } else if (typeof item.genres === "string") {
+          item.genres.split(",").forEach(g => {
+            const clean = g.trim();
+            if (clean) genres.add(clean);
+          });
         }
       });
       return Array.from(genres).sort();
@@ -6034,14 +6101,33 @@
       const watchDropdown = document.getElementById("watchedFilterGenre");
       const randomDropdown = document.getElementById("randomizerGenreSelect");
 
+      const prevLibGenre = libDropdown ? (libDropdown.value || "all") : "all";
+      const prevWatchGenre = watchDropdown ? (watchDropdown.value || "all") : "all";
+      const prevRandomGenre = randomDropdown ? (randomDropdown.value || "all") : "all";
+
       let optionsHTML = `<option value="all">All Genres</option>`;
       uniqueGenres.forEach(genre => {
         optionsHTML += `<option value="${escapeHTML(genre)}">${escapeHTML(genre)}</option>`;
       });
 
-      if (libDropdown) libDropdown.innerHTML = optionsHTML;
-      if (watchDropdown) watchDropdown.innerHTML = optionsHTML;
-      if (randomDropdown) randomDropdown.innerHTML = optionsHTML;
+      if (libDropdown) {
+        libDropdown.innerHTML = optionsHTML;
+        if (Array.from(libDropdown.options).some(o => o.value === prevLibGenre)) {
+          libDropdown.value = prevLibGenre;
+        }
+      }
+      if (watchDropdown) {
+        watchDropdown.innerHTML = optionsHTML;
+        if (Array.from(watchDropdown.options).some(o => o.value === prevWatchGenre)) {
+          watchDropdown.value = prevWatchGenre;
+        }
+      }
+      if (randomDropdown) {
+        randomDropdown.innerHTML = optionsHTML;
+        if (Array.from(randomDropdown.options).some(o => o.value === prevRandomGenre)) {
+          randomDropdown.value = prevRandomGenre;
+        }
+      }
 
       const libColDropdown = document.getElementById("libraryFilterCollection");
       if (libColDropdown) {
@@ -6066,6 +6152,81 @@
           .map(col => `<option value="${escapeHTML(col.label)}"></option>`)
           .join("");
       }
+    }
+
+    function setLibraryScopeFilter(scopeValue) {
+      const normalized = (scopeValue === "household" || scopeValue === "private") ? scopeValue : "all";
+      const selectEl = document.getElementById("libraryFilterScope");
+      if (selectEl && selectEl.value !== normalized) {
+        selectEl.value = normalized;
+      }
+      renderLibrary();
+    }
+
+    function updateLibraryItemVisibilityScope(itemId, newScope) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      const chosenScope = newScope === "private" ? "private" : "household";
+      const refItem = findMediaItemById(itemId);
+      if (!refItem) return;
+
+      const canonicalKey = getCanonicalMediaKey(refItem.title, refItem.type);
+      const nowIso = new Date().toISOString();
+
+      let ownerProfile = appState.profiles.find(
+        p => areProfilesInSameHousehold(activeProfile, p) && (p.library || []).some(i => i.id === refItem.id)
+      ) || activeProfile;
+
+      let activeEntry = (ownerProfile.library || []).find(
+        i => i.id === refItem.id || getCanonicalMediaKey(i.title, i.type) === canonicalKey
+      );
+
+      if (!activeEntry) {
+        activeEntry = {
+          ...refItem,
+          id: refItem.id || Date.now(),
+          addedByProfileId: activeProfile.id,
+          addedByProfileName: activeProfile.name
+        };
+        if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
+        activeProfile.library.unshift(activeEntry);
+        ownerProfile = activeProfile;
+      }
+
+      activeEntry.scope = chosenScope;
+      activeEntry.updatedAt = nowIso;
+
+      if (chosenScope === "private") {
+        appState.profiles.forEach(prof => {
+          if (prof.id === ownerProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
+          prof.library = (prof.library || []).filter(
+            i => getCanonicalMediaKey(i.title, i.type) !== canonicalKey
+          );
+        });
+      } else {
+        appState.profiles.forEach(prof => {
+          if (!areProfilesInSameHousehold(activeProfile, prof)) return;
+          (prof.library || []).forEach(i => {
+            if (getCanonicalMediaKey(i.title, i.type) === canonicalKey) {
+              i.scope = "household";
+              i.updatedAt = nowIso;
+            }
+          });
+        });
+      }
+
+      recordMediaTransition(refItem.title, refItem.type, "library", chosenScope);
+      saveStateToLocalStorage(false, true);
+      renderLibrary();
+      updateGlobalStats();
+
+      showToast(
+        chosenScope === "private"
+          ? `"${refItem.title}" is now Private (Just Me).`
+          : `"${refItem.title}" is now shared with your Household.`,
+        "success"
+      );
     }
 
     function renderLibrary() {
@@ -6273,11 +6434,20 @@
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
                   <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
                 </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px;">
-                  ${(item.scope || 'household') === 'private' ? 
-                    `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist` : 
-                    `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
-                  }
+                <div onclick="event.stopPropagation()" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                  <span class="library-scope-pill">
+                    ${(item.scope || 'household') === 'private'
+                      ? `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist`
+                      : `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`}
+                  </span>
+                  <button
+                    type="button"
+                    class="btn-library-scope-toggle"
+                    onclick="updateLibraryItemVisibilityScope(${item.id}, '${(item.scope || 'household') === 'private' ? 'household' : 'private'}')"
+                    title="Switch between Household and Private"
+                  >
+                    ${(item.scope || 'household') === 'private' ? 'Share' : 'Make Private'}
+                  </button>
                 </div>
               </div>
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
@@ -10803,10 +10973,14 @@
     function updateDbStatusBadge() {
       const badge = document.getElementById("dbStatusBadge");
       const authDropItem = document.getElementById("dropdownCloudAuthItem");
+      const transferDropItem = document.getElementById("dropdownTransferLocalItem");
+      const authTransferBtn = document.getElementById("btnTransferLocalInAuth");
       const signOutDropItem = document.getElementById("dropdownCloudSignOutItem");
       const signedInBox = document.getElementById("authSignedInActions");
       const signedInEmailLabel = document.getElementById("authSignedInEmailLabel");
       if (!badge) return;
+
+      const hasLocalData = hasLocalStorageLibraryData();
 
       if (isCloudConnected && currentCloudUser) {
         if (isCloudSyncInFlight) {
@@ -10830,6 +11004,12 @@
         if (authDropItem) {
           authDropItem.innerHTML = `<i class="fa-solid fa-cloud-check" style="font-size: 12px;"></i> Cloud Account (${escapeHTML(currentCloudUser.email)})`;
         }
+        if (transferDropItem) {
+          transferDropItem.style.display = hasLocalData ? "flex" : "none";
+        }
+        if (authTransferBtn) {
+          authTransferBtn.style.display = hasLocalData ? "inline-flex" : "none";
+        }
         if (signOutDropItem) {
           signOutDropItem.style.display = "flex";
         }
@@ -10844,12 +11024,147 @@
         if (authDropItem) {
           authDropItem.innerHTML = `<i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In`;
         }
+        if (transferDropItem) {
+          transferDropItem.style.display = "none";
+        }
+        if (authTransferBtn) {
+          authTransferBtn.style.display = "none";
+        }
         if (signOutDropItem) {
           signOutDropItem.style.display = "none";
         }
         if (signedInBox) {
           signedInBox.style.display = "none";
         }
+      }
+      refreshLocalTransferSummaryUI();
+    }
+
+    // --- LOCAL STORAGE TO CLOUD TRANSFER ---
+    function collectLocalStorageCandidateState() {
+      const candidateKeys = [GUEST_STORAGE_KEY, LEGACY_STORAGE_KEY];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("rollTheCredits_state") && !k.startsWith("rollTheCredits_state_user_") && !candidateKeys.includes(k)) {
+            candidateKeys.push(k);
+          }
+        }
+      } catch (e) {}
+
+      let bestState = null;
+      for (const key of candidateKeys) {
+        const parsed = loadStateFromStorageKey(key);
+        if (!parsed || !Array.isArray(parsed.profiles) || parsed.profiles.length === 0) continue;
+        const itemCount = parsed.profiles.reduce((sum, p) => {
+          return sum + (p.library?.length || 0) + (p.watched?.length || 0) + (p.upcoming?.length || 0);
+        }, 0);
+        if (!bestState || itemCount >= bestState._itemCount) {
+          bestState = { ...parsed, _itemCount: itemCount, _sourceKey: key };
+        }
+      }
+      return bestState;
+    }
+
+    function hasLocalStorageLibraryData() {
+      const localCand = collectLocalStorageCandidateState();
+      return Boolean(localCand && localCand.profiles && localCand.profiles.length > 0);
+    }
+
+    function refreshLocalTransferSummaryUI() {
+      const summaryEl = document.getElementById("localTransferSummaryText");
+      const btnEl = document.getElementById("btnTransferLocalToCloud");
+      if (!summaryEl || !btnEl) return;
+
+      const localCand = collectLocalStorageCandidateState();
+      if (!localCand || !localCand.profiles || localCand.profiles.length === 0) {
+        summaryEl.textContent = "No local guest profiles or titles found in browser storage.";
+        btnEl.disabled = true;
+        return;
+      }
+
+      const profCount = localCand.profiles.length;
+      const libCount = localCand.profiles.reduce((s, p) => s + (p.library?.length || 0), 0);
+      const watCount = localCand.profiles.reduce((s, p) => s + (p.watched?.length || 0), 0);
+      summaryEl.textContent = `${profCount} local profile${profCount === 1 ? "" : "s"} • ${libCount} library • ${watCount} watched`;
+      btnEl.disabled = false;
+    }
+
+    async function transferLocalStorageToCloud() {
+      const localCand = collectLocalStorageCandidateState();
+      if (!localCand || !localCand.profiles || localCand.profiles.length === 0) {
+        showToast("No local storage library found to transfer.", "info");
+        return;
+      }
+
+      if (!isCloudConnected || !currentCloudUser || !supabaseClient) {
+        showToast("Sign in to your cloud account first to transfer your local library.", "info");
+        openSupabaseAuthOverlay();
+        return;
+      }
+
+      const btn = document.getElementById("btnTransferLocalToCloud");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Transferring...`;
+      }
+
+      try {
+        const nowIso = new Date().toISOString();
+        const transferredProfiles = localCand.profiles.map(p => ({
+          ...p,
+          household: p.household || "Main Household",
+          householdCode: appState.sharedHouseholdCode || p.householdCode || null,
+          ownerUserId: currentCloudUser.id,
+          ownerEmail: currentCloudUser.email || null,
+          updatedAt: nowIso
+        }));
+
+        const mergedTransitions = mergeMediaTransitions(
+          appState.mediaTransitions || {},
+          localCand.mediaTransitions || {}
+        );
+        const mergedDeleted = Array.from(new Set([
+          ...(appState.deletedProfileIds || []),
+          ...(localCand.deletedProfileIds || [])
+        ]));
+
+        const mergedProfiles = reconcileProfilesWithTransitions(
+          mergeHouseholdProfiles(appState.profiles || [], transferredProfiles, mergedDeleted),
+          mergedTransitions
+        );
+
+        appState = {
+          ...appState,
+          profiles: mergedProfiles,
+          activeProfileId: mergedProfiles[0]?.id || appState.activeProfileId || null,
+          deletedProfileIds: mergedDeleted,
+          mediaTransitions: mergedTransitions,
+          sharedHouseholdCode: appState.sharedHouseholdCode || localCand.sharedHouseholdCode || null,
+          accountUserId: currentCloudUser.id,
+          accountEmail: currentCloudUser.email || null
+        };
+
+        isCloudHydrated = true;
+        syncBackoffMs = 0;
+        nextAllowedSyncAt = 0;
+        saveStateToLocalStorage(true);
+        await syncToSupabase();
+
+        closeSupabaseAuthOverlay();
+        applySyncedStateToUI(true);
+
+        if (lastCloudSyncError) {
+          showToast(`Prepared & saved locally, but cloud sync reported: ${lastCloudSyncError}`, "error");
+        } else {
+          showToast(`Transferred ${transferredProfiles.length} profile${transferredProfiles.length === 1 ? "" : "s"} to cloud (${currentCloudUser.email})!`, "success");
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Transfer to Cloud`;
+        }
+        refreshLocalTransferSummaryUI();
       }
     }
 
@@ -11064,76 +11379,44 @@
         household: p.household || "Main Household",
         householdCode: p.householdCode || null,
         ownerUserId: p.ownerUserId || null,
-        ownerEmail: p.ownerEmail || null,
-        color: p.color || "#00b0ff",
-        updatedAt: p.updatedAt || null,
-        favMovie1: p.favMovie1 || "",
-        favMovie2: p.favMovie2 || "",
-        favMovie3: p.favMovie3 || "",
-        favShow1: p.favShow1 || "",
-        favShow2: p.favShow2 || "",
-        favShow3: p.favShow3 || "",
-        library: (p.library || []).map(i => ({
-          id: i.id,
-          title: i.title,
-          type: i.type,
-          year: i.year,
-          length: i.length,
-          age: i.age,
-          genres: i.genres,
-          imdb: i.imdb,
-          poster: i.poster,
-          platforms: i.platforms || [],
-          scope: i.scope || "household",
-          collection: i.collection || "",
-          seriesStartDate: i.seriesStartDate || "",
-          seriesEndDate: i.seriesEndDate || "",
-          completedSeasons: i.completedSeasons || [],
-          completedEpisodes: i.completedEpisodes || {},
-          updatedAt: i.updatedAt || null,
-          addedByProfileId: i.addedByProfileId || null,
-          addedByProfileName: i.addedByProfileName || ""
-        })),
-        watched: (p.watched || []).map(i => ({
-          id: i.id,
-          title: i.title,
-          type: i.type,
-          year: i.year,
-          length: i.length,
-          age: i.age,
-          genres: i.genres,
-          imdb: i.imdb,
-          poster: i.poster,
-          platforms: i.platforms || [],
-          rating: i.rating || 0,
-          ratingUpdatedAt: i.ratingUpdatedAt || null,
-          ratingsByProfile: i.ratingsByProfile || {},
-          scope: i.scope || "household",
-          collection: i.collection || "",
-          updatedAt: i.updatedAt || null,
-          watchedByProfileId: i.watchedByProfileId || null,
-          watchedByProfileName: i.watchedByProfileName || ""
-        })),
-        upcoming: (p.upcoming || []).map(i => ({
-          id: i.id,
-          title: i.title,
-          type: i.type,
-          year: i.year,
-          length: i.length,
-          age: i.age,
-          genres: i.genres,
-          imdb: i.imdb,
-          poster: i.poster,
-          platforms: i.platforms || [],
-          ukReleaseDate: i.ukReleaseDate || "",
-          upcomingSeason: i.upcomingSeason || "",
-          scope: i.scope || "household",
-          collection: i.collection || "",
-          updatedAt: i.updatedAt || null,
-          addedByProfileId: i.addedByProfileId || null,
-          addedByProfileName: i.addedByProfileName || ""
-        }))
-      }));
+          watched: (p.watched || []).map(i => ({
+            id: i.id,
+            title: i.title,
+            type: i.type,
+            year: i.year,
+            length: i.length,
+            age: i.age,
+            genres: i.genres,
+            imdb: i.imdb,
+            poster: i.poster,
+            platforms: i.platforms || [],
+            rating: i.rating || 0,
+            ratingUpdatedAt: i.ratingUpdatedAt || null,
+            ratingsByProfile: i.ratingsByProfile || {},
+            scope: i.scope || "household",
+            collection: i.collection || "",
+            updatedAt: i.updatedAt || null,
+            watchedByProfileId: i.watchedByProfileId || null,
+            watchedByProfileName: i.watchedByProfileName || ""
+          })),
+          upcoming: (p.upcoming || []).map(i => ({
+            id: i.id,
+            title: i.title,
+            type: i.type,
+            year: i.year,
+            length: i.length,
+            age: i.age,
+            genres: i.genres,
+            imdb: i.imdb,
+            poster: i.poster,
+            platforms: i.platforms || [],
+            scope: i.scope || "household",
+            collection: i.collection || "",
+            ukReleaseDate: i.ukReleaseDate || "",
+            upcomingSeason: i.upcomingSeason || "",
+            updatedAt: i.updatedAt || null
+          }))
+        }));
 
       return {
         profiles: compactProfiles,
@@ -11147,6 +11430,45 @@
       };
     }
 
+    async function resolveActiveCloudSession(attemptRefreshIfMissing = true) {
+      if (!supabaseClient) return { session: null, user: null, error: new Error("Supabase client unavailable") };
+
+      const { data: sessData, error: sessErr } = await withTimeout(
+        supabaseClient.auth.getSession(),
+        6000,
+        "Session check"
+      );
+
+      let activeSession = sessData?.session || null;
+      let activeUser = activeSession?.user || null;
+
+      if ((!activeSession || !activeSession.access_token || !activeUser?.id) && attemptRefreshIfMissing) {
+        try {
+          const { data: refData } = await withTimeout(
+            supabaseClient.auth.refreshSession(),
+            6000,
+            "Session refresh"
+          );
+          if (refData?.session?.access_token && refData?.session?.user?.id) {
+            activeSession = refData.session;
+            activeUser = refData.session.user;
+          }
+        } catch (refreshErr) {
+          console.warn("Session refresh attempt failed:", refreshErr);
+        }
+      }
+
+      if (!activeSession || !activeSession.access_token || !activeUser || !activeUser.id) {
+        return {
+          session: null,
+          user: null,
+          error: sessErr || new Error("No active sign-in session (missing Bearer token). Please sign in to Cloud Sync; changes are saved locally.")
+        };
+      }
+
+      return { session: activeSession, user: activeUser, error: null };
+    }
+
     async function syncToSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
       if (!isCloudHydrated || isCloudSyncInFlight) return;
@@ -11156,13 +11478,7 @@
 
       try {
         // Ensure active session JWT (Bearer token) is present so auth.uid() matches user_id under RLS
-        const { data: sessData, error: sessErr } = await withTimeout(
-          supabaseClient.auth.getSession(),
-          6000,
-          "Session check"
-        );
-        const activeSession = sessData?.session || null;
-        const activeUser = activeSession?.user || null;
+        const { session: activeSession, user: activeUser, error: sessErr } = await resolveActiveCloudSession(true);
 
         if (sessErr || !activeSession || !activeSession.access_token || !activeUser || !activeUser.id) {
           isCloudConnected = false;
@@ -11210,13 +11526,7 @@
           if (isPermissionOrRlsErr) {
             // Existing accounts can hold a stale/expired access_token; refresh session once and retry upsert
             try {
-              const { data: refreshedData, error: refreshErr } = await withTimeout(
-                supabaseClient.auth.refreshSession(),
-                6000,
-                "Session refresh"
-              );
-              const refreshedSession = refreshedData?.session || null;
-              const refreshedUser = refreshedSession?.user || null;
+              const { session: refreshedSession, user: refreshedUser, error: refreshErr } = await resolveActiveCloudSession(true);
 
               if (!refreshErr && refreshedSession && refreshedSession.access_token && refreshedUser && refreshedUser.id) {
                 currentCloudUser = refreshedUser;
@@ -11481,33 +11791,17 @@
         closeBtn.style.display = (isCloudConnected && currentCloudUser) ? "block" : "none";
       }
       updateDbStatusBadge();
-      if (overlay) overlay.classList.add("open");
+      if (overlay) {
+        overlay.style.display = "flex";
+        overlay.classList.add("open");
+      }
     }
 
     function closeSupabaseAuthOverlay() {
       const overlay = document.getElementById("supabaseAuthOverlay");
-      if (overlay) overlay.classList.remove("open");
-    }
-
-    function switchAuthTab(mode) {
-      authMode = mode === "signup" ? "signup" : "signin";
-      const tabIn = document.getElementById("tabSignIn");
-      const tabUp = document.getElementById("tabSignUp");
-      const title = document.getElementById("authTitle");
-      const btn = document.getElementById("btnAuthSubmit");
-      const feedback = document.getElementById("authFeedbackMsg");
-
-      if (tabIn) tabIn.classList.toggle("active", authMode === "signin");
-      if (tabUp) tabUp.classList.toggle("active", authMode === "signup");
-      if (title) title.textContent = authMode === "signin" ? "Sign In" : "Create Account";
-      if (btn) {
-        btn.innerHTML = authMode === "signin"
-          ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
-          : `<i class="fa-solid fa-user-plus"></i> Create Account`;
-      }
-      if (feedback) {
-        feedback.className = "auth-feedback-msg";
-        feedback.textContent = "";
+      if (overlay) {
+        overlay.classList.remove("open");
+        overlay.style.display = "none";
       }
     }
 
@@ -11533,17 +11827,25 @@
         if (authMode === "signup") {
           const { data, error } = await supabaseClient.auth.signUp({ email, password });
           if (error) throw error;
-          if (data && data.session && data.user) {
+          if (data && data.session && data.session.access_token && data.user) {
             await onCloudUserAuthenticated(data.user);
           } else if (feedback) {
             feedback.className = "auth-feedback-msg success";
-            feedback.textContent = "Account created! Check your email to confirm, or sign in.";
+            feedback.textContent = "Account created! Check your email to confirm your address, then sign in.";
           }
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          if (data && data.user) {
+          if (data && data.session && data.session.access_token && data.user) {
             await onCloudUserAuthenticated(data.user);
+          } else if (data && data.user) {
+            const { session: recoveredSession, user: recoveredUser } = await resolveActiveCloudSession(true);
+            if (recoveredSession && recoveredSession.access_token && recoveredUser) {
+              await onCloudUserAuthenticated(recoveredUser);
+            } else if (feedback) {
+              feedback.className = "auth-feedback-msg error";
+              feedback.textContent = "Signed in without an active token. Confirm your email in Supabase if required, or verify Auth settings.";
+            }
           }
         }
       } catch (err) {
@@ -11654,6 +11956,16 @@
         if (supabaseClient) {
           await supabaseClient.auth.signOut();
         }
+        try {
+          const keysToRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+              keysToRemove.push(k);
+            }
+          }
+          keysToRemove.forEach(k => localStorage.removeItem(k));
+        } catch (storageErr) {}
       } catch (e) {
         console.warn("Sign out error:", e);
       }
@@ -11705,14 +12017,22 @@
         });
       });
 
+      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
+      updateDbStatusBadge();
+      applySystemSettingsToInputs();
+      applySyncedStateToUI(false);
+
+      let signedInOnInit = false;
       if (window.supabase && typeof window.supabase.createClient === "function") {
         try {
           supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
           supabaseClient.auth.onAuthStateChange((event, session) => {
             if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session && session.user) {
+              signedInOnInit = true;
               onCloudUserAuthenticated(session.user);
             } else if (event === "SIGNED_OUT") {
+              signedInOnInit = false;
               isCloudConnected = false;
               currentCloudUser = null;
               isCloudHydrated = false;
@@ -11725,23 +12045,21 @@
 
           const { data: sessionData } = await withTimeout(
             supabaseClient.auth.getSession(),
-            8000,
+            5000,
             "Initial session lookup"
           );
           if (sessionData && sessionData.session && sessionData.session.user) {
+            signedInOnInit = true;
             await onCloudUserAuthenticated(sessionData.session.user);
-            return;
           }
         } catch (err) {
           console.warn("Supabase init fallback to auth prompt:", err);
         }
       }
 
-      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-      updateDbStatusBadge();
-      applySystemSettingsToInputs();
-      applySyncedStateToUI(false);
-      openSupabaseAuthOverlay();
+      if (!signedInOnInit && !(isCloudConnected && currentCloudUser)) {
+        openSupabaseAuthOverlay();
+      }
     }
 
     document.addEventListener("visibilitychange", () => {
