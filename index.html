@@ -4731,69 +4731,10 @@
         if (!isStandardProdOrigin && origin) {
           return `Blocked by CORS/origin policy from "${origin}". Add this origin to Supabase Auth URL Configuration or open https://rollthecredits.co.uk. Changes saved locally.`;
         }
-        return "Supabase reachable, but browser blocked the CORS response. Check desktop shields/extensions or Supabase Auth Site URL settings. Changes saved locally.";
+        return "Supabase reachable, but desktop browser blocked the request (check Brave Shields / uBlock / AdGuard for rollthecredits.co.uk or try Sign Out & Sign In again).";
       } catch (probeErr) {
         return "Cannot reach *.supabase.co (blocked by desktop ad-blocker/Brave shield, firewall, or VPN). Changes saved locally.";
       }
-    }
-
-    // CORS-safe fetch wrapper: 10s AbortController timeout, standard apikey/Authorization headers,
-    // no extra cache-control headers that trigger strict preflight failures, and 1 transient retry.
-    async function safeSupabaseFetch(input, init = {}) {
-      const maxAttempts = 2;
-      let lastNetworkErr = null;
-
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        const controller = new AbortController();
-        const externalSignal = init && init.signal;
-        if (externalSignal) {
-          if (externalSignal.aborted) controller.abort();
-          else externalSignal.addEventListener("abort", () => controller.abort(), { once: true });
-        }
-
-        const sanitizedHeaders = new Headers(init.headers || {});
-        if (!sanitizedHeaders.has("apikey")) {
-          sanitizedHeaders.set("apikey", SUPABASE_ANON_KEY);
-        }
-        // Preserve the user's authenticated JWT if Supabase SDK attached it; only default to anon key when absent
-        if (!sanitizedHeaders.has("Authorization") && !sanitizedHeaders.has("authorization")) {
-          sanitizedHeaders.set("Authorization", `Bearer ${SUPABASE_ANON_KEY}`);
-        }
-        sanitizedHeaders.delete("cache-control");
-        sanitizedHeaders.delete("pragma");
-        sanitizedHeaders.delete("x-client-info");
-
-        const timeoutId = setTimeout(() => controller.abort(), 10000);
-        try {
-          const response = await fetch(input, {
-            ...init,
-            mode: "cors",
-            credentials: "omit",
-            headers: sanitizedHeaders,
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-          isNetworkReachableError = false;
-          return response;
-        } catch (err) {
-          clearTimeout(timeoutId);
-          lastNetworkErr = err;
-          const isAbort = err && err.name === "AbortError";
-          const isFetchTypeErr = err instanceof TypeError || /failed to fetch|networkerror|load failed|fetch failed/i.test(String(err?.message || ""));
-          if (attempt < maxAttempts && (isAbort || isFetchTypeErr) && (!externalSignal || !externalSignal.aborted)) {
-            await new Promise(r => setTimeout(r, 700));
-            continue;
-          }
-          isNetworkReachableError = true;
-          const diagnosticMsg = await diagnoseSupabaseReachability(err);
-          const friendly = new Error(diagnosticMsg);
-          friendly.cause = err;
-          friendly.isNetworkFailure = true;
-          throw friendly;
-        }
-      }
-
-      throw lastNetworkErr || new Error("Network request failed");
     }
 
     // Timeout helper to prevent hung Supabase requests on PC/mobile from freezing sync state
@@ -11264,6 +11205,18 @@
       updateDbStatusBadge();
 
       try {
+        // Ensure active session JWT is fresh so auth.uid() matches RLS policies on both PC and mobile
+        const { data: sessWrap } = await withTimeout(
+          supabaseClient.auth.getSession(),
+          8000,
+          "Session check"
+        );
+        const activeSession = sessWrap?.session;
+        if (!activeSession || !activeSession.user) {
+          throw new Error("Session expired — please sign in again.");
+        }
+        currentCloudUser = activeSession.user;
+
         // Pull and merge latest remote state first so PC and Mobile never overwrite each other
         await refreshFromSupabase(true);
         if (isNetworkReachableError) {
@@ -11291,7 +11244,6 @@
           if (!error) {
             setResolvedCloudSyncTarget(candidate.key);
             succeeded = true;
-            // If user_metadata previously had bloated rtc_cloud_state, slim it down so JWT headers stay small
             if (currentCloudUser?.user_metadata?.rtc_cloud_state) {
               supabaseClient.auth.updateUser({ data: { rtc_cloud_state: null } }).catch(() => {});
             }
@@ -11304,9 +11256,37 @@
           if (error.isNetworkFailure || /failed to fetch|network|cors/i.test(String(error.message || ""))) {
             break;
           }
-          // Fall back to next candidate (user_states, watchlists) if table/column is missing or blocked by RLS
-          if (!isMissingSchemaTableOrColumnError(error)) {
-            break;
+        }
+
+        // Compact auth.user_metadata fallback if all PostgREST tables fail (kept under 6KB so JWT never bloats)
+        if (!succeeded) {
+          const compactProfiles = (appState.profiles || []).map(p => ({
+            ...p,
+            library: (p.library || []).map(({ desc, ...rest }) => rest),
+            watched: (p.watched || []).map(({ desc, ...rest }) => rest),
+            upcoming: (p.upcoming || []).map(({ desc, ...rest }) => rest)
+          }));
+          const compactPayload = {
+            profiles: compactProfiles,
+            activeProfileId: appState.activeProfileId,
+            sharedHouseholdCode: appState.sharedHouseholdCode,
+            deletedProfileIds: appState.deletedProfileIds || [],
+            mediaTransitions: appState.mediaTransitions || {}
+          };
+          const serialized = JSON.stringify(compactPayload);
+          if (serialized.length < 6000) {
+            const { data: updatedAuth, error: metaErr } = await withTimeout(
+              supabaseClient.auth.updateUser({
+                data: { rtc_cloud_state: compactPayload }
+              }),
+              10000,
+              "Auth metadata sync"
+            );
+            if (!metaErr) {
+              if (updatedAuth?.user) currentCloudUser = updatedAuth.user;
+              succeeded = true;
+              lastErr = null;
+            }
           }
         }
 
@@ -11323,8 +11303,9 @@
         saveStateToLocalStorage(true);
       } catch (err) {
         hasPendingCloudSync = true;
-        const isNetFail = Boolean(err?.isNetworkFailure) || /failed to fetch|network|offline|cors|supabase\.co/i.test(String(err?.message || ""));
-        const diagMsg = isNetFail ? (err?.message || await diagnoseSupabaseReachability(err)) : (err?.message || "Cloud sync failed");
+        const rawMsg = String(err?.message || "");
+        const isNetFail = Boolean(err?.isNetworkFailure) || /failed to fetch|network|offline|cors|supabase\.co/i.test(rawMsg);
+        const diagMsg = isNetFail ? await diagnoseSupabaseReachability(err) : (rawMsg || "Cloud sync failed");
         recordSyncFailure(diagMsg, isNetFail);
         saveStateToLocalStorage(true);
         console.warn("Supabase sync error:", err);
@@ -11855,9 +11836,6 @@
       if (window.supabase && typeof window.supabase.createClient === "function") {
         try {
           supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-            global: {
-              fetch: safeSupabaseFetch
-            },
             auth: {
               persistSession: true,
               autoRefreshToken: true,
