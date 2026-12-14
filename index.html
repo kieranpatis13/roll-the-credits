@@ -4079,7 +4079,10 @@
           <div id="infoSeasonsTrackerSection" class="pv-panel-card" style="display: none;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
               <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 0;">Season &amp; Episode Tracker</label>
-              <span id="infoEpisodeProgressBadge" style="font-size: 11px; font-weight: 700; color: var(--accent);"></span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span id="infoNextUpEpisodeBadge" style="display: none; font-size: 11px; font-weight: 700; color: #00e676; background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.35); padding: 2px 8px; border-radius: var(--radius-full);"></span>
+                <span id="infoEpisodeProgressBadge" style="font-size: 11px; font-weight: 700; color: var(--accent);"></span>
+              </div>
             </div>
             <div id="infoSeasonsChecklist" class="checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding: 8px; max-height: 110px; overflow-y: auto;"></div>
             <div style="margin-top: 10px; background-color: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px;">
@@ -4087,12 +4090,13 @@
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Episodes:</span>
                   <select id="infoEpisodeSeasonSelect" class="form-select" style="padding: 4px 8px; font-size: 12px;"></select>
+                  <span id="infoSeasonEpisodeCountLabel" style="font-size: 11px; color: var(--text-muted);"></span>
                 </div>
                 <button type="button" id="infoToggleSeasonEpisodesBtn" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">
                   <i class="fa-solid fa-check-double"></i> Mark Season Watched
                 </button>
               </div>
-              <div id="infoEpisodesList" style="display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto;"></div>
+              <div id="infoEpisodesList" style="display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto;"></div>
             </div>
           </div>
 
@@ -9431,17 +9435,74 @@
           const checklistEl = document.getElementById("infoSeasonsChecklist");
           const seasonSel = document.getElementById("infoEpisodeSeasonSelect");
           const epControls = seasonSel?.parentElement?.parentElement;
+          const nextUpBadge = document.getElementById("infoNextUpEpisodeBadge");
+          const seasonEpCountLabel = document.getElementById("infoSeasonEpisodeCountLabel");
           if (checklistEl) checklistEl.style.display = "grid";
           if (epControls) epControls.style.display = "flex";
+          if (nextUpBadge) nextUpBadge.style.display = "none";
 
-          const seasonCountMatch = String(item.length || "").match(/(\d+)/);
-          const totalSeasons = Math.min(Math.max(parseInt(seasonCountMatch?.[1] || "1", 10) || 1, 1), 30);
           if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
           if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
 
-          const renderSeasonTracker = () => {
+          const getParsedSeasonTotal = () => {
+            if (item._tmdbTotalSeasons && item._tmdbTotalSeasons > 0) return item._tmdbTotalSeasons;
+            const seasonCountMatch = String(item.length || "").match(/(\d+)/);
+            return Math.min(Math.max(parseInt(seasonCountMatch?.[1] || "1", 10) || 1, 1), 40);
+          };
+
+          const getEpisodesForSeason = (sNum) => {
+            const cachedList = item._tmdbSeasonsMeta?.[sNum];
+            if (Array.isArray(cachedList) && cachedList.length > 0) {
+              return cachedList;
+            }
+            return Array.from({ length: 10 }, (_, idx) => ({
+              episode_number: idx + 1,
+              name: `Episode ${idx + 1}`,
+              runtime: null,
+              air_date: ""
+            }));
+          };
+
+          const updateProgressIndicators = () => {
+            const totalSeasons = getParsedSeasonTotal();
             const watchedSeasonsSet = new Set(item.watchedSeasons || []);
-            document.getElementById("infoEpisodeProgressBadge").textContent = `${watchedSeasonsSet.size} / ${totalSeasons} Seasons Watched`;
+            const badge = document.getElementById("infoEpisodeProgressBadge");
+            if (badge) {
+              badge.textContent = `${watchedSeasonsSet.size} / ${totalSeasons} Seasons Watched`;
+            }
+
+            if (nextUpBadge) {
+              let nextUpText = "";
+              for (let s = 1; s <= totalSeasons; s++) {
+                const eps = getEpisodesForSeason(s);
+                const watchedSet = new Set(item.watchedEpisodes[s] || []);
+                if (watchedSeasonsSet.has(s) && watchedSet.size >= eps.length) continue;
+                const nextEp = eps.find(ep => !watchedSet.has(ep.episode_number));
+                if (nextEp) {
+                  const epTitlePart = nextEp.name && nextEp.name !== `Episode ${nextEp.episode_number}`
+                    ? ` — ${nextEp.name}`
+                    : "";
+                  nextUpText = `Next Up: S${s} E${nextEp.episode_number}${epTitlePart}`;
+                  break;
+                }
+              }
+              if (nextUpText) {
+                nextUpBadge.textContent = nextUpText;
+                nextUpBadge.style.display = "inline-block";
+              } else if (watchedSeasonsSet.size >= totalSeasons && totalSeasons > 0) {
+                nextUpBadge.textContent = "Series Completed ✓";
+                nextUpBadge.style.display = "inline-block";
+              } else {
+                nextUpBadge.style.display = "none";
+              }
+            }
+          };
+
+          const renderSeasonTracker = (preferredSeason = null) => {
+            const totalSeasons = getParsedSeasonTotal();
+            const watchedSeasonsSet = new Set(item.watchedSeasons || []);
+            updateProgressIndicators();
+
             checklistEl.innerHTML = Array.from({ length: totalSeasons }, (_, idx) => {
               const sNum = idx + 1;
               const checked = watchedSeasonsSet.has(sNum) ? "checked" : "";
@@ -9452,40 +9513,80 @@
               `;
             }).join("");
 
-            const prevSeason = parseInt(seasonSel.value || "1", 10) || 1;
-            seasonSel.innerHTML = Array.from({ length: totalSeasons }, (_, idx) => `<option value="${idx + 1}">Season ${idx + 1}</option>`).join("");
-            seasonSel.value = String(Math.min(prevSeason, totalSeasons));
+            let targetSeason = preferredSeason || parseInt(seasonSel.value || "0", 10);
+            if (!targetSeason || targetSeason < 1 || targetSeason > totalSeasons) {
+              targetSeason = 1;
+              for (let s = 1; s <= totalSeasons; s++) {
+                if (!watchedSeasonsSet.has(s)) {
+                  targetSeason = s;
+                  break;
+                }
+              }
+            }
 
-            const renderEpisodesForSelectedSeason = () => {
+            seasonSel.innerHTML = Array.from({ length: totalSeasons }, (_, idx) => `<option value="${idx + 1}">Season ${idx + 1}</option>`).join("");
+            seasonSel.value = String(targetSeason);
+
+            const renderEpisodesForSelectedSeason = async () => {
               const sNum = parseInt(seasonSel.value || "1", 10) || 1;
-              const epCount = 10;
-              const watchedEps = new Set(item.watchedEpisodes[sNum] || []);
               const epList = document.getElementById("infoEpisodesList");
-              epList.innerHTML = Array.from({ length: epCount }, (_, idx) => {
-                const epNum = idx + 1;
+
+              if (!item._tmdbSeasonsMeta?.[sNum] && !item._tmdbFetchFailed) {
+                if (epList) {
+                  epList.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading Season ${sNum} episodes &amp; titles...</div>`;
+                }
+                await ensureTvSeasonMetadataLoaded(item, sNum);
+                if (item._tmdbTotalSeasons && item._tmdbTotalSeasons !== totalSeasons) {
+                  renderSeasonTracker(sNum);
+                  return;
+                }
+              }
+
+              const episodes = getEpisodesForSeason(sNum);
+              const watchedEps = new Set(item.watchedEpisodes[sNum] || []);
+              if (seasonEpCountLabel) {
+                seasonEpCountLabel.textContent = `(${watchedEps.size}/${episodes.length})`;
+              }
+
+              epList.innerHTML = episodes.map(ep => {
+                const epNum = ep.episode_number;
                 const isEpDone = watchedEps.has(epNum);
+                const epName = ep.name || `Episode ${epNum}`;
+                const metaParts = [];
+                if (ep.runtime) metaParts.push(`${ep.runtime}m`);
+                if (ep.air_date) metaParts.push(ep.air_date.slice(0, 4));
+                const metaBadge = metaParts.length > 0
+                  ? `<span style="font-size: 10px; color: var(--text-muted); flex-shrink: 0;">${escapeHTML(metaParts.join(" • "))}</span>`
+                  : "";
+
                 return `
-                  <label class="checkbox-label" style="font-size: 12px; padding: 3px 6px; border-radius: 4px; background: rgba(255,255,255,0.03);">
-                    <input type="checkbox" ${isEpDone ? "checked" : ""} onchange="toggleTvEpisodeWatched(${item.id}, ${sNum}, ${epNum}, this.checked)">
-                    <span>Episode ${epNum}</span>
+                  <label class="checkbox-label" style="font-size: 12px; padding: 6px 8px; border-radius: 6px; background: ${isEpDone ? "rgba(0, 176, 255, 0.08)" : "rgba(255,255,255,0.03)"}; border: 1px solid ${isEpDone ? "rgba(0, 176, 255, 0.25)" : "transparent"}; justify-content: space-between; gap: 8px;">
+                    <span style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+                      <input type="checkbox" ${isEpDone ? "checked" : ""} onchange="toggleTvEpisodeWatched(${item.id}, ${sNum}, ${epNum}, this.checked)">
+                      <span style="font-weight: 700; color: var(--accent); flex-shrink: 0;">E${epNum}</span>
+                      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; ${isEpDone ? "text-decoration: line-through; opacity: 0.72;" : ""}" title="${escapeHTML(epName)}">${escapeHTML(epName)}</span>
+                    </span>
+                    ${metaBadge}
                   </label>
                 `;
               }).join("");
 
               const toggleSeasonBtn = document.getElementById("infoToggleSeasonEpisodesBtn");
               if (toggleSeasonBtn) {
-                const allDone = watchedEps.size >= epCount;
+                const allDone = episodes.length > 0 && watchedEps.size >= episodes.length;
                 toggleSeasonBtn.innerHTML = allDone
                   ? `<i class="fa-solid fa-rotate-left"></i> Unmark Season ${sNum}`
                   : `<i class="fa-solid fa-check-double"></i> Mark Season ${sNum} Watched`;
                 toggleSeasonBtn.onclick = () => {
                   toggleTvSeasonWatched(item.id, sNum, !allDone);
-                  renderSeasonTracker();
+                  renderSeasonTracker(sNum);
                 };
               }
+              updateProgressIndicators();
             };
 
             seasonSel.onchange = renderEpisodesForSelectedSeason;
+            item._refreshSeasonTrackerUI = () => renderSeasonTracker(parseInt(seasonSel.value || "1", 10) || 1);
             renderEpisodesForSelectedSeason();
           };
 
@@ -9595,25 +9696,148 @@
       if (modal) modal.classList.remove("open");
     }
 
+    const TV_SEASONS_CACHE_STORAGE_KEY = "rollTheCredits_tvSeasonsCache_v1";
+    let tvSeasonsMemoryCache = {};
+    try {
+      const rawTvCache = localStorage.getItem(TV_SEASONS_CACHE_STORAGE_KEY);
+      if (rawTvCache) tvSeasonsMemoryCache = JSON.parse(rawTvCache);
+    } catch (e) {
+      tvSeasonsMemoryCache = {};
+    }
+
+    function persistTvSeasonsCache() {
+      try {
+        localStorage.setItem(TV_SEASONS_CACHE_STORAGE_KEY, JSON.stringify(tvSeasonsMemoryCache));
+      } catch (e) {}
+    }
+
+    async function ensureTvSeasonMetadataLoaded(item, seasonNum) {
+      if (!item || item.type !== "TV Show") return;
+      if (!item._tmdbSeasonsMeta) item._tmdbSeasonsMeta = {};
+      if (Array.isArray(item._tmdbSeasonsMeta[seasonNum]) && item._tmdbSeasonsMeta[seasonNum].length > 0) {
+        return;
+      }
+
+      const cacheKey = `${getCanonicalMediaKey(item.title, "TV Show")}::s${seasonNum}`;
+      if (tvSeasonsMemoryCache[cacheKey]) {
+        const cached = tvSeasonsMemoryCache[cacheKey];
+        if (cached.totalSeasons) item._tmdbTotalSeasons = cached.totalSeasons;
+        if (Array.isArray(cached.episodes)) item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
+        return;
+      }
+
+      try {
+        let tmdbTvId = item._tmdbTvId || null;
+        if (!tmdbTvId) {
+          const imdbId = extractImdbIdFromInput(item.imdb || "");
+          if (imdbId) {
+            const findData = await fetchTmdbJson(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id`);
+            if (Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
+              tmdbTvId = findData.tv_results[0].id;
+            }
+          }
+        }
+        if (!tmdbTvId) {
+          const cleanYear = String(item.year || "").slice(0, 4);
+          const yearParam = /^\d{4}$/.test(cleanYear) ? `&first_air_date_year=${cleanYear}` : "";
+          const searchData = await fetchTmdbJson(`/search/tv?query=${encodeURIComponent(item.title)}${yearParam}`);
+          if (Array.isArray(searchData?.results) && searchData.results.length > 0) {
+            tmdbTvId = searchData.results[0].id;
+          }
+        }
+
+        if (!tmdbTvId) {
+          item._tmdbFetchFailed = true;
+          return;
+        }
+        item._tmdbTvId = tmdbTvId;
+
+        const [tvDetails, seasonDetails] = await Promise.all([
+          item._tmdbTotalSeasons ? Promise.resolve(null) : fetchTmdbJson(`/tv/${tmdbTvId}`),
+          fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
+        ]);
+
+        if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
+          item._tmdbTotalSeasons = Number(tvDetails.number_of_seasons);
+          const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
+          if (!item.length || /^\d+\s*Season/i.test(item.length)) {
+            item.length = formattedLen;
+            const lenEl = document.getElementById("infoLength");
+            if (lenEl) lenEl.textContent = formattedLen;
+          }
+        }
+
+        if (Array.isArray(seasonDetails?.episodes) && seasonDetails.episodes.length > 0) {
+          const mappedEps = seasonDetails.episodes.map(ep => ({
+            episode_number: Number(ep.episode_number) || 1,
+            name: (ep.name || "").trim() || `Episode ${ep.episode_number}`,
+            runtime: ep.runtime || null,
+            air_date: ep.air_date || ""
+          }));
+          item._tmdbSeasonsMeta[seasonNum] = mappedEps;
+          tvSeasonsMemoryCache[cacheKey] = {
+            totalSeasons: item._tmdbTotalSeasons || null,
+            episodes: mappedEps
+          };
+          persistTvSeasonsCache();
+        } else {
+          item._tmdbFetchFailed = true;
+        }
+      } catch (e) {
+        console.warn("Failed to load TMDB season episodes:", e);
+        item._tmdbFetchFailed = true;
+      }
+    }
+
+    function getSeasonEpisodeNumbersList(item, seasonNum) {
+      const cachedList = item?._tmdbSeasonsMeta?.[seasonNum];
+      if (Array.isArray(cachedList) && cachedList.length > 0) {
+        return cachedList.map(ep => ep.episode_number);
+      }
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    }
+
+    function syncTvProgressAcrossHousehold(sourceItem) {
+      if (!sourceItem) return;
+      const activeProfile = getActiveProfile();
+      const canonKey = getCanonicalMediaKey(sourceItem.title, sourceItem.type);
+      const nowIso = new Date().toISOString();
+
+      (appState.profiles || []).forEach(prof => {
+        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
+        ["library", "watched"].forEach(listName => {
+          (prof[listName] || []).forEach(entry => {
+            if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
+              entry.watchedSeasons = [...(sourceItem.watchedSeasons || [])];
+              entry.watchedEpisodes = JSON.parse(JSON.stringify(sourceItem.watchedEpisodes || {}));
+              if (sourceItem.length) entry.length = sourceItem.length;
+              entry.updatedAt = nowIso;
+            }
+          });
+        });
+      });
+    }
+
     function toggleTvSeasonWatched(itemId, seasonNum, isChecked) {
       const item = findMediaItemById(itemId);
       if (!item) return;
       if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
       if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
 
+      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
       if (isChecked) {
         if (!item.watchedSeasons.includes(seasonNum)) item.watchedSeasons.push(seasonNum);
-        item.watchedEpisodes[seasonNum] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        item.watchedEpisodes[seasonNum] = [...epNums];
       } else {
         item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
         item.watchedEpisodes[seasonNum] = [];
       }
-      item.updatedAt = new Date().toISOString();
+
+      syncTvProgressAcrossHousehold(item);
       saveStateToLocalStorage(false, true);
-      const badge = document.getElementById("infoEpisodeProgressBadge");
-      const seasonCountMatch = String(item.length || "").match(/(\d+)/);
-      const totalSeasons = Math.min(Math.max(parseInt(seasonCountMatch?.[1] || "1", 10) || 1, 1), 30);
-      if (badge) badge.textContent = `${item.watchedSeasons.length} / ${totalSeasons} Seasons Watched`;
+      if (typeof item._refreshSeasonTrackerUI === "function") {
+        item._refreshSeasonTrackerUI();
+      }
     }
 
     function toggleTvEpisodeWatched(itemId, seasonNum, episodeNum, isChecked) {
@@ -9623,434 +9847,23 @@
       if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
       if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
 
+      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
       if (isChecked) {
         if (!item.watchedEpisodes[seasonNum].includes(episodeNum)) {
           item.watchedEpisodes[seasonNum].push(episodeNum);
         }
-        if (item.watchedEpisodes[seasonNum].length >= 10 && !item.watchedSeasons.includes(seasonNum)) {
+        if (item.watchedEpisodes[seasonNum].length >= epNums.length && !item.watchedSeasons.includes(seasonNum)) {
           item.watchedSeasons.push(seasonNum);
         }
       } else {
         item.watchedEpisodes[seasonNum] = item.watchedEpisodes[seasonNum].filter(e => e !== episodeNum);
         item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
       }
-      item.updatedAt = new Date().toISOString();
+
+      syncTvProgressAcrossHousehold(item);
       saveStateToLocalStorage(false, true);
-    }
-
-    function selectRandomType(typeVal) {
-      appState.randomType = typeVal;
-      document.querySelectorAll(".selector-option").forEach(el => el.classList.remove("active"));
-      const activeEl = document.getElementById(`option-random-${typeVal}`);
-      if (activeEl) activeEl.classList.add("active");
-    }
-
-    function selectRandomScope(scopeVal) {
-      appState.randomScope = scopeVal || "all";
-    }
-
-    function triggerRandomization() {
-      const genreVal = document.getElementById("randomizerGenreSelect")?.value || "all";
-      const scopeVal = document.getElementById("randomizerScopeSelect")?.value || "all";
-      const typeVal = appState.randomType || "all";
-
-      let pool = getHouseholdLibrary().filter(item => {
-        const itemScope = item.scope || "household";
-        if (scopeVal !== "all" && itemScope !== scopeVal) return false;
-        if (typeVal === "Collection") {
-          if (!normalizeCollectionKey(item.collection)) return false;
-        } else if (typeVal !== "all" && item.type !== typeVal) {
-          return false;
-        }
-        if (genreVal !== "all") {
-          const gList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
-          if (!gList.includes(genreVal)) return false;
-        }
-        return true;
-      });
-
-      if (pool.length === 0) {
-        showToast("No matching titles in your library for those filters!", "error");
-        return;
-      }
-
-      const placeholder = document.getElementById("roulettePlaceholder");
-      const spinning = document.getElementById("rouletteSpinning");
-      const resultCard = document.getElementById("rouletteResult");
-
-      placeholder.style.display = "none";
-      resultCard.style.display = "none";
-      spinning.style.display = "block";
-
-      const isInstant = appState.settingsRollSpeed === "instant";
-      const duration = isInstant ? 80 : 1800;
-      let spinInterval = setInterval(() => {
-        const sample = pool[Math.floor(Math.random() * pool.length)];
-        spinning.textContent = sample.title;
-      }, 90);
-
-      setTimeout(() => {
-        clearInterval(spinInterval);
-        const winner = pool[Math.floor(Math.random() * pool.length)];
-        spinning.style.display = "none";
-        resultCard.style.display = "flex";
-        resultCard.onclick = () => showInfoModal(winner, false);
-
-        const posterEl = document.getElementById("resultPoster");
-        posterEl.dataset.fallbackApplied = "";
-        posterEl.src = getPoster(winner.poster, winner.title);
-        document.getElementById("resultTitle").textContent = winner.title;
-        document.getElementById("resultType").textContent = winner.type;
-        document.getElementById("resultDuration").textContent = winner.length || "";
-        document.getElementById("resultGenre").textContent = Array.isArray(winner.genres) ? winner.genres.join(", ") : (winner.genres || "");
-
-        const colBadge = document.getElementById("resultCollectionBadge");
-        if (colBadge) {
-          const colName = formatCollectionDisplayName(winner.collection);
-          if (colName) {
-            colBadge.style.display = "inline-block";
-            colBadge.textContent = colName;
-          } else {
-            colBadge.style.display = "none";
-          }
-        }
-
-        const markBtn = document.getElementById("btnRouletteMarkWatched");
-        if (markBtn) {
-          markBtn.onclick = () => openRateModal(winner.id);
-        }
-      }, duration);
-    }
-
-    const TMDB_GENRE_NAME_TO_ID = {
-      movie: {
-        "Action": 28, "Adventure": 12, "Animation": 16, "Comedy": 35, "Crime": 80,
-        "Documentary": 99, "Drama": 18, "Family": 10751, "Fantasy": 14, "History": 36,
-        "Horror": 27, "Music": 10402, "Mystery": 9648, "Romance": 10749, "Sci-Fi": 878,
-        "Thriller": 53, "War": 10752, "Western": 37
-      },
-      tv: {
-        "Action": 10759, "Adventure": 10759, "Animation": 16, "Comedy": 35, "Crime": 80,
-        "Documentary": 99, "Drama": 18, "Family": 10751, "Fantasy": 10765, "History": 36,
-        "Mystery": 9648, "Romance": 10749, "Sci-Fi": 10765, "Thriller": 9648, "War": 10768,
-        "Western": 37
-      }
-    };
-
-    const TMDB_GENRE_ID_TO_NAME = {
-      28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
-      99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
-      27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
-      10770: "Drama", 53: "Thriller", 10752: "War", 37: "Western", 10759: "Action & Adventure",
-      10762: "Kids", 10763: "News", 10764: "Reality", 10765: "Sci-Fi & Fantasy",
-      10766: "Soap", 10767: "Talk", 10768: "War & Politics"
-    };
-
-    let isRenderingSuggested = false;
-
-    function buildTmdbFetchConfig() {
-      const tmdbKey = getEffectiveTmdbApiKey();
-      const isBearerToken = tmdbKey.length > 40 || tmdbKey.startsWith("eyJ");
-      return {
-        headers: isBearerToken
-          ? { Authorization: `Bearer ${tmdbKey}`, Accept: "application/json" }
-          : { Accept: "application/json" },
-        authParam: isBearerToken ? "" : `?api_key=${encodeURIComponent(tmdbKey)}`
-      };
-    }
-
-    async function fetchTmdbJson(pathAndQuery) {
-      const { headers, authParam } = buildTmdbFetchConfig();
-      const joinChar = authParam ? "&" : "?";
-      const url = `https://api.themoviedb.org/3${pathAndQuery}${authParam ? authParam : ""}${authParam && pathAndQuery.includes("?") ? "" : ""}`;
-      const finalUrl = pathAndQuery.includes("?")
-        ? `https://api.themoviedb.org/3${pathAndQuery}${authParam ? `&api_key=${encodeURIComponent(getEffectiveTmdbApiKey())}` : ""}`
-        : `https://api.themoviedb.org/3${pathAndQuery}${authParam}`;
-      const res = await fetch(finalUrl, { headers });
-      if (!res.ok) return null;
-      return res.json();
-    }
-
-    function normalizeTmdbCandidateToMediaItem(raw, mediaType, matchReason = "") {
-      const isTv = mediaType === "tv";
-      const title = (isTv ? (raw.name || raw.original_name) : (raw.title || raw.original_title) || "").trim();
-      if (!title) return null;
-
-      const dateStr = isTv ? (raw.first_air_date || "") : (raw.release_date || "");
-      const year = dateStr ? dateStr.slice(0, 4) : String(new Date().getFullYear());
-      const genreNames = (Array.isArray(raw.genre_ids) ? raw.genre_ids : [])
-        .map(id => TMDB_GENRE_ID_TO_NAME[id])
-        .filter(Boolean);
-      const uniqueGenres = Array.from(new Set(genreNames));
-      if (uniqueGenres.length === 0) uniqueGenres.push("Drama");
-
-      const posterUrl = raw.poster_path
-        ? `https://image.tmdb.org/t/p/w500${raw.poster_path}`
-        : "";
-      const voteAvg = Number(raw.vote_average) || 0;
-      const detectedPlats = autoDetectPlatforms(title, uniqueGenres.join(", "), { type: isTv ? "TV Show" : "Movie" });
-
-      return {
-        id: Number(`${isTv ? 82 : 81}${raw.id}`),
-        tmdbId: raw.id,
-        tmdbMediaType: mediaType,
-        title,
-        type: isTv ? "TV Show" : "Movie",
-        year,
-        length: voteAvg > 0 ? `TMDB ${voteAvg.toFixed(1)}★` : (isTv ? "TV Series" : "Feature Film"),
-        age: raw.adult ? "18" : (isTv ? "15" : "12A"),
-        genres: uniqueGenres.slice(0, 3),
-        platforms: detectedPlats,
-        desc: (raw.overview || "").trim() || "Recommended based on your profile taste and watch history.",
-        poster: posterUrl,
-        imdb: "",
-        voteAverage: voteAvg,
-        popularity: Number(raw.popularity) || 0,
-        releaseDateFull: dateStr,
-        matchReason
-      };
-    }
-
-    function buildUserTasteProfile() {
-      const activeProfile = getActiveProfile();
-      const excludedKeys = new Set();
-      const dismissedSet = new Set((appState.dismissedSuggestions || []).map(k => String(k).toLowerCase()));
-
-      (appState.profiles || []).forEach(prof => {
-        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
-        ["library", "watched", "upcoming"].forEach(listName => {
-          (prof[listName] || []).forEach(item => {
-            if (!item || !item.title) return;
-            excludedKeys.add(getCanonicalMediaKey(item.title, item.type));
-            excludedKeys.add(String(item.title).trim().toLowerCase());
-          });
-        });
-      });
-
-      const genreWeights = {};
-      const addGenreWeight = (gList, weight) => {
-        const arr = Array.isArray(gList) ? gList : String(gList || "").split(",").map(s => s.trim());
-        arr.forEach(g => {
-          if (!g) return;
-          genreWeights[g] = (genreWeights[g] || 0) + weight;
-        });
-      };
-
-      const seedTitles = [];
-      if (activeProfile) {
-        [activeProfile.favMovie1, activeProfile.favMovie2, activeProfile.favMovie3]
-          .filter(Boolean)
-          .forEach(t => seedTitles.push({ title: t.trim(), mediaType: "movie", weight: 5 }));
-        [activeProfile.favShow1, activeProfile.favShow2, activeProfile.favShow3]
-          .filter(Boolean)
-          .forEach(t => seedTitles.push({ title: t.trim(), mediaType: "tv", weight: 5 }));
-      }
-
-      const consolidatedWatched = getConsolidatedHouseholdWatched();
-      const highRatedWatched = [...consolidatedWatched]
-        .filter(w => {
-          const myScore = w._activeMemberEntry ? (Number(w._activeMemberEntry.rating) || 0) : (Number(w._avgRating) || 0);
-          return myScore >= 7.5;
-        })
-        .sort((a, b) => (b._avgRating || 0) - (a._avgRating || 0));
-
-      highRatedWatched.slice(0, 6).forEach(w => {
-        addGenreWeight(w.genres, Math.max(2, (Number(w._avgRating) || 8) - 5));
-        if (seedTitles.length < 10) {
-          seedTitles.push({
-            title: w.title,
-            mediaType: w.type === "TV Show" ? "tv" : "movie",
-            weight: 3
-          });
-        }
-      });
-
-      consolidatedWatched.forEach(w => {
-        const score = Number(w._avgRating) || 0;
-        if (score > 0 && score < 5) {
-          addGenreWeight(w.genres, -1.5);
-        } else if (score >= 6) {
-          addGenreWeight(w.genres, 1.5);
-        }
-      });
-
-      getHouseholdLibrary().forEach(item => {
-        addGenreWeight(item.genres, 1);
-      });
-
-      const sortedTopGenres = Object.entries(genreWeights)
-        .filter(([, score]) => score > 0)
-        .sort((a, b) => b[1] - a[1])
-        .map(([genre]) => genre);
-
-      return {
-        activeProfile,
-        excludedKeys,
-        dismissedSet,
-        genreWeights,
-        topGenres: sortedTopGenres,
-        seedTitles
-      };
-    }
-
-    function isItemAllowedInSuggestions(item, taste, seenKeys) {
-      if (!item || !item.title) return false;
-      const canonKey = getCanonicalMediaKey(item.title, item.type);
-      const titleLower = item.title.trim().toLowerCase();
-      if (taste.excludedKeys.has(canonKey) || taste.excludedKeys.has(titleLower)) return false;
-      if (taste.dismissedSet.has(canonKey) || taste.dismissedSet.has(titleLower)) return false;
-      if (seenKeys.has(canonKey)) return false;
-      return true;
-    }
-
-    function scoreCandidateByTaste(item, taste) {
-      let score = (Number(item.voteAverage) || 6) * 2;
-      if (item.matchReason) score += 6;
-      (item.genres || []).forEach(g => {
-        if (taste.genreWeights[g]) {
-          score += taste.genreWeights[g] * 2.2;
-        }
-      });
-      if (item.poster) score += 2;
-      return score;
-    }
-
-    function pickBalancedQuartet(pool) {
-      const shows = pool.filter(i => i.type === "TV Show");
-      const movies = pool.filter(i => i.type === "Movie");
-      const chosen = [
-        ...shows.slice(0, 2),
-        ...movies.slice(0, 2)
-      ];
-      if (chosen.length < 4) {
-        const chosenIds = new Set(chosen.map(c => c.id));
-        for (const item of pool) {
-          if (chosen.length >= 4) break;
-          if (!chosenIds.has(item.id)) {
-            chosen.push(item);
-            chosenIds.add(item.id);
-          }
-        }
-      }
-      return chosen;
-    }
-
-    async function enrichSuggestedItemsWithPlatforms(items) {
-      const region = getRegionConfigForCountry().tmdbRegion;
-      await Promise.all((items || []).map(async item => {
-        if (!item || !item.tmdbId || !item.tmdbMediaType) return;
-        try {
-          const provData = await fetchTmdbJson(`/${item.tmdbMediaType}/${item.tmdbId}/watch/providers`);
-          const flatrate = provData?.results?.[region]?.flatrate;
-          if (Array.isArray(flatrate)) {
-            const mapped = [];
-            flatrate.forEach(p => {
-              const appName = mapTmdbProviderNameToAppPlatform(p.provider_name);
-              if (appName && !mapped.includes(appName)) mapped.push(appName);
-            });
-            if (mapped.length > 0) {
-              item.platforms = mapped;
-            }
-          }
-        } catch (e) {}
-      }));
-    }
-
-    function renderSuggestedCardGrid(items, containerEl, poolSourceName) {
-      if (!containerEl) return;
-      if (!items || items.length === 0) {
-        containerEl.innerHTML = `
-          <div class="empty-state" style="grid-column: 1 / -1;">
-            <i class="fa-solid fa-wand-magic-sparkles empty-state-icon"></i>
-            <h4 class="empty-state-title">No unseen recommendations right now</h4>
-            <p class="empty-state-text">Add favourite movies/shows in your Profile or click Refresh Recommendations to discover more titles.</p>
-          </div>
-        `;
-        return;
-      }
-
-      const fragment = document.createDocumentFragment();
-      items.forEach(item => {
-        const modalKey = registerModalItem(item, false);
-        const card = document.createElement("div");
-        card.className = "media-card";
-        card.onclick = () => openRegisteredModalItem(modalKey);
-
-        const matchBadge = item.matchReason
-          ? `<div style="font-size: 10px; color: var(--accent); font-weight: 700; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHTML(item.matchReason)}"><i class="fa-solid fa-sparkles"></i> ${escapeHTML(item.matchReason)}</div>`
-          : "";
-
-        card.innerHTML = `
-          <div class="media-poster-wrapper">
-            <span class="media-badge-type">${escapeHTML(item.type)}</span>
-            <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
-            ${item.voteAverage > 0 ? `<div class="media-rating-overlay">${item.voteAverage.toFixed(1)} <i class="fa-solid fa-star"></i></div>` : ""}
-            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
-          </div>
-          <div class="media-card-info">
-            <div>
-              <div class="media-title-row"><h4 class="media-title">${escapeHTML(item.title)}</h4></div>
-              <div class="media-meta-row">
-                <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                <span>${escapeHTML(item.length || "")}</span>
-              </div>
-              ${matchBadge}
-              <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || ""))}</div>
-              ${getPlatformBadgesHTML(item.platforms)}
-            </div>
-            <div class="card-actions-overlay" onclick="event.stopPropagation()">
-              <button type="button" class="btn-card-action btn-mark-watched" onclick="quickAddSuggestedToLibraryByModalKey('${modalKey}', '${poolSourceName}')">
-                <i class="fa-solid fa-plus"></i> Add to Library
-              </button>
-              <button type="button" class="btn-card-action btn-dismiss-suggested" onclick="dismissSuggestedTitle('${modalKey}', '${poolSourceName}')" title="Not interested — swap for another pick" aria-label="Dismiss suggestion">
-                &times;
-              </button>
-            </div>
-          </div>
-        `;
-        fragment.appendChild(card);
-      });
-      containerEl.replaceChildren(fragment);
-    }
-
-    function dismissSuggestedTitle(modalKey, poolSourceName) {
-      const entry = runtimeModalItemsRegistry.get(modalKey);
-      if (!entry || !entry.item) return;
-      const item = entry.item;
-
-      if (!Array.isArray(appState.dismissedSuggestions)) appState.dismissedSuggestions = [];
-      const canonKey = getCanonicalMediaKey(item.title, item.type);
-      if (!appState.dismissedSuggestions.includes(canonKey)) {
-        appState.dismissedSuggestions.push(canonKey);
-      }
-      saveStateToLocalStorage(false, false);
-
-      if (poolSourceName === "curated") {
-        appState.suggestedCurated = (appState.suggestedCurated || []).filter(i => i.id !== item.id);
-        const usedIds = new Set(appState.suggestedCurated.map(i => i.id));
-        const replacement = runtimeSuggestedCuratedPool.find(cand =>
-          !usedIds.has(cand.id) &&
-          cand.type === item.type &&
-          !appState.dismissedSuggestions.includes(getCanonicalMediaKey(cand.title, cand.type))
-        ) || runtimeSuggestedCuratedPool.find(cand =>
-          !usedIds.has(cand.id) &&
-          !appState.dismissedSuggestions.includes(getCanonicalMediaKey(cand.title, cand.type))
-        );
-        if (replacement) appState.suggestedCurated.push(replacement);
-        renderSuggestedCardGrid(appState.suggestedCurated, document.getElementById("suggestedContainer"), "curated");
-      } else {
-        appState.suggestedNewReleases = (appState.suggestedNewReleases || []).filter(i => i.id !== item.id);
-        const usedIds = new Set(appState.suggestedNewReleases.map(i => i.id));
-        const replacement = runtimeSuggestedNewReleasesPool.find(cand =>
-          !usedIds.has(cand.id) &&
-          cand.type === item.type &&
-          !appState.dismissedSuggestions.includes(getCanonicalMediaKey(cand.title, cand.type))
-        ) || runtimeSuggestedNewReleasesPool.find(cand =>
-          !usedIds.has(cand.id) &&
-          !appState.dismissedSuggestions.includes(getCanonicalMediaKey(cand.title, cand.type))
-        );
-        if (replacement) appState.suggestedNewReleases.push(replacement);
-        renderSuggestedCardGrid(appState.suggestedNewReleases, document.getElementById("newReleasesContainer"), "trending");
+      if (typeof item._refreshSeasonTrackerUI === "function") {
+        item._refreshSeasonTrackerUI();
       }
     }
 
