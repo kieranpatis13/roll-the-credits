@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -198,81 +198,6 @@
       transition: var(--transition-fast);
       justify-self: end;
       flex-shrink: 0;
-    }
-
-    .brand-logo-container {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .brand-logo-icon {
-      font-size: 24px;
-      color: var(--brand);
-      text-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
-      animation: pulse-glow 2s infinite alternate;
-    }
-
-    @keyframes pulse-glow {
-      from { text-shadow: 0 0 8px rgba(229, 9, 20, 0.4); }
-      to { text-shadow: 0 0 16px rgba(229, 9, 20, 0.8); }
-    }
-
-    .brand-title {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #ffffff 40%, var(--brand) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-transform: uppercase;
-    }
-
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-    }
-
-    .nav-tab {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 8px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      border-radius: var(--radius-md);
-      transition: var(--transition-fast);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-      position: relative;
-      z-index: 2;
-    }
-
-    .nav-tab:hover {
-      color: var(--text-main);
-      background-color: rgba(255, 255, 255, 0.05);
-    }
-
-    .nav-tab.active {
-      color: var(--text-inverse);
-      background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .user-profile-badge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      padding: 4px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--border-color);
-      background-color: rgba(0, 0, 0, 0.2);
-      transition: var(--transition-fast);
     }
 
     .user-profile-badge:hover {
@@ -1272,10 +1197,6 @@
     #supabaseAuthOverlay.open {
       display: flex;
       pointer-events: auto;
-    }
-
-    .modal-overlay.open {
-      display: flex;
     }
 
     .modal-card {
@@ -4737,7 +4658,7 @@
       }
     }
 
-    // --- SUPABASE AUTO-CONNECTION CONFIG ---
+    // --- SUPABASE AUTO-CONNECTION CONFIG & SYNC ENGINE ---
     const SUPABASE_URL = "https://hjvdngarxcxjczxhmrnu.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ySLC-raAK9eKWscCFm7OWg_-J9pLGQa";
 
@@ -4749,16 +4670,141 @@
     let householdRealtimeChannel = null;
     let lastCloudSyncTimestamp = null;
     let lastCloudSyncError = null;
+    let isCloudSyncInFlight = false;
+    let isNetworkReachableError = false;
     let pendingUrlInviteCode = null;
     let cloudSyncDebounceTimer = null;
     let hasPendingCloudSync = false;
 
-    // Single-flight auth, initial cloud hydration & background polling locks
+    // Single-flight auth, initial cloud hydration & exponential backoff polling state
     let inFlightAuthUserId = null;
     let inFlightAuthPromise = null;
     let isCloudHydrated = false;
     let isPullingCloudUpdates = false;
-    let cloudAutoSyncPollInterval = null;
+    let cloudAutoSyncPollTimer = null;
+    let syncBackoffMs = 0;
+    let nextAllowedSyncAt = 0;
+
+    function recordSyncSuccess() {
+      lastCloudSyncError = null;
+      isNetworkReachableError = false;
+      syncBackoffMs = 0;
+      nextAllowedSyncAt = 0;
+      lastCloudSyncTimestamp = new Date().toISOString();
+    }
+
+    function recordSyncFailure(errMessage, isNetworkErr = false) {
+      lastCloudSyncError = errMessage || "Cloud sync failed";
+      isNetworkReachableError = Boolean(isNetworkErr);
+      syncBackoffMs = syncBackoffMs === 0 ? 5000 : Math.min(syncBackoffMs * 2, 60000);
+      nextAllowedSyncAt = Date.now() + syncBackoffMs;
+    }
+
+    // Lightweight no-cors reachability probe to distinguish offline, extension/CORS origin blocks, and Supabase health
+    async function diagnoseSupabaseReachability(err) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return "Browser is offline. Changes are saved locally and will auto-sync when reconnected.";
+      }
+
+      const raw = String(err?.message || err || "");
+      const isFetchFailure = err instanceof TypeError || /failed to fetch|networkerror|load failed|fetch failed|aborted|timed out/i.test(raw);
+      if (!isFetchFailure) {
+        return raw || "Cloud sync failed";
+      }
+
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const isStandardProdOrigin = origin === "https://rollthecredits.co.uk" || origin === "https://www.rollthecredits.co.uk";
+      const isSandboxedPreviewOrigin = /\.scf\.usercontent\.goog$/i.test(origin) || origin === "null";
+
+      try {
+        const probeCtrl = new AbortController();
+        const probeTimer = setTimeout(() => probeCtrl.abort(), 4000);
+        await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+          mode: "no-cors",
+          signal: probeCtrl.signal
+        });
+        clearTimeout(probeTimer);
+
+        if (isSandboxedPreviewOrigin) {
+          return "Preview sandbox origin blocked by Supabase CORS. Deploy to https://rollthecredits.co.uk (or add https://*.scf.usercontent.goog/** to Supabase Redirect URLs) to test live cloud sync.";
+        }
+        if (!isStandardProdOrigin && origin) {
+          return `Blocked by CORS/origin policy from "${origin}". Add this origin to Supabase Auth URL Configuration or open https://rollthecredits.co.uk. Changes saved locally.`;
+        }
+        return "Supabase reachable, but browser blocked the CORS response. Check desktop shields/extensions or Supabase Auth Site URL settings. Changes saved locally.";
+      } catch (probeErr) {
+        return "Cannot reach *.supabase.co (blocked by desktop ad-blocker/Brave shield, firewall, or VPN). Changes saved locally.";
+      }
+    }
+
+    // CORS-safe fetch wrapper: 10s AbortController timeout, standard apikey/Authorization headers,
+    // no extra cache-control headers that trigger strict preflight failures, and 1 transient retry.
+    async function safeSupabaseFetch(input, init = {}) {
+      const maxAttempts = 2;
+      let lastNetworkErr = null;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const controller = new AbortController();
+        const externalSignal = init && init.signal;
+        if (externalSignal) {
+          if (externalSignal.aborted) controller.abort();
+          else externalSignal.addEventListener("abort", () => controller.abort(), { once: true });
+        }
+
+        const sanitizedHeaders = new Headers(init.headers || {});
+        if (!sanitizedHeaders.has("apikey")) {
+          sanitizedHeaders.set("apikey", SUPABASE_ANON_KEY);
+        }
+        if (!sanitizedHeaders.has("Authorization")) {
+          sanitizedHeaders.set("Authorization", `Bearer ${SUPABASE_ANON_KEY}`);
+        }
+        sanitizedHeaders.delete("cache-control");
+        sanitizedHeaders.delete("pragma");
+
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+        try {
+          const response = await fetch(input, {
+            ...init,
+            headers: sanitizedHeaders,
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          isNetworkReachableError = false;
+          return response;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          lastNetworkErr = err;
+          const isAbort = err && err.name === "AbortError";
+          const isFetchTypeErr = err instanceof TypeError || /failed to fetch|networkerror|load failed|fetch failed/i.test(String(err?.message || ""));
+          if (attempt < maxAttempts && (isAbort || isFetchTypeErr) && (!externalSignal || !externalSignal.aborted)) {
+            await new Promise(r => setTimeout(r, 700));
+            continue;
+          }
+          isNetworkReachableError = true;
+          const diagnosticMsg = await diagnoseSupabaseReachability(err);
+          const friendly = new Error(diagnosticMsg);
+          friendly.cause = err;
+          friendly.isNetworkFailure = true;
+          throw friendly;
+        }
+      }
+
+      throw lastNetworkErr || new Error("Network request failed");
+    }
+
+    // Timeout helper to prevent hung Supabase requests on PC/mobile from freezing sync state
+    function withTimeout(promise, ms = 10000, label = "Cloud request") {
+      let timeoutId = null;
+      const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`));
+        }, ms);
+      });
+      return Promise.race([
+        Promise.resolve(promise).finally(() => clearTimeout(timeoutId)),
+        timeoutPromise
+      ]);
+    }
 
     // In-memory recommendation pools & modal item registry (kept out of Supabase sync payload)
     let runtimeSuggestedCuratedPool = [];
@@ -5167,7 +5213,7 @@
         const targetKey = getStorageKeyForCurrentSession();
         localStorage.setItem(targetKey, JSON.stringify(appState));
 
-        if (!skipSync && isCloudConnected && currentCloudUser && isCloudHydrated) {
+        if (!skipSync && isCloudConnected && currentCloudUser) {
           scheduleCloudSync(immediateSync);
         }
       } catch (e) {
@@ -5176,7 +5222,7 @@
     }
 
     function scheduleCloudSync(immediate = false) {
-      if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
+      if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
       hasPendingCloudSync = true;
       clearTimeout(cloudSyncDebounceTimer);
       if (immediate) {
@@ -5211,7 +5257,8 @@
 
     async function pullLatestCloudUpdates(silent = true) {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser || !isCloudHydrated) return;
-      if (isPullingCloudUpdates || hasPendingCloudSync) return;
+      if (isPullingCloudUpdates || hasPendingCloudSync || isCloudSyncInFlight) return;
+      if (nextAllowedSyncAt > 0 && Date.now() < nextAllowedSyncAt) return;
       isPullingCloudUpdates = true;
       try {
         const prevSignature = JSON.stringify({
@@ -5223,19 +5270,32 @@
 
         await refreshFromSupabase();
 
-        if (appState.sharedHouseholdCode) {
-          const { data: hhRow } = await supabaseClient
-            .from("shared_households")
-            .select("profiles")
-            .eq("invite_code", appState.sharedHouseholdCode)
-            .maybeSingle();
+        if (!lastCloudSyncError && appState.sharedHouseholdCode && isSharedHouseholdsTableAvailable !== false) {
+          const { data: hhRow, error: hhErr } = await withTimeout(
+            supabaseClient
+              .from("shared_households")
+              .select("profiles, media_transitions")
+              .eq("invite_code", appState.sharedHouseholdCode)
+              .maybeSingle(),
+            8000,
+            "Household sync fetch"
+          );
 
-          if (hhRow && Array.isArray(hhRow.profiles)) {
-            appState.profiles = reconcileProfilesWithTransitions(
-              mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []),
-              appState.mediaTransitions || {}
-            );
-            saveStateToLocalStorage(true);
+          if (hhErr && isMissingSchemaTableOrColumnError(hhErr)) {
+            isSharedHouseholdsTableAvailable = false;
+          } else if (!hhErr) {
+            isSharedHouseholdsTableAvailable = true;
+            if (hhRow && Array.isArray(hhRow.profiles)) {
+              appState.mediaTransitions = mergeMediaTransitions(
+                appState.mediaTransitions || {},
+                hhRow.media_transitions || {}
+              );
+              appState.profiles = reconcileProfilesWithTransitions(
+                mergeHouseholdProfiles(appState.profiles, hhRow.profiles, appState.deletedProfileIds || []),
+                appState.mediaTransitions || {}
+              );
+              saveStateToLocalStorage(true);
+            }
           }
         }
 
@@ -5264,21 +5324,23 @@
         openSupabaseAuthOverlay();
         return;
       }
-      const prevError = lastCloudSyncError;
-      const badge = document.getElementById("dbStatusBadge");
-      if (badge) {
-        badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin" style="color: var(--accent);"></i> <span>Syncing Now...</span>`;
+      if (isCloudSyncInFlight) {
+        showToast("Cloud sync is currently in progress...", "info");
+        return;
       }
+      const prevError = lastCloudSyncError;
       clearTimeout(cloudSyncDebounceTimer);
       hasPendingCloudSync = false;
-      await refreshFromSupabase();
+      // Reset exponential backoff on explicit manual sync click
+      syncBackoffMs = 0;
+      nextAllowedSyncAt = 0;
+      isCloudHydrated = true;
+
       await syncToSupabase();
-      if (appState.sharedHouseholdCode) {
-        await pushToSharedHousehold(appState.sharedHouseholdCode);
-      }
+
       applySyncedStateToUI(true);
       if (lastCloudSyncError) {
-        showToast(`Sync issue: ${lastCloudSyncError}`, "error");
+        showToast(lastCloudSyncError, "error");
       } else {
         showToast(prevError ? "Sync recovered and up to date!" : "Synced with cloud!", "success");
       }
@@ -10663,18 +10725,26 @@
       if (!supabaseClient || !code) return;
       try {
         let existingRow = null;
-        const primarySelect = await supabaseClient
-          .from("shared_households")
-          .select("profiles, media_transitions")
-          .eq("invite_code", code)
-          .maybeSingle();
+        const primarySelect = await withTimeout(
+          supabaseClient
+            .from("shared_households")
+            .select("profiles, media_transitions")
+            .eq("invite_code", code)
+            .maybeSingle(),
+          8000,
+          "Shared household read"
+        );
 
         if (primarySelect.error) {
-          const fallbackSelect = await supabaseClient
-            .from("shared_households")
-            .select("profiles")
-            .eq("invite_code", code)
-            .maybeSingle();
+          const fallbackSelect = await withTimeout(
+            supabaseClient
+              .from("shared_households")
+              .select("profiles")
+              .eq("invite_code", code)
+              .maybeSingle(),
+            8000,
+            "Shared household fallback read"
+          );
           existingRow = fallbackSelect.data || null;
         } else {
           existingRow = primarySelect.data || null;
@@ -10705,15 +10775,23 @@
           updated_at: new Date().toISOString()
         };
 
-        const { error: upsertErr } = await supabaseClient
-          .from("shared_households")
-          .upsert(fullPayload, { onConflict: "invite_code" });
+        const { error: upsertErr } = await withTimeout(
+          supabaseClient
+            .from("shared_households")
+            .upsert(fullPayload, { onConflict: "invite_code" }),
+          8000,
+          "Shared household write"
+        );
 
         if (upsertErr) {
           const { media_transitions, ...compatPayload } = fullPayload;
-          const { error: compatErr } = await supabaseClient
-            .from("shared_households")
-            .upsert(compatPayload, { onConflict: "invite_code" });
+          const { error: compatErr } = await withTimeout(
+            supabaseClient
+              .from("shared_households")
+              .upsert(compatPayload, { onConflict: "invite_code" }),
+            8000,
+            "Shared household compat write"
+          );
           if (compatErr) {
             console.warn("Shared household push compat error:", compatErr);
           }
@@ -10733,11 +10811,15 @@
       }
 
       try {
-        const { data: hhRow, error } = await supabaseClient
-          .from("shared_households")
-          .select("*")
-          .eq("invite_code", code)
-          .maybeSingle();
+        const { data: hhRow, error } = await withTimeout(
+          supabaseClient
+            .from("shared_households")
+            .select("*")
+            .eq("invite_code", code)
+            .maybeSingle(),
+          8000,
+          "Join household lookup"
+        );
 
         if (error || !hhRow) return null;
 
@@ -10782,14 +10864,23 @@
       if (!badge) return;
 
       if (isCloudConnected && currentCloudUser) {
-        if (lastCloudSyncError) {
+        if (isCloudSyncInFlight) {
+          badge.className = "badge-sample-data live";
+          badge.title = `Syncing cloud data for ${currentCloudUser.email}...`;
+          badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> <span>Syncing • ${escapeHTML(currentCloudUser.email)}</span>`;
+        } else if (lastCloudSyncError) {
           badge.className = "badge-sample-data error";
-          badge.title = `Sync Error: ${lastCloudSyncError} (Click to retry)`;
-          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Sync Error • Retry</span>`;
+          badge.title = `${lastCloudSyncError} (Click to diagnose & retry)`;
+          const labelText = isNetworkReachableError ? "Sync Offline • Retry" : "Sync Error • Retry";
+          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${labelText}</span>`;
+        } else if (lastCloudSyncTimestamp) {
+          badge.className = "badge-sample-data live";
+          badge.title = `Cloud Synced (${currentCloudUser.email}) at ${new Date(lastCloudSyncTimestamp).toLocaleTimeString()} — Click to sync now`;
+          badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> <span>Cloud Synced • ${escapeHTML(currentCloudUser.email)}</span>`;
         } else {
           badge.className = "badge-sample-data live";
-          badge.title = `Cloud Synced (${currentCloudUser.email}) — Click to sync now`;
-          badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> <span>Cloud Synced • ${escapeHTML(currentCloudUser.email)}</span>`;
+          badge.title = `Connected (${currentCloudUser.email}) — Click to sync now`;
+          badge.innerHTML = `<i class="fa-solid fa-cloud"></i> <span>Connected • ${escapeHTML(currentCloudUser.email)}</span>`;
         }
         if (authDropItem) {
           authDropItem.innerHTML = `<i class="fa-solid fa-cloud-check" style="font-size: 12px;"></i> Cloud Account (${escapeHTML(currentCloudUser.email)})`;
@@ -10818,17 +10909,21 @@
     }
 
     // Track working Supabase table/column layout so subsequent syncs succeed on the first try
-    const RESOLVED_SYNC_TARGET_STORAGE_KEY = "rollTheCredits_resolvedSyncTarget";
+    const RESOLVED_SYNC_TARGET_STORAGE_KEY = "rollTheCredits_supabaseSyncTable_v3";
+    const ALLOWED_SYNC_TABLES = ["user_sync_data", "user_states", "watchlists", "auth:user_metadata"];
     let resolvedCloudSyncTarget = null;
     try {
-      resolvedCloudSyncTarget = localStorage.getItem(RESOLVED_SYNC_TARGET_STORAGE_KEY) || null;
+      const savedTarget = localStorage.getItem(RESOLVED_SYNC_TARGET_STORAGE_KEY);
+      if (savedTarget && ALLOWED_SYNC_TABLES.includes(savedTarget)) {
+        resolvedCloudSyncTarget = savedTarget;
+      }
     } catch (e) {
       resolvedCloudSyncTarget = null;
     }
     let isSharedHouseholdsTableAvailable = null;
 
     function setResolvedCloudSyncTarget(targetKey) {
-      if (!targetKey || resolvedCloudSyncTarget === targetKey) return;
+      if (!targetKey || !ALLOWED_SYNC_TABLES.includes(targetKey) || resolvedCloudSyncTarget === targetKey) return;
       resolvedCloudSyncTarget = targetKey;
       try {
         localStorage.setItem(RESOLVED_SYNC_TARGET_STORAGE_KEY, targetKey);
@@ -10919,7 +11014,7 @@
     function extractStateFromCloudRow(row) {
       if (!row || typeof row !== "object") return null;
 
-      const jsonCols = ["state", "data", "app_state", "watchlist_data", "watchlist", "payload", "content", "json_data"];
+      const jsonCols = ["sync_data", "state", "data", "app_state", "watchlist_data", "watchlist", "payload", "content", "json_data"];
       for (const col of jsonCols) {
         let val = row[col];
         if (typeof val === "string") {
@@ -10957,7 +11052,7 @@
           deletedProfileIds: Array.isArray(row.deleted_profile_ids) ? row.deleted_profile_ids : [],
           mediaTransitions: (row.media_transitions && typeof row.media_transitions === "object") ? row.media_transitions : {},
           omdbApiKey: row.omdb_api_key || row.omdbApiKey || DEFAULT_OMDB_API_KEY,
-          tmdbApiKey: row.tmdb_api_key || row.tmdbApiKey || "",
+          tmdbApiKey: row.tmdb_api_key || row.tmdbApiKey || DEFAULT_TMDB_API_KEY,
           settingsLanguage: row.settings_language || row.settingsLanguage || "en",
           settingsCountry: row.settings_country || row.settingsCountry || "uk",
           settingsRollSpeed: row.settings_roll_speed || row.settingsRollSpeed || "cinematic"
@@ -10970,7 +11065,7 @@
     function extractStateFromAuthMetadata(userObj) {
       const meta = userObj?.user_metadata;
       if (!meta || typeof meta !== "object") return null;
-      const metaKeys = ["rtc_cloud_state", "appState", "app_state", "state", "watchlists", "data", "profiles"];
+      const metaKeys = ["rtc_cloud_state", "sync_data", "appState", "app_state", "state", "watchlists", "data", "profiles"];
       for (const key of metaKeys) {
         let val = meta[key];
         if (typeof val === "string") {
@@ -11058,65 +11153,54 @@
 
     function getCandidateCloudTargets(userId, email, stateObj) {
       const nowIso = new Date().toISOString();
-      const baseWriteData = {
-        state: stateObj,
-        data: stateObj,
-        app_state: stateObj,
-        watchlist_data: stateObj,
-        profiles: stateObj?.profiles || [],
-        shared_household_code: stateObj?.sharedHouseholdCode || null,
-        deleted_profile_ids: stateObj?.deletedProfileIds || [],
-        media_transitions: stateObj?.mediaTransitions || {}
-      };
-
-      const tableSpecs = [
-        { table: "user_watchlists", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data", "watchlist_data", "app_state", "profiles"] },
-        { table: "watchlists", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data", "watchlist", "profiles"] },
-        { table: "user_profiles", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["app_state", "state", "data", "profiles"] },
-        { table: "profiles", matchCols: ["id", "user_id", "email"], writeCols: ["app_state", "state", "data", "profiles"] },
-        { table: "user_data", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data", "app_state", "profiles"] },
-        { table: "app_states", matchCols: ["user_id", "email", "id"], writeCols: ["state", "data", "app_state"] },
-        { table: "roll_the_credits", matchCols: ["user_id", "email", "id"], writeCols: ["state", "data", "app_state", "profiles"] },
-        { table: "user_sync_data", matchCols: ["user_id", "email", "user_email", "id"], writeCols: ["state", "data"] }
+      const allCandidates = [
+        {
+          key: "user_sync_data",
+          kind: "table",
+          table: "user_sync_data",
+          matchCol: "user_id",
+          matchVal: userId,
+          payload: {
+            user_id: userId,
+            payload: stateObj,
+            updated_at: nowIso
+          }
+        },
+        {
+          key: "user_states",
+          kind: "table",
+          table: "user_states",
+          matchCol: "user_id",
+          matchVal: userId,
+          payload: {
+            user_id: userId,
+            state: stateObj,
+            updated_at: nowIso
+          }
+        },
+        {
+          key: "watchlists",
+          kind: "table",
+          table: "watchlists",
+          matchCol: "user_id",
+          matchVal: userId,
+          payload: {
+            user_id: userId,
+            data: stateObj,
+            updated_at: nowIso
+          }
+        },
+        {
+          key: "auth:user_metadata",
+          kind: "auth_metadata"
+        }
       ];
 
-      const allCandidates = [];
-      tableSpecs.forEach(spec => {
-        spec.matchCols.forEach(matchCol => {
-          const matchVal = (matchCol === "email" || matchCol === "user_email") ? email : userId;
-          if (!matchVal) return;
-
-          spec.writeCols.forEach(writeCol => {
-            const payload = {
-              [matchCol]: matchVal,
-              [writeCol]: baseWriteData[writeCol],
-              updated_at: nowIso
-            };
-            if (writeCol === "profiles") {
-              payload.shared_household_code = baseWriteData.shared_household_code;
-              payload.deleted_profile_ids = baseWriteData.deleted_profile_ids;
-              payload.media_transitions = baseWriteData.media_transitions;
-            }
-            allCandidates.push({
-              key: `${spec.table}:${matchCol}:${writeCol}`,
-              kind: "table",
-              table: spec.table,
-              matchCol,
-              matchVal,
-              writeCol,
-              payload
-            });
-          });
-        });
-      });
-
-      allCandidates.push({
-        key: "auth:user_metadata",
-        kind: "auth_metadata"
-      });
-
       if (resolvedCloudSyncTarget) {
-        allCandidates.sort((a, b) => (a.key === resolvedCloudSyncTarget ? -1 : b.key === resolvedCloudSyncTarget ? 1 : 0));
+        const matchedIdx = allCandidates.findIndex(c => c.key === resolvedCloudSyncTarget);
+        if (matchedIdx !== -1) {
+          return [allCandidates[matchedIdx]];
+        }
       }
       return allCandidates;
     }
@@ -11153,21 +11237,27 @@
         deletedProfileIds: mergedDeletedIds,
         mediaTransitions: mergedTransitions,
         sharedHouseholdCode: remoteState.sharedHouseholdCode || appState.sharedHouseholdCode || null,
-        omdbApiKey: (remoteState.omdbApiKey && remoteState.omdbApiKey !== DEFAULT_OMDB_API_KEY)
-          ? remoteState.omdbApiKey
-          : (appState.omdbApiKey || remoteState.omdbApiKey || DEFAULT_OMDB_API_KEY),
-        tmdbApiKey: (remoteState.tmdbApiKey && remoteState.tmdbApiKey !== DEFAULT_TMDB_API_KEY)
-          ? remoteState.tmdbApiKey
-          : (appState.tmdbApiKey || remoteState.tmdbApiKey || DEFAULT_TMDB_API_KEY)
+        omdbApiKey: DEFAULT_OMDB_API_KEY,
+        tmdbApiKey: DEFAULT_TMDB_API_KEY
       };
       saveStateToLocalStorage(true);
     }
 
     async function syncToSupabase() {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
-      if (!isCloudHydrated) return;
+      if (isCloudSyncInFlight) return;
+      if (nextAllowedSyncAt > 0 && Date.now() < nextAllowedSyncAt) return;
+
+      isCloudSyncInFlight = true;
+      updateDbStatusBadge();
 
       try {
+        // Pull and merge latest remote state first so PC and Mobile never overwrite each other
+        await refreshFromSupabase(true);
+        if (isNetworkReachableError) {
+          throw new Error(lastCloudSyncError || "Network unreachable (Failed to fetch)");
+        }
+
         const candidates = getCandidateCloudTargets(
           currentCloudUser.id,
           currentCloudUser.email || null,
@@ -11179,24 +11269,32 @@
 
         for (const candidate of candidates) {
           if (candidate.kind === "auth_metadata") {
-            const { data: updatedAuth, error: authErr } = await supabaseClient.auth.updateUser({
-              data: { rtc_cloud_state: appState }
-            });
+            const { data: updatedAuth, error: authErr } = await withTimeout(
+              supabaseClient.auth.updateUser({
+                data: { rtc_cloud_state: appState }
+              }),
+              10000,
+              "Auth metadata sync"
+            );
             if (!authErr) {
               if (updatedAuth && updatedAuth.user) {
                 currentCloudUser = updatedAuth.user;
               }
-              resolvedCloudSyncTarget = candidate.key;
+              setResolvedCloudSyncTarget(candidate.key);
               succeeded = true;
               break;
             }
             lastErr = authErr;
-            continue;
+            break;
           }
 
-          const { error } = await supabaseClient
-            .from(candidate.table)
-            .upsert(candidate.payload, { onConflict: candidate.matchCol });
+          const { error } = await withTimeout(
+            supabaseClient
+              .from(candidate.table)
+              .upsert(candidate.payload, { onConflict: candidate.matchCol }),
+            10000,
+            `Sync write (${candidate.table})`
+          );
 
           if (!error) {
             setResolvedCloudSyncTarget(candidate.key);
@@ -11204,38 +11302,63 @@
             break;
           }
           lastErr = error;
+          if (error.isNetworkFailure || /failed to fetch|network|cors/i.test(String(error.message || ""))) {
+            break;
+          }
+          // Only fall back to next candidate when PGRST205 / missing table or column is returned
+          if (!isMissingSchemaTableOrColumnError(error)) {
+            break;
+          }
         }
 
         if (!succeeded && lastErr) {
           throw lastErr;
         }
 
-        lastCloudSyncError = null;
-        lastCloudSyncTimestamp = new Date().toISOString();
-
-        if (appState.sharedHouseholdCode) {
+        if (appState.sharedHouseholdCode && isSharedHouseholdsTableAvailable !== false) {
           await pushToSharedHousehold(appState.sharedHouseholdCode);
         }
+
+        recordSyncSuccess();
+        hasPendingCloudSync = false;
+        saveStateToLocalStorage(true);
       } catch (err) {
-        lastCloudSyncError = err.message || "Cloud sync failed";
+        hasPendingCloudSync = true;
+        const isNetFail = Boolean(err?.isNetworkFailure) || /failed to fetch|network|offline|cors|supabase\.co/i.test(String(err?.message || ""));
+        const diagMsg = isNetFail ? (err?.message || await diagnoseSupabaseReachability(err)) : (err?.message || "Cloud sync failed");
+        recordSyncFailure(diagMsg, isNetFail);
+        saveStateToLocalStorage(true);
         console.warn("Supabase sync error:", err);
       } finally {
+        isCloudSyncInFlight = false;
+        isCloudHydrated = true;
         updateDbStatusBadge();
       }
     }
 
     async function recoverHouseholdMembershipByEmail(user) {
-      if (!supabaseClient || !user) return false;
+      if (!supabaseClient || !user || isSharedHouseholdsTableAvailable === false) return false;
       const emailLower = String(user.email || "").trim().toLowerCase();
       if (!emailLower && !user.id) return false;
 
       try {
-        const { data: rows, error } = await supabaseClient
-          .from("shared_households")
-          .select("*")
-          .limit(50);
+        const { data: rows, error } = await withTimeout(
+          supabaseClient
+            .from("shared_households")
+            .select("*")
+            .limit(50),
+          8000,
+          "Household recovery scan"
+        );
 
-        if (error || !Array.isArray(rows)) return false;
+        if (error) {
+          if (isMissingSchemaTableOrColumnError(error)) {
+            isSharedHouseholdsTableAvailable = false;
+          }
+          return false;
+        }
+        isSharedHouseholdsTableAvailable = true;
+        if (!Array.isArray(rows)) return false;
 
         let foundAny = false;
         for (const hhRow of rows) {
@@ -11271,7 +11394,7 @@
       }
     }
 
-    async function refreshFromSupabase() {
+    async function refreshFromSupabase(silentBadge = false) {
       if (!supabaseClient || !isCloudConnected || !currentCloudUser) return;
       try {
         const candidates = getCandidateCloudTargets(
@@ -11283,25 +11406,36 @@
         let loadedRemoteRaw = null;
         let lastErr = null;
         let querySucceeded = false;
-        const checkedTableQueries = new Set();
 
         for (const candidate of candidates) {
           if (candidate.kind === "auth_metadata") {
-            const { data: userRes, error: userErr } = await supabaseClient.auth.getUser();
-            if (!userErr && userRes && userRes.user) {
-              currentCloudUser = userRes.user;
-              const metaPayload = extractStateFromAuthMetadata(userRes.user);
-              if (metaPayload) {
+            try {
+              const { data: userRes, error: userErr } = await withTimeout(
+                supabaseClient.auth.getUser(),
+                8000,
+                "Auth user fetch"
+              );
+              if (!userErr && userRes && userRes.user) {
+                currentCloudUser = userRes.user;
+                const metaPayload = extractStateFromAuthMetadata(userRes.user);
+                if (metaPayload) {
+                  loadedRemoteRaw = metaPayload;
+                }
                 setResolvedCloudSyncTarget(candidate.key);
                 querySucceeded = true;
-                loadedRemoteRaw = metaPayload;
                 break;
               }
-              if (!querySucceeded) {
-                setResolvedCloudSyncTarget(candidate.key);
-                querySucceeded = true;
+              if (userErr) {
+                lastErr = userErr;
+                if (userErr.isNetworkFailure || /failed to fetch|network|cors/i.test(String(userErr.message || ""))) {
+                  break;
+                }
               }
-              continue;
+            } catch (metaTimeoutErr) {
+              lastErr = metaTimeoutErr;
+              if (metaTimeoutErr.isNetworkFailure || /failed to fetch|network|cors/i.test(String(metaTimeoutErr.message || ""))) {
+                break;
+              }
             }
             const cachedMetaPayload = extractStateFromAuthMetadata(currentCloudUser);
             if (cachedMetaPayload) {
@@ -11310,33 +11444,39 @@
               loadedRemoteRaw = cachedMetaPayload;
               break;
             }
-            if (userErr) lastErr = userErr;
             continue;
           }
 
-          const querySig = `${candidate.table}:${candidate.matchCol}:${candidate.matchVal}`;
-          if (checkedTableQueries.has(querySig)) continue;
-          checkedTableQueries.add(querySig);
-
-          const { data, error } = await supabaseClient
-            .from(candidate.table)
-            .select("*")
-            .eq(candidate.matchCol, candidate.matchVal)
-            .maybeSingle();
+          const { data, error } = await withTimeout(
+            supabaseClient
+              .from(candidate.table)
+              .select("*")
+              .eq(candidate.matchCol, candidate.matchVal)
+              .maybeSingle(),
+            8000,
+            `Sync read (${candidate.table})`
+          );
 
           if (!error) {
+            setResolvedCloudSyncTarget(candidate.key);
             querySucceeded = true;
             if (data) {
               const extracted = extractStateFromCloudRow(data);
               if (extracted) {
-                setResolvedCloudSyncTarget(candidate.key);
                 loadedRemoteRaw = extracted;
-                break;
               }
             }
-            continue;
+            break;
           }
+
           lastErr = error;
+          if (error.isNetworkFailure || /failed to fetch|network|cors/i.test(String(error.message || ""))) {
+            break;
+          }
+          // Only fall back to next candidate if PGRST205 (relation/column does not exist) is returned
+          if (!isMissingSchemaTableOrColumnError(error)) {
+            break;
+          }
         }
 
         if (!querySucceeded && lastErr) {
@@ -11347,17 +11487,55 @@
           applyRemoteStatePayload(loadedRemoteRaw);
         }
 
-        // If user tables returned no profiles yet, check if this email belongs to a shared_households row
+        // If user_sync_data returned no profiles yet, check legacy tables (user_states, watchlists, auth.user_metadata, shared_households)
+        if (!appState.profiles || appState.profiles.length === 0) {
+          const legacyTables = [
+            { table: "user_states", col: "user_id" },
+            { table: "watchlists", col: "user_id" }
+          ];
+          for (const leg of legacyTables) {
+            try {
+              const { data: legRow, error: legErr } = await withTimeout(
+                supabaseClient
+                  .from(leg.table)
+                  .select("*")
+                  .eq(leg.col, currentCloudUser.id)
+                  .maybeSingle(),
+                6000,
+                `Legacy check (${leg.table})`
+              );
+              if (!legErr && legRow) {
+                const extractedLeg = extractStateFromCloudRow(legRow);
+                if (extractedLeg && Array.isArray(extractedLeg.profiles) && extractedLeg.profiles.length > 0) {
+                  applyRemoteStatePayload(extractedLeg);
+                  break;
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        if (!appState.profiles || appState.profiles.length === 0) {
+          const cachedMetaPayload = extractStateFromAuthMetadata(currentCloudUser);
+          if (cachedMetaPayload && Array.isArray(cachedMetaPayload.profiles) && cachedMetaPayload.profiles.length > 0) {
+            applyRemoteStatePayload(cachedMetaPayload);
+          }
+        }
+
         if (!appState.profiles || appState.profiles.length === 0) {
           await recoverHouseholdMembershipByEmail(currentCloudUser);
         }
 
-        lastCloudSyncError = null;
+        recordSyncSuccess();
       } catch (err) {
-        lastCloudSyncError = err.message || "Failed to fetch cloud state";
+        const isNetFail = Boolean(err?.isNetworkFailure) || /failed to fetch|network|offline|cors|supabase\.co/i.test(String(err?.message || ""));
+        const diagMsg = isNetFail ? (err?.message || await diagnoseSupabaseReachability(err)) : (err?.message || "Failed to fetch cloud state");
+        recordSyncFailure(diagMsg, isNetFail);
         console.warn("Refresh from Supabase error:", err);
       } finally {
-        updateDbStatusBadge();
+        if (!silentBadge) {
+          updateDbStatusBadge();
+        }
       }
     }
 
@@ -11382,12 +11560,9 @@
         !resolvedCloudSyncTarget.startsWith("auth:");
 
       if (hasPostgresUserTable) {
-        const parts = resolvedCloudSyncTarget.split(":");
-        const activeTable = parts[0];
-        const filterCol = parts.length >= 3 ? parts[1] : "user_id";
-        const filterVal = (filterCol === "email" || filterCol === "user_email")
-          ? currentCloudUser.email
-          : currentCloudUser.id;
+        const activeTable = resolvedCloudSyncTarget;
+        const filterCol = activeTable === "profiles" ? "id" : "user_id";
+        const filterVal = currentCloudUser.id;
         if (activeTable && filterCol && filterVal) {
           try {
             cloudRealtimeChannel = supabaseClient
@@ -11414,10 +11589,14 @@
       if (appState.sharedHouseholdCode) {
         try {
           if (isSharedHouseholdsTableAvailable === null) {
-            const { error: probeErr } = await supabaseClient
-              .from("shared_households")
-              .select("invite_code")
-              .limit(1);
+            const { error: probeErr } = await withTimeout(
+              supabaseClient
+                .from("shared_households")
+                .select("invite_code")
+                .limit(1),
+              6000,
+              "Shared households probe"
+            );
             isSharedHouseholdsTableAvailable = !isMissingSchemaTableOrColumnError(probeErr);
           }
 
@@ -11445,6 +11624,7 @@
     }
 
     const setupCloudRealtimeSubscriptions = setupRealtimeSubscriptions;
+    const subscribeToCloudRealtime = setupRealtimeSubscriptions;
 
     function openSupabaseAuthOverlay() {
       const overlay = document.getElementById("supabaseAuthOverlay");
@@ -11503,7 +11683,11 @@
 
       try {
         if (authMode === "signup") {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          const { data, error } = await withTimeout(
+            supabaseClient.auth.signUp({ email, password }),
+            10000,
+            "Sign up"
+          );
           if (error) throw error;
           if (data && data.session && data.user) {
             await onCloudUserAuthenticated(data.user);
@@ -11512,7 +11696,11 @@
             feedback.textContent = "Account created! Check your email to confirm, or sign in.";
           }
         } else {
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          const { data, error } = await withTimeout(
+            supabaseClient.auth.signInWithPassword({ email, password }),
+            10000,
+            "Sign in"
+          );
           if (error) throw error;
           if (data && data.user) {
             await onCloudUserAuthenticated(data.user);
@@ -11528,6 +11716,26 @@
       }
     }
 
+    function startCloudAutoSyncLoop() {
+      if (cloudAutoSyncPollTimer) {
+        clearTimeout(cloudAutoSyncPollTimer);
+        cloudAutoSyncPollTimer = null;
+      }
+      const scheduleNextTick = () => {
+        const delayMs = syncBackoffMs > 0 ? syncBackoffMs : 20000;
+        cloudAutoSyncPollTimer = setTimeout(async () => {
+          if (!isCloudConnected || !currentCloudUser) return;
+          if (hasPendingCloudSync || isNetworkReachableError) {
+            await syncToSupabase();
+          } else {
+            await pullLatestCloudUpdates(true);
+          }
+          scheduleNextTick();
+        }, delayMs);
+      };
+      scheduleNextTick();
+    }
+
     async function onCloudUserAuthenticated(user) {
       if (!user) return;
       if (inFlightAuthUserId === user.id && inFlightAuthPromise) {
@@ -11536,82 +11744,83 @@
 
       inFlightAuthUserId = user.id;
       inFlightAuthPromise = (async () => {
-        const alreadyPreHydrated =
-          isCloudConnected &&
-          currentCloudUser &&
-          currentCloudUser.id === user.id &&
-          Array.isArray(appState.profiles) &&
-          appState.profiles.length > 0;
+        try {
+          const alreadyPreHydrated =
+            isCloudConnected &&
+            currentCloudUser &&
+            currentCloudUser.id === user.id &&
+            Array.isArray(appState.profiles) &&
+            appState.profiles.length > 0;
 
-        isCloudConnected = true;
-        currentCloudUser = user;
-        isCloudHydrated = false;
+          isCloudConnected = true;
+          currentCloudUser = user;
+          isCloudHydrated = false;
 
-        if (!alreadyPreHydrated) {
-          const userCached = loadStateFromStorageKey(getStorageKeyForUserId(user.id));
-          const legacyRecovered = recoverLegacyLocalStorageForUser(user);
+          if (!alreadyPreHydrated) {
+            const userCached = loadStateFromStorageKey(getStorageKeyForUserId(user.id));
+            const legacyRecovered = recoverLegacyLocalStorageForUser(user);
 
-          if (userCached && Array.isArray(userCached.profiles) && userCached.profiles.length > 0) {
-            appState = userCached;
-            if (legacyRecovered && legacyRecovered.profiles.length > 0) {
-              appState.profiles = reconcileProfilesWithTransitions(
-                mergeHouseholdProfiles(appState.profiles, legacyRecovered.profiles, appState.deletedProfileIds || []),
-                appState.mediaTransitions || {}
-              );
+            if (userCached && Array.isArray(userCached.profiles) && userCached.profiles.length > 0) {
+              appState = userCached;
+              if (legacyRecovered && legacyRecovered.profiles.length > 0) {
+                appState.profiles = reconcileProfilesWithTransitions(
+                  mergeHouseholdProfiles(appState.profiles, legacyRecovered.profiles, appState.deletedProfileIds || []),
+                  appState.mediaTransitions || {}
+                );
+              }
+            } else if (legacyRecovered && legacyRecovered.profiles.length > 0) {
+              appState = legacyRecovered;
+            } else {
+              appState = userCached || createFreshAppState();
+              appState.accountUserId = user.id;
+              appState.accountEmail = user.email || null;
             }
-          } else if (legacyRecovered && legacyRecovered.profiles.length > 0) {
-            appState = legacyRecovered;
-          } else {
-            appState = userCached || createFreshAppState();
-            appState.accountUserId = user.id;
-            appState.accountEmail = user.email || null;
+
+            // Immediately close login modal and render cached state before network hydration completes
+            closeSupabaseAuthOverlay();
+            applySystemSettingsToInputs();
+            applySyncedStateToUI(false);
+
+            const badge = document.getElementById("dbStatusBadge");
+            if (badge) {
+              badge.className = "badge-sample-data live";
+              badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> <span>Syncing • ${escapeHTML(user.email || "Cloud")}</span>`;
+            }
           }
 
-          // Immediately close login modal and render cached state before network hydration completes
+          await refreshFromSupabase(true);
+
+          if (pendingUrlInviteCode) {
+            const codeToJoin = pendingUrlInviteCode;
+            pendingUrlInviteCode = null;
+            await importHouseholdFromCode(codeToJoin);
+          }
+
+          isCloudHydrated = true;
+          saveStateToLocalStorage(true);
+
+          // Push merged state back so both mobile and desktop converge on the same verified snapshot
+          if (!isNetworkReachableError) {
+            await syncToSupabase();
+          }
+
+          await setupRealtimeSubscriptions();
           closeSupabaseAuthOverlay();
+          updateDbStatusBadge();
           applySystemSettingsToInputs();
-          applySyncedStateToUI(false);
+          applySyncedStateToUI(true);
 
-          const badge = document.getElementById("dbStatusBadge");
-          if (badge) {
-            badge.className = "badge-sample-data live";
-            badge.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> <span>Syncing • ${escapeHTML(user.email || "Cloud")}</span>`;
-          }
-        }
+          // Automatically check and update TMDB streaming platforms for stale/pre-existing titles in the background
+          refreshAllLibraryStreamingPlatforms(false);
 
-        const hadLocalProfilesBeforeCloud = Array.isArray(appState.profiles) && appState.profiles.length > 0;
-
-        await refreshFromSupabase();
-
-        if (pendingUrlInviteCode) {
-          const codeToJoin = pendingUrlInviteCode;
-          pendingUrlInviteCode = null;
-          await importHouseholdFromCode(codeToJoin);
-        } else if (appState.sharedHouseholdCode) {
-          await pushToSharedHousehold(appState.sharedHouseholdCode);
-        }
-
-        isCloudHydrated = true;
-        saveStateToLocalStorage(true);
-
-        // If legacy local profiles were recovered and remote cloud was empty, persist them to cloud now
-        if (hadLocalProfilesBeforeCloud && Array.isArray(appState.profiles) && appState.profiles.length > 0) {
-          await syncToSupabase();
-        }
-
-        await setupRealtimeSubscriptions();
-        closeSupabaseAuthOverlay();
-        updateDbStatusBadge();
-        applySystemSettingsToInputs();
-        applySyncedStateToUI(true);
-
-        // Automatically check and update TMDB streaming platforms for stale/pre-existing titles in the background
-        refreshAllLibraryStreamingPlatforms(false);
-
-        if (!cloudAutoSyncPollInterval) {
-          cloudAutoSyncPollInterval = setInterval(() => {
-            pullLatestCloudUpdates(true);
-          }, 20000);
+          startCloudAutoSyncLoop();
+        } catch (err) {
+          console.warn("Cloud authentication hydration warning:", err);
+          const isNetFail = Boolean(err?.isNetworkFailure) || /failed to fetch|network|offline|cors|supabase\.co/i.test(String(err?.message || ""));
+          recordSyncFailure(err?.message || "Sync interrupted", isNetFail);
+        } finally {
+          isCloudHydrated = true;
+          updateDbStatusBadge();
         }
       })();
 
@@ -11630,9 +11839,9 @@
       try {
         clearTimeout(cloudSyncDebounceTimer);
         hasPendingCloudSync = false;
-        if (cloudAutoSyncPollInterval) {
-          clearInterval(cloudAutoSyncPollInterval);
-          cloudAutoSyncPollInterval = null;
+        if (cloudAutoSyncPollTimer) {
+          clearTimeout(cloudAutoSyncPollTimer);
+          cloudAutoSyncPollTimer = null;
         }
         teardownRealtimeSubscriptions();
         if (supabaseClient) {
@@ -11645,8 +11854,11 @@
       isCloudConnected = false;
       currentCloudUser = null;
       isCloudHydrated = false;
+      isCloudSyncInFlight = false;
       lastCloudSyncError = null;
       lastCloudSyncTimestamp = null;
+      syncBackoffMs = 0;
+      nextAllowedSyncAt = 0;
 
       appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
       updateDbStatusBadge();
@@ -11660,7 +11872,10 @@
       isCloudConnected = false;
       currentCloudUser = null;
       isCloudHydrated = false;
+      isCloudSyncInFlight = false;
       lastCloudSyncError = null;
+      syncBackoffMs = 0;
+      nextAllowedSyncAt = 0;
       const guestState = loadStateFromStorageKey(GUEST_STORAGE_KEY);
       appState = guestState || createFreshAppState();
       closeSupabaseAuthOverlay();
@@ -11668,6 +11883,70 @@
       applySystemSettingsToInputs();
       applySyncedStateToUI(false);
       refreshAllLibraryStreamingPlatforms(false);
+    }
+
+    async function initSupabase() {
+      const cachedAuthUser = readCachedSupabaseAuthUser();
+      const hasPreHydratedSession = cachedAuthUser ? preHydrateFromCachedSession(cachedAuthUser) : false;
+
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        try {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            global: {
+              fetch: safeSupabaseFetch
+            },
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true
+            }
+          });
+
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if ((event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && session.user) {
+              onCloudUserAuthenticated(session.user);
+            } else if (event === "SIGNED_OUT") {
+              isCloudConnected = false;
+              currentCloudUser = null;
+              isCloudHydrated = false;
+              isCloudSyncInFlight = false;
+              appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
+              updateDbStatusBadge();
+              applySyncedStateToUI(false);
+              openSupabaseAuthOverlay();
+            }
+          });
+
+          const { data: sessionData } = await withTimeout(
+            supabaseClient.auth.getSession(),
+            10000,
+            "Supabase session check"
+          );
+          if (sessionData && sessionData.session && sessionData.session.user) {
+            await onCloudUserAuthenticated(sessionData.session.user);
+            return true;
+          }
+
+          // No active session: reset any stale pre-hydrated state and show the auth overlay
+          if (hasPreHydratedSession) {
+            isCloudConnected = false;
+            currentCloudUser = null;
+            isCloudHydrated = false;
+          }
+        } catch (err) {
+          console.warn("Supabase init fallback to auth prompt:", err);
+          if (hasPreHydratedSession && cachedAuthUser) {
+            isCloudHydrated = true;
+            const isNetFail = Boolean(err?.isNetworkFailure) || /failed to fetch|network|offline|cors|supabase\.co/i.test(String(err?.message || ""));
+            const diagMsg = isNetFail ? (err?.message || await diagnoseSupabaseReachability(err)) : (err?.message || "Sync interrupted");
+            recordSyncFailure(diagMsg, isNetFail);
+            updateDbStatusBadge();
+            startCloudAutoSyncLoop();
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     async function initializeApp() {
@@ -11690,44 +11969,8 @@
         });
       });
 
-      // Fast-path: synchronously check cached Supabase auth session so signed-in users enter immediately
-      const cachedAuthUser = readCachedSupabaseAuthUser();
-      const hasPreHydratedSession = cachedAuthUser ? preHydrateFromCachedSession(cachedAuthUser) : false;
-
-      if (window.supabase && typeof window.supabase.createClient === "function") {
-        try {
-          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-          supabaseClient.auth.onAuthStateChange((event, session) => {
-            if (event === "SIGNED_IN" && session && session.user) {
-              onCloudUserAuthenticated(session.user);
-            } else if (event === "SIGNED_OUT") {
-              isCloudConnected = false;
-              currentCloudUser = null;
-              isCloudHydrated = false;
-              appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-              updateDbStatusBadge();
-              applySyncedStateToUI(false);
-              openSupabaseAuthOverlay();
-            }
-          });
-
-          const { data: sessionData } = await supabaseClient.auth.getSession();
-          if (sessionData && sessionData.session && sessionData.session.user) {
-            await onCloudUserAuthenticated(sessionData.session.user);
-            return;
-          }
-
-          // No active session: reset any stale pre-hydrated state and show the auth overlay
-          if (hasPreHydratedSession) {
-            isCloudConnected = false;
-            currentCloudUser = null;
-            isCloudHydrated = false;
-          }
-        } catch (err) {
-          console.warn("Supabase init fallback to auth prompt:", err);
-        }
-      }
+      const authenticated = await initSupabase();
+      if (authenticated) return;
 
       appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
       updateDbStatusBadge();
@@ -11736,9 +11979,31 @@
       openSupabaseAuthOverlay();
     }
 
+    const initApp = initializeApp;
+
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && isCloudConnected && currentCloudUser && isCloudHydrated) {
-        pullLatestCloudUpdates(true);
+        if (hasPendingCloudSync || isNetworkReachableError) {
+          syncToSupabase();
+        } else {
+          pullLatestCloudUpdates(true);
+        }
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      if (isCloudConnected && currentCloudUser && isCloudHydrated) {
+        if (hasPendingCloudSync || isNetworkReachableError) {
+          syncToSupabase();
+        } else {
+          pullLatestCloudUpdates(true);
+        }
+      }
+    });
+
+    window.addEventListener("online", () => {
+      if (isCloudConnected && currentCloudUser && isCloudHydrated) {
+        syncToSupabase();
       }
     });
 
