@@ -1,4 +1,4 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -4761,11 +4761,14 @@
         }
         sanitizedHeaders.delete("cache-control");
         sanitizedHeaders.delete("pragma");
+        sanitizedHeaders.delete("x-client-info");
 
         const timeoutId = setTimeout(() => controller.abort(), 10000);
         try {
           const response = await fetch(input, {
             ...init,
+            mode: "cors",
+            credentials: "omit",
             headers: sanitizedHeaders,
             signal: controller.signal
           });
@@ -10910,8 +10913,8 @@
     }
 
     // Track working Supabase table/column layout so subsequent syncs succeed on the first try
-    const RESOLVED_SYNC_TARGET_STORAGE_KEY = "rollTheCredits_supabaseSyncTable_v4";
-    const ALLOWED_SYNC_TABLES = ["user_sync_data", "user_states", "watchlists", "auth:user_metadata"];
+    const RESOLVED_SYNC_TARGET_STORAGE_KEY = "rollTheCredits_supabaseSyncTable_v5";
+    const ALLOWED_SYNC_TABLES = ["user_sync_data", "user_states", "watchlists"];
     let resolvedCloudSyncTarget = null;
     try {
       const savedTarget = localStorage.getItem(RESOLVED_SYNC_TARGET_STORAGE_KEY);
@@ -11201,10 +11204,6 @@
             data: stateObj,
             updated_at: nowIso
           }
-        },
-        {
-          key: "auth:user_metadata",
-          kind: "auth_metadata"
         }
       ];
 
@@ -11281,26 +11280,6 @@
         let succeeded = false;
 
         for (const candidate of candidates) {
-          if (candidate.kind === "auth_metadata") {
-            const { data: updatedAuth, error: authErr } = await withTimeout(
-              supabaseClient.auth.updateUser({
-                data: { rtc_cloud_state: appState }
-              }),
-              10000,
-              "Auth metadata sync"
-            );
-            if (!authErr) {
-              if (updatedAuth && updatedAuth.user) {
-                currentCloudUser = updatedAuth.user;
-              }
-              setResolvedCloudSyncTarget(candidate.key);
-              succeeded = true;
-              break;
-            }
-            lastErr = authErr;
-            break;
-          }
-
           const { error } = await withTimeout(
             supabaseClient
               .from(candidate.table)
@@ -11312,6 +11291,10 @@
           if (!error) {
             setResolvedCloudSyncTarget(candidate.key);
             succeeded = true;
+            // If user_metadata previously had bloated rtc_cloud_state, slim it down so JWT headers stay small
+            if (currentCloudUser?.user_metadata?.rtc_cloud_state) {
+              supabaseClient.auth.updateUser({ data: { rtc_cloud_state: null } }).catch(() => {});
+            }
             break;
           }
           lastErr = error;
@@ -11321,7 +11304,7 @@
           if (error.isNetworkFailure || /failed to fetch|network|cors/i.test(String(error.message || ""))) {
             break;
           }
-          // Fall back to next candidate (user_states, watchlists, auth.user_metadata) if table/column is missing or blocked by RLS
+          // Fall back to next candidate (user_states, watchlists) if table/column is missing or blocked by RLS
           if (!isMissingSchemaTableOrColumnError(error)) {
             break;
           }
@@ -11424,45 +11407,6 @@
         let querySucceeded = false;
 
         for (const candidate of candidates) {
-          if (candidate.kind === "auth_metadata") {
-            try {
-              const { data: userRes, error: userErr } = await withTimeout(
-                supabaseClient.auth.getUser(),
-                8000,
-                "Auth user fetch"
-              );
-              if (!userErr && userRes && userRes.user) {
-                currentCloudUser = userRes.user;
-                const metaPayload = extractStateFromAuthMetadata(userRes.user);
-                if (metaPayload) {
-                  loadedRemoteRaw = metaPayload;
-                }
-                setResolvedCloudSyncTarget(candidate.key);
-                querySucceeded = true;
-                break;
-              }
-              if (userErr) {
-                lastErr = userErr;
-                if (userErr.isNetworkFailure || /failed to fetch|network|cors/i.test(String(userErr.message || ""))) {
-                  break;
-                }
-              }
-            } catch (metaTimeoutErr) {
-              lastErr = metaTimeoutErr;
-              if (metaTimeoutErr.isNetworkFailure || /failed to fetch|network|cors/i.test(String(metaTimeoutErr.message || ""))) {
-                break;
-              }
-            }
-            const cachedMetaPayload = extractStateFromAuthMetadata(currentCloudUser);
-            if (cachedMetaPayload) {
-              setResolvedCloudSyncTarget(candidate.key);
-              querySucceeded = true;
-              loadedRemoteRaw = cachedMetaPayload;
-              break;
-            }
-            continue;
-          }
-
           const { data, error } = await withTimeout(
             supabaseClient
               .from(candidate.table)
