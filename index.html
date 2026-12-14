@@ -455,6 +455,26 @@
       flex-wrap: wrap;
     }
 
+    .household-collab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 28px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(0, 176, 255, 0.08) 0%, rgba(229, 9, 20, 0.06) 100%);
+      border: 1px solid rgba(0, 176, 255, 0.25);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .household-collab-members {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .household-member-chip {
       display: inline-flex;
       align-items: center;
@@ -2967,7 +2987,7 @@
 
         <!-- Live Household Collaboration Bar -->
         <div id="watchedHouseholdCollabBar" class="household-collab-bar" style="display: none;">
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-right: 8px;">
             <span style="font-size: 12px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 6px;">
               <i class="fa-solid fa-users"></i> <span id="watchedCollabHouseholdName">Main Household</span>
             </span>
@@ -2978,10 +2998,23 @@
 
         <!-- Watched Filter & Search Toolbar -->
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
+          <div class="search-input-wrapper" style="flex: 1; min-width: 220px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
             <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles..." oninput="syncClearSearchBtn('watchedSearch', 'btnClearWatchedSearch'); renderWatched()">
             <button type="button" id="btnClearWatchedSearch" class="btn-clear-search" onclick="clearSearchInput('watchedSearch', 'btnClearWatchedSearch', renderWatched)" title="Clear search" aria-label="Clear watched search">&times;</button>
+          </div>
+
+          <!-- Quick Household / Private Scope Segmented Switcher -->
+          <div role="group" aria-label="Watched visibility filter" style="display: inline-flex; background-color: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 3px; gap: 2px;">
+            <button type="button" id="btnWatchedScopeAll" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: var(--accent); color: #000;" onclick="setWatchedScopeFilter('all')">
+              All
+            </button>
+            <button type="button" id="btnWatchedScopeHousehold" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setWatchedScopeFilter('household')">
+              <i class="fa-solid fa-users"></i> Household
+            </button>
+            <button type="button" id="btnWatchedScopePrivate" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setWatchedScopeFilter('private')">
+              <i class="fa-solid fa-lock"></i> Private
+            </button>
           </div>
 
           <div class="filter-group">
@@ -3022,7 +3055,7 @@
 
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Watched Scope</span>
-              <select id="watchedFilterScope" class="form-select" onchange="renderWatched()" style="width: 100%;">
+              <select id="watchedFilterScope" class="form-select" onchange="setWatchedScopeFilter(this.value)" style="width: 100%;">
                 <option value="all">All Watched</option>
                 <option value="household">Household (Shared)</option>
                 <option value="private">Private (Just Me)</option>
@@ -3977,6 +4010,19 @@
           <div id="infoRatingSection" class="pv-panel-card" style="display: none;">
             <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px;">Your Rating</label>
             <div id="infoRatingStars" style="font-size: 18px; color: #ffd700;"></div>
+          </div>
+
+          <div id="infoWatchedScopeSection" class="pv-panel-card" style="display: none;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div>
+                <label for="infoWatchedScopeSelect" style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Watched Log Visibility</label>
+                <span id="infoWatchedScopeHint" style="font-size: 12px; color: var(--text-muted);">Choose whether this watched entry is shared with your household or kept private to your profile.</span>
+              </div>
+              <select id="infoWatchedScopeSelect" class="form-select" style="min-width: 210px;">
+                <option value="household">Household (Shared)</option>
+                <option value="private">Private (Just Me)</option>
+              </select>
+            </div>
           </div>
 
           <div id="infoHouseholdRatingSection" class="pv-panel-card">
@@ -6283,6 +6329,120 @@
       }).join("");
     }
 
+    function setWatchedScopeFilter(scopeValue) {
+      const normalized = (scopeValue === "household" || scopeValue === "private") ? scopeValue : "all";
+      const selectEl = document.getElementById("watchedFilterScope");
+      if (selectEl && selectEl.value !== normalized) {
+        selectEl.value = normalized;
+      }
+
+      const btnMap = {
+        all: document.getElementById("btnWatchedScopeAll"),
+        household: document.getElementById("btnWatchedScopeHousehold"),
+        private: document.getElementById("btnWatchedScopePrivate")
+      };
+
+      Object.entries(btnMap).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === normalized) {
+          btn.style.backgroundColor = "var(--accent)";
+          btn.style.color = "#000";
+        } else {
+          btn.style.backgroundColor = "transparent";
+          btn.style.color = "var(--text-muted)";
+        }
+      });
+
+      renderWatched();
+    }
+
+    function updateWatchedItemVisibilityScope(referenceItemId, newScope) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      const chosenScope = newScope === "private" ? "private" : "household";
+      const refItem = findMediaItemById(referenceItemId);
+      if (!refItem) return;
+
+      const normTitle = (refItem.title || "").trim().toLowerCase();
+      const normType = (refItem.type || "").trim().toLowerCase();
+      const nowIso = new Date().toISOString();
+
+      if (chosenScope === "private") {
+        let activeEntry = (activeProfile.watched || []).find(
+          w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+        );
+        if (!activeEntry) {
+          activeEntry = {
+            ...refItem,
+            id: Date.now(),
+            rating: refItem._activeMemberEntry ? Number(refItem._activeMemberEntry.rating) || 0 : 0,
+            watchedByProfileId: activeProfile.id,
+            watchedByProfileName: activeProfile.name
+          };
+          if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
+          activeProfile.watched.unshift(activeEntry);
+        }
+        activeEntry.scope = "private";
+        activeEntry.updatedAt = nowIso;
+
+        // Remove shared household duplicates from peer profiles while preserving any peer's own private entry
+        appState.profiles.forEach(prof => {
+          if (prof.id === activeProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
+          prof.watched = (prof.watched || []).filter(
+            w => !((w.title || "").trim().toLowerCase() === normTitle &&
+                   (w.type || "").trim().toLowerCase() === normType &&
+                   (w.scope || "household") === "household")
+          );
+        });
+      } else {
+        let activeEntry = (activeProfile.watched || []).find(
+          w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+        );
+        if (!activeEntry) {
+          activeEntry = {
+            ...refItem,
+            id: Date.now(),
+            rating: refItem._activeMemberEntry ? Number(refItem._activeMemberEntry.rating) || 0 : 0,
+            watchedByProfileId: activeProfile.id,
+            watchedByProfileName: activeProfile.name
+          };
+          if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
+          activeProfile.watched.unshift(activeEntry);
+        }
+        const currentMyRating = Number(activeEntry.rating) || 0;
+        syncWatchedTitleAcrossHousehold(activeProfile, activeEntry, currentMyRating, "household");
+      }
+
+      recordMediaTransition(refItem.title, refItem.type, "watched", chosenScope);
+      saveStateToLocalStorage(false, true);
+      renderWatched();
+      updateGlobalStats();
+
+      const insightsView = document.getElementById("view-insights");
+      if (insightsView && insightsView.classList.contains("active")) {
+        renderInsights();
+      }
+
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        const updatedConsolidated = getConsolidatedHouseholdWatched().find(
+          item => (item.title || "").trim().toLowerCase() === normTitle &&
+                  (item.type || "").trim().toLowerCase() === normType
+        );
+        if (updatedConsolidated) {
+          showInfoModal(updatedConsolidated, true, true);
+        }
+      }
+
+      showToast(
+        chosenScope === "private"
+          ? `"${refItem.title}" is now Private (Just Me).`
+          : `"${refItem.title}" is now shared with your Household.`,
+        "success"
+      );
+    }
+
     function renderWatched() {
       renderWatchedCollabBanner();
 
@@ -6305,7 +6465,10 @@
         let itemGenresList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
 
-        const matchesScope = scopeFilter === "all" || (item._allEntries || [item]).some(e => (e.scope || "household") === scopeFilter);
+        const isSharedItem = Boolean(item.hasHouseholdScope) || (item._allEntries || [item]).some(e => (e.scope || "household") === "household");
+        const matchesScope = scopeFilter === "all"
+          ? true
+          : (scopeFilter === "household" ? isSharedItem : !isSharedItem);
 
         return matchesSearch && matchesType && matchesGenre && matchesScope;
       });
@@ -6383,6 +6546,26 @@
           "12px"
         );
 
+        const isItemHouseholdShared = Boolean(item.hasHouseholdScope) || (item._allEntries || [item]).some(e => (e.scope || "household") === "household");
+        const nextScopeToggle = isItemHouseholdShared ? "private" : "household";
+        const scopeRowHTML = `
+          <div onclick="event.stopPropagation()" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-muted);">
+            <span style="display: inline-flex; align-items: center; gap: 4px;">
+              ${isItemHouseholdShared
+                ? `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
+                : `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watched`}
+            </span>
+            <button
+              type="button"
+              onclick="updateWatchedItemVisibilityScope(${item.id}, '${nextScopeToggle}')"
+              style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-main); border-radius: var(--radius-sm); padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;"
+              title="Switch between Household and Private"
+            >
+              ${isItemHouseholdShared ? "Make Private" : "Share"}
+            </button>
+          </div>
+        `;
+
         card.innerHTML = `
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
@@ -6403,6 +6586,7 @@
                 ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
               </div>
               ${getPlatformBadgesHTML(item.platforms)}
+              ${scopeRowHTML}
               <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;">
                 ${memberPillsHTML}
               </div>
@@ -8658,6 +8842,8 @@
         document.getElementById("infoImdbLink").style.display = "none";
         document.getElementById("infoEditBtn").style.display = "none";
         document.getElementById("infoRatingSection").style.display = "none";
+        const watchedScopeSectionCol = document.getElementById("infoWatchedScopeSection");
+        if (watchedScopeSectionCol) watchedScopeSectionCol.style.display = "none";
         document.getElementById("infoHouseholdRatingSection").style.display = "none";
         document.getElementById("infoActionBtn").style.display = "none";
         const moveBackBtnCol = document.getElementById("infoMoveToLibraryBtn");
@@ -8734,6 +8920,8 @@
       }
 
       const ratingSection = document.getElementById("infoRatingSection");
+      const watchedScopeSection = document.getElementById("infoWatchedScopeSection");
+      const watchedScopeSelect = document.getElementById("infoWatchedScopeSelect");
       const actionBtn = document.getElementById("infoActionBtn");
       const moveBackBtn = document.getElementById("infoMoveToLibraryBtn");
       const householdSection = document.getElementById("infoHouseholdRatingSection");
@@ -8805,6 +8993,10 @@
       if (isWatched) {
         const activeProfile = getActiveProfile();
         let activeProfileRating = 0;
+        let currentScope = (item.scope || "household") === "private" ? "private" : "household";
+        if (item.hasHouseholdScope) {
+          currentScope = "household";
+        }
         if (item._activeMemberEntry) {
           activeProfileRating = Number(item._activeMemberEntry.rating) || 0;
         } else if (activeProfile) {
@@ -8812,7 +9004,18 @@
             w => (w.title || "").trim().toLowerCase() === (item.title || "").trim().toLowerCase() &&
                  (w.type || "").trim().toLowerCase() === (item.type || "").trim().toLowerCase()
           );
-          if (ownEntry) activeProfileRating = Number(ownEntry.rating) || 0;
+          if (ownEntry) {
+            activeProfileRating = Number(ownEntry.rating) || 0;
+            currentScope = (ownEntry.scope || "household") === "private" ? "private" : "household";
+          }
+        }
+
+        if (watchedScopeSection && watchedScopeSelect) {
+          watchedScopeSection.style.display = "block";
+          watchedScopeSelect.value = currentScope;
+          watchedScopeSelect.onchange = () => {
+            updateWatchedItemVisibilityScope(item.id, watchedScopeSelect.value);
+          };
         }
 
         ratingSection.style.display = "block";
@@ -8846,6 +9049,7 @@
         }
       } else if (item.ukReleaseDate !== undefined || item.upcomingSeason !== undefined) {
         ratingSection.style.display = "none";
+        if (watchedScopeSection) watchedScopeSection.style.display = "none";
         if (moveBackBtn) moveBackBtn.style.display = "none";
 
         actionBtn.style.display = "inline-flex";
@@ -8857,6 +9061,7 @@
         };
       } else {
         ratingSection.style.display = "none";
+        if (watchedScopeSection) watchedScopeSection.style.display = "none";
         if (moveBackBtn) moveBackBtn.style.display = "none";
         
         actionBtn.style.display = "inline-flex";
