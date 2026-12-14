@@ -161,8 +161,8 @@
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 8px 13px;
-      font-size: 13px;
+      padding: 8px 14px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
       border-radius: var(--radius-md);
@@ -189,7 +189,7 @@
     .user-profile-badge {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       cursor: pointer;
       padding: 4px 12px;
       border-radius: 20px;
@@ -198,81 +198,6 @@
       transition: var(--transition-fast);
       justify-self: end;
       flex-shrink: 0;
-    }
-
-    .brand-logo-container {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .brand-logo-icon {
-      font-size: 24px;
-      color: var(--brand);
-      text-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
-      animation: pulse-glow 2s infinite alternate;
-    }
-
-    @keyframes pulse-glow {
-      from { text-shadow: 0 0 8px rgba(229, 9, 20, 0.4); }
-      to { text-shadow: 0 0 16px rgba(229, 9, 20, 0.8); }
-    }
-
-    .brand-title {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #ffffff 40%, var(--brand) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-transform: uppercase;
-    }
-
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-    }
-
-    .nav-tab {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 8px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      border-radius: var(--radius-md);
-      transition: var(--transition-fast);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-      position: relative;
-      z-index: 2;
-    }
-
-    .nav-tab:hover {
-      color: var(--text-main);
-      background-color: rgba(255, 255, 255, 0.05);
-    }
-
-    .nav-tab.active {
-      color: var(--text-inverse);
-      background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .user-profile-badge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      padding: 4px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--border-color);
-      background-color: rgba(0, 0, 0, 0.2);
-      transition: var(--transition-fast);
     }
 
     .user-profile-badge:hover {
@@ -306,38 +231,51 @@
 
     /* Supabase Auth Styles */
     .supabase-auth-container {
-      max-width: 420px;
+      max-width: 430px;
       width: 92%;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
-      padding: 32px;
+      padding: 30px 28px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65);
       text-align: center;
       position: relative;
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
     }
     .supabase-auth-logo {
-      font-size: 42px;
+      font-size: 40px;
       color: var(--brand);
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       animation: pulse-glow 2s infinite alternate;
     }
     .supabase-auth-title {
       font-size: 24px;
       font-weight: 800;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .supabase-auth-subtitle {
       color: var(--text-muted);
-      font-size: 14px;
-      margin-bottom: 24px;
+      font-size: 13.5px;
+      margin-bottom: 18px;
+    }
+    .auth-security-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(0, 176, 255, 0.1);
+      border: 1px solid rgba(0, 176, 255, 0.28);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      margin-bottom: 16px;
     }
     .auth-tabs {
       display: flex;
       border-bottom: 1px solid var(--border-color);
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .auth-tab {
       flex: 1;
@@ -354,12 +292,72 @@
       color: var(--accent);
       border-bottom-color: var(--accent);
     }
+    .auth-password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .auth-password-toggle {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 13px;
+      transition: var(--transition-fast);
+    }
+    .auth-password-toggle:hover {
+      color: var(--text-main);
+    }
+    .auth-strength-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border-color);
+      text-align: left;
+    }
+    .auth-strength-track {
+      height: 5px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .auth-strength-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-full);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+    .auth-req-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+      font-size: 11px;
+    }
+    .auth-req-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-muted);
+      transition: color 0.15s ease;
+    }
+    .auth-req-item.met {
+      color: #23e274;
+    }
     .auth-feedback-msg {
       font-size: 12px;
       margin-top: 10px;
       padding: 8px 10px;
       border-radius: var(--radius-sm);
       display: none;
+      line-height: 1.4;
     }
     .auth-feedback-msg.error {
       display: block;
@@ -504,12 +502,18 @@
       transition: var(--transition-fast);
     }
 
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .btn-primary {
       background-color: var(--brand);
       color: var(--text-inverse);
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background-color: var(--brand-hover);
       transform: translateY(-1px);
     }
@@ -524,7 +528,7 @@
       border-color: rgba(255, 255, 255, 0.05);
     }
 
-    .btn-secondary:hover {
+    .btn-secondary:hover:not(:disabled) {
       background-color: rgba(255, 255, 255, 0.15);
       border-color: rgba(255, 255, 255, 0.1);
     }
@@ -535,7 +539,7 @@
       font-weight: 700;
     }
 
-    .btn-accent:hover {
+    .btn-accent:hover:not(:disabled) {
       filter: brightness(1.1);
       transform: translateY(-1px);
     }
@@ -1272,10 +1276,6 @@
     #supabaseAuthOverlay.open {
       display: flex;
       pointer-events: auto;
-    }
-
-    .modal-overlay.open {
-      display: flex;
     }
 
     .modal-card {
@@ -2749,42 +2749,83 @@
         var el = document.getElementById("openingSplashScreen");
         if (!el || el.classList.contains("fade-out")) return;
         el.classList.add("fade-out");
+        el.style.pointerEvents = "none";
         setTimeout(function() {
           if (el && el.parentNode) el.remove();
         }, 700);
-      }, 2800);
+      }, 1800);
     })();
   </script>
 
-  <!-- Supabase Cloud Sync Auth Overlay -->
+  <!-- Supabase Cloud Sync Auth Overlay (Hardened Security) -->
   <div id="supabaseAuthOverlay" class="modal-overlay">
     <div class="supabase-auth-container">
       <button type="button" id="btnCloseAuthOverlay" class="btn-close-modal" onclick="closeSupabaseAuthOverlay()" style="display: none; position: absolute; top: 14px; right: 16px;" aria-label="Close">&times;</button>
       <i class="fa-solid fa-clapperboard supabase-auth-logo"></i>
       <h2 class="supabase-auth-title" id="authTitle">Sign In</h2>
       <p class="supabase-auth-subtitle" id="authSubtitle">Access your watchlist from any device</p>
+      <div class="auth-security-badge">
+        <i class="fa-solid fa-shield-halved"></i> Enhanced Account Protection
+      </div>
      
       <div id="authFormArea">
         <div class="auth-tabs">
-          <button id="tabSignIn" class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
-          <button id="tabSignUp" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+          <button type="button" id="tabSignIn" class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
+          <button type="button" id="tabSignUp" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
         </div>
  
-        <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display: flex; flex-direction: column; gap: 12px;">
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" novalidate style="display: flex; flex-direction: column; gap: 12px;">
           <div class="form-field" style="text-align: left;">
             <label for="authEmail">Email Address</label>
-            <input type="email" id="authEmail" class="form-input" placeholder="you@example.com" required style="width: 100%;">
+            <input type="email" id="authEmail" class="form-input" placeholder="you@example.com" autocomplete="email" maxlength="254" required style="width: 100%;">
           </div>
+
           <div class="form-field" style="text-align: left;">
-            <label for="authPassword">Password</label>
-            <input type="password" id="authPassword" class="form-input" placeholder="••••••••" required style="width: 100%;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label for="authPassword">Password</label>
+              <button type="button" id="btnForgotPassword" onclick="handlePasswordResetRequest()" style="background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer; padding: 0;">
+                Forgot password?
+              </button>
+            </div>
+            <div class="auth-password-wrapper">
+              <input type="password" id="authPassword" class="form-input" placeholder="••••••••••••" autocomplete="current-password" maxlength="128" oninput="updateAuthPasswordStrengthUI()" required style="width: 100%; padding-right: 38px;">
+              <button type="button" class="auth-password-toggle" onclick="toggleAuthPasswordVisibility()" aria-label="Show or hide password" title="Show / hide password">
+                <i class="fa-solid fa-eye" id="authPasswordEyeIcon"></i>
+              </button>
+            </div>
+
+            <!-- Live Password Strength & Policy Checklist (Visible on Sign Up) -->
+            <div id="authStrengthPanel" class="auth-strength-panel">
+              <div class="auth-strength-track">
+                <div id="authStrengthBar" class="auth-strength-bar"></div>
+              </div>
+              <div class="auth-req-grid">
+                <div class="auth-req-item" id="reqLen"><i class="fa-regular fa-circle"></i> 12+ characters</div>
+                <div class="auth-req-item" id="reqUpper"><i class="fa-regular fa-circle"></i> Uppercase (A-Z)</div>
+                <div class="auth-req-item" id="reqLower"><i class="fa-regular fa-circle"></i> Lowercase (a-z)</div>
+                <div class="auth-req-item" id="reqNum"><i class="fa-regular fa-circle"></i> Number (0-9)</div>
+                <div class="auth-req-item" id="reqSym" style="grid-column: span 2;"><i class="fa-regular fa-circle"></i> Special character (!@#$%^&amp;*)</div>
+              </div>
+            </div>
           </div>
+
+          <!-- Confirm Password Field (Visible on Sign Up) -->
+          <div id="authConfirmPasswordField" class="form-field" style="text-align: left; display: none;">
+            <label for="authPasswordConfirm">Confirm Password</label>
+            <div class="auth-password-wrapper">
+              <input type="password" id="authPasswordConfirm" class="form-input" placeholder="Re-enter password" autocomplete="new-password" maxlength="128" style="width: 100%; padding-right: 38px;">
+              <button type="button" class="auth-password-toggle" onclick="toggleAuthPasswordVisibility()" aria-label="Show or hide confirm password" title="Show / hide password">
+                <i class="fa-solid fa-eye" id="authConfirmEyeIcon"></i>
+              </button>
+            </div>
+          </div>
+
           <button type="submit" class="btn btn-primary" id="btnAuthSubmit" style="width: 100%; padding: 12px; font-size: 15px; margin-top: 8px;">
             <i class="fa-solid fa-right-to-bracket"></i> Sign In
           </button>
         </form>
 
-        <div id="authFeedbackMsg" class="auth-feedback-msg"></div>
+        <div id="authFeedbackMsg" class="auth-feedback-msg" role="status" aria-live="polite"></div>
 
         <div id="authSignedInActions" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
           <div id="authSignedInEmailLabel" style="font-size: 12px; color: #00e676; font-weight: 700; margin-bottom: 8px;"></div>
@@ -2884,10 +2925,23 @@
 
         <!-- Main Search & Quick Controls Bar -->
         <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
+          <div class="search-input-wrapper" style="flex: 1; min-width: 220px; position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
             <input type="text" id="librarySearch" class="form-input" placeholder="Search titles, collections, genres..." oninput="syncClearSearchBtn('librarySearch', 'btnClearLibrarySearch'); renderLibrary()">
             <button type="button" id="btnClearLibrarySearch" class="btn-clear-search" onclick="clearSearchInput('librarySearch', 'btnClearLibrarySearch', renderLibrary)" title="Clear search" aria-label="Clear library search">&times;</button>
+          </div>
+
+          <!-- Quick Household / Private Scope Segmented Switcher -->
+          <div role="group" aria-label="Library visibility filter" style="display: inline-flex; background-color: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 3px; gap: 2px;">
+            <button type="button" id="btnLibraryScopeAll" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: var(--accent); color: #000;" onclick="setLibraryScopeFilter('all')">
+              All
+            </button>
+            <button type="button" id="btnLibraryScopeHousehold" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setLibraryScopeFilter('household')">
+              <i class="fa-solid fa-users"></i> Household
+            </button>
+            <button type="button" id="btnLibraryScopePrivate" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setLibraryScopeFilter('private')">
+              <i class="fa-solid fa-lock"></i> Private
+            </button>
           </div>
           
           <div class="filter-group">
@@ -2956,7 +3010,7 @@
 
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Watchlist Scope</span>
-              <select id="libraryFilterScope" class="form-select" onchange="renderLibrary()" style="width: 100%;">
+              <select id="libraryFilterScope" class="form-select" onchange="setLibraryScopeFilter(this.value)" style="width: 100%;">
                 <option value="all">All Watchlists</option>
                 <option value="household">Household (Shared)</option>
                 <option value="private">Private (Just Me)</option>
@@ -4126,6 +4180,7 @@
       if (!splash || splash.classList.contains("fade-out")) return;
       clearTimeout(splashDismissTimer);
       splash.classList.add("fade-out");
+      splash.style.pointerEvents = "none";
       setTimeout(() => {
         if (splash && splash.parentNode) splash.remove();
       }, 700);
@@ -4135,7 +4190,7 @@
       const splash = document.getElementById("openingSplashScreen");
       if (!splash) return;
       clearTimeout(splashDismissTimer);
-      splashDismissTimer = setTimeout(dismissOpeningSplash, 2800);
+      splashDismissTimer = setTimeout(dismissOpeningSplash, 1800);
     }
 
     // --- BUILT-IN API KEYS (LOCKED & HIDDEN FROM SETTINGS UI) ---
@@ -5889,7 +5944,7 @@
       const nowIso = new Date().toISOString();
 
       if (idVal) {
-        const pId = parseInt(idVal);
+        const pId = parseInt(idVal, 10);
         const p = appState.profiles.find(item => item.id === pId);
         if (p) {
           p.name = nameVal;
@@ -5923,12 +5978,12 @@
           library: [],
           watched: [],
           upcoming: [],
-          favMovie1: favMovie1,
-          favMovie2: favMovie2,
-          favMovie3: favMovie3,
-          favShow1: favShow1,
-          favShow2: favShow2,
-          favShow3: favShow3
+          favMovie1,
+          favMovie2,
+          favMovie3,
+          favShow1,
+          favShow2,
+          favShow3
         };
         appState.profiles.push(newProfile);
         appState.activeProfileId = newProfile.id;
@@ -5945,7 +6000,7 @@
       runtimeSuggestedNewReleasesPool = [];
 
       saveStateToLocalStorage(false, true);
-      
+
       const activeProfile = getActiveProfile();
       if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
@@ -5956,13 +6011,14 @@
 
       showProfileSwitcher();
       switchView("randomizer");
+      showToast(`Saved profile "${nameVal}"!`, "success");
     }
 
     function deleteProfileClick() {
       const idVal = document.getElementById("profileInputId").value;
       if (!idVal) return;
 
-      const pId = parseInt(idVal);
+      const pId = parseInt(idVal, 10);
       if (appState.profiles.length <= 1) {
         showToast("You must keep at least one profile!", "error");
         return;
@@ -5972,7 +6028,6 @@
       if (p) {
         const householdName = p.household || "Main Household";
         const sameHouseholdCount = appState.profiles.filter(item => (item.household || "Main Household") === householdName).length;
-        
         if (sameHouseholdCount <= 1) {
           showToast("You must keep at least one profile in this household!", "error");
           return;
@@ -5986,14 +6041,13 @@
         appState.deletedProfileIds.push(pId);
       }
 
-      appState.profiles = appState.profiles.filter(p => p.id !== pId);
-      
+      appState.profiles = appState.profiles.filter(item => item.id !== pId);
       if (appState.activeProfileId === pId) {
         appState.activeProfileId = appState.profiles[0].id;
       }
 
       saveStateToLocalStorage(false, true);
-      
+
       const activeProfile = getActiveProfile();
       if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
@@ -6010,7 +6064,7 @@
       dataList.forEach(item => {
         if (Array.isArray(item.genres)) {
           item.genres.forEach(g => genres.add(g.trim()));
-        } else if (typeof item.genres === 'string') {
+        } else if (typeof item.genres === "string") {
           item.genres.split(",").forEach(g => genres.add(g.trim()));
         }
       });
@@ -6074,6 +6128,157 @@
           .map(col => `<option value="${escapeHTML(col.label)}"></option>`)
           .join("");
       }
+    }
+
+    function setLibraryScopeFilter(scopeValue) {
+      const normalized = (scopeValue === "household" || scopeValue === "private") ? scopeValue : "all";
+      const selectEl = document.getElementById("libraryFilterScope");
+      if (selectEl && selectEl.value !== normalized) {
+        selectEl.value = normalized;
+      }
+
+      const btnMap = {
+        all: document.getElementById("btnLibraryScopeAll"),
+        household: document.getElementById("btnLibraryScopeHousehold"),
+        private: document.getElementById("btnLibraryScopePrivate")
+      };
+
+      Object.entries(btnMap).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === normalized) {
+          btn.style.backgroundColor = "var(--accent)";
+          btn.style.color = "#000";
+        } else {
+          btn.style.backgroundColor = "transparent";
+          btn.style.color = "var(--text-muted)";
+        }
+      });
+
+      renderLibrary();
+    }
+
+    function updateLibraryItemVisibilityScope(referenceItemOrColId, newScope) {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      const chosenScope = newScope === "private" ? "private" : "household";
+      const nowIso = new Date().toISOString();
+      const targetItems = [];
+
+      if (typeof referenceItemOrColId === "string" && referenceItemOrColId.startsWith("collection:")) {
+        const colKey = referenceItemOrColId.slice("collection:".length);
+        getHouseholdLibrary().forEach(item => {
+          if (normalizeCollectionKey(item.collection) === colKey) {
+            targetItems.push(item);
+          }
+        });
+      } else {
+        const refItem = findMediaItemById(referenceItemOrColId);
+        if (refItem) targetItems.push(refItem);
+      }
+
+      if (targetItems.length === 0) return;
+
+      targetItems.forEach(refItem => {
+        const normTitle = (refItem.title || "").trim().toLowerCase();
+        const normType = (refItem.type || "").trim().toLowerCase();
+
+        if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
+        let activeEntry = activeProfile.library.find(
+          i => (i.title || "").trim().toLowerCase() === normTitle && (i.type || "").trim().toLowerCase() === normType
+        );
+
+        if (!activeEntry) {
+          activeEntry = {
+            ...refItem,
+            id: refItem.id || Date.now(),
+            addedByProfileId: refItem.addedByProfileId || activeProfile.id,
+            addedByProfileName: refItem.addedByProfileName || activeProfile.name
+          };
+          activeProfile.library.unshift(activeEntry);
+        }
+
+        activeEntry.scope = chosenScope;
+        activeEntry.updatedAt = nowIso;
+
+        if (chosenScope === "private") {
+          appState.profiles.forEach(prof => {
+            if (prof.id === activeProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
+            prof.library = (prof.library || []).filter(
+              i => !((i.title || "").trim().toLowerCase() === normTitle &&
+                     (i.type || "").trim().toLowerCase() === normType &&
+                     (i.scope || "household") === "household")
+            );
+          });
+        } else {
+          appState.profiles.forEach(prof => {
+            if (prof.id === activeProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
+            const peerEntry = (prof.library || []).find(
+              i => (i.title || "").trim().toLowerCase() === normTitle && (i.type || "").trim().toLowerCase() === normType
+            );
+            if (peerEntry) {
+              peerEntry.scope = "household";
+              peerEntry.updatedAt = nowIso;
+            }
+          });
+        }
+
+        recordMediaTransition(refItem.title, refItem.type, "library", chosenScope);
+      });
+
+      saveStateToLocalStorage(false, true);
+      populateGenreDropdowns();
+      renderLibrary();
+      updateGlobalStats();
+
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        if (typeof referenceItemOrColId === "string" && referenceItemOrColId.startsWith("collection:")) {
+          const colKey = referenceItemOrColId.slice("collection:".length);
+          const updatedColItems = getHouseholdLibrary()
+            .filter(i => normalizeCollectionKey(i.collection) === colKey)
+            .sort(compareMediaChronologically);
+          if (updatedColItems.length > 0) {
+            const displayColName = formatCollectionDisplayName(updatedColItems[0].collection);
+            const allShared = updatedColItems.some(i => (i.scope || "household") === "household");
+            showInfoModal({
+              id: `collection-${colKey.replace(/\s+/g, "-")}`,
+              title: `${displayColName} Collection`,
+              isCollection: true,
+              collectionName: displayColName,
+              collectionKey: colKey,
+              items: updatedColItems,
+              poster: updatedColItems[0].poster,
+              type: updatedColItems[0].type,
+              year: updatedColItems[0].year,
+              age: updatedColItems[0].age,
+              genres: updatedColItems[0].genres,
+              platforms: updatedColItems[0].platforms || [],
+              addedByProfileName: updatedColItems[0].addedByProfileName,
+              scope: allShared ? "household" : "private"
+            }, false, true);
+          }
+        } else {
+          const firstItem = targetItems[0];
+          const updatedLibItem = getHouseholdLibrary().find(
+            i => (i.title || "").trim().toLowerCase() === (firstItem.title || "").trim().toLowerCase() &&
+                 (i.type || "").trim().toLowerCase() === (firstItem.type || "").trim().toLowerCase()
+          );
+          if (updatedLibItem) {
+            showInfoModal(updatedLibItem, false, true);
+          }
+        }
+      }
+
+      const labelTitle = targetItems.length > 1
+        ? `${formatCollectionDisplayName(targetItems[0].collection)} Collection`
+        : `"${targetItems[0].title}"`;
+      showToast(
+        chosenScope === "private"
+          ? `${labelTitle} is now Private (Just Me).`
+          : `${labelTitle} is now shared with your Household.`,
+        "success"
+      );
     }
 
     function renderLibrary() {
@@ -6172,6 +6377,9 @@
           
           collectionsMap[colKey].items.push(item);
           collectionsMap[colKey].items.sort(compareMediaChronologically);
+          if (collectionsMap[colKey].items.some(i => (i.scope || "household") === "household")) {
+            collectionsMap[colKey].scope = "household";
+          }
           if (collectionsMap[colKey].items[0] && collectionsMap[colKey].items[0].poster) {
             collectionsMap[colKey].poster = collectionsMap[colKey].items[0].poster;
           }
@@ -6225,6 +6433,26 @@
 
         if (item.isCollection) {
           const nextChronoTitle = item.items[0] ? item.items[0].title : "";
+          const isColShared = (item.scope || "household") === "household";
+          const nextColScopeToggle = isColShared ? "private" : "household";
+          const encodedColTarget = encodeURIComponent(`collection:${item.collectionKey}`);
+          const colScopeRowHTML = `
+            <div onclick="event.stopPropagation()" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-muted);">
+              <span style="display: inline-flex; align-items: center; gap: 4px;">
+                ${isColShared
+                  ? `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
+                  : `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist`}
+              </span>
+              <button
+                type="button"
+                onclick="updateLibraryItemVisibilityScope(decodeURIComponent('${encodedColTarget}'), '${nextColScopeToggle}')"
+                style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-main); border-radius: var(--radius-sm); padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;"
+                title="Switch collection between Household and Private"
+              >
+                ${isColShared ? "Make Private" : "Share"}
+              </button>
+            </div>
+          `;
           card.innerHTML = `
             <div class="media-poster-wrapper">
               <span class="media-badge-type">Collection</span>
@@ -6249,6 +6477,7 @@
                   ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
+                ${colScopeRowHTML}
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
                   <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
                 </div>
@@ -6259,6 +6488,25 @@
             </div>
           `;
         } else {
+          const isLibShared = (item.scope || "household") === "household";
+          const nextLibScopeToggle = isLibShared ? "private" : "household";
+          const libScopeRowHTML = `
+            <div onclick="event.stopPropagation()" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-muted);">
+              <span style="display: inline-flex; align-items: center; gap: 4px;">
+                ${isLibShared
+                  ? `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
+                  : `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist`}
+              </span>
+              <button
+                type="button"
+                onclick="updateLibraryItemVisibilityScope(${item.id}, '${nextLibScopeToggle}')"
+                style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-main); border-radius: var(--radius-sm); padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;"
+                title="Switch between Household and Private"
+              >
+                ${isLibShared ? "Make Private" : "Share"}
+              </button>
+            </div>
+          `;
           card.innerHTML = `
             <div class="media-poster-wrapper">
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
@@ -6278,14 +6526,9 @@
                   ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
+                ${libScopeRowHTML}
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
                   <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
-                </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px;">
-                  ${(item.scope || 'household') === 'private' ? 
-                    `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist` : 
-                    `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
-                  }
                 </div>
               </div>
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
@@ -8858,7 +9101,18 @@
         document.getElementById("infoEditBtn").style.display = "none";
         document.getElementById("infoRatingSection").style.display = "none";
         const watchedScopeSectionCol = document.getElementById("infoWatchedScopeSection");
-        if (watchedScopeSectionCol) watchedScopeSectionCol.style.display = "none";
+        const watchedScopeSelectCol = document.getElementById("infoWatchedScopeSelect");
+        if (watchedScopeSectionCol && watchedScopeSelectCol) {
+          const scopeLabelCol = watchedScopeSectionCol.querySelector("label");
+          const scopeHintCol = document.getElementById("infoWatchedScopeHint");
+          if (scopeLabelCol) scopeLabelCol.textContent = "Watchlist Visibility";
+          if (scopeHintCol) scopeHintCol.textContent = "Choose whether this collection is shared with your household or kept private to your profile.";
+          watchedScopeSectionCol.style.display = "block";
+          watchedScopeSelectCol.value = (item.scope || "household") === "private" ? "private" : "household";
+          watchedScopeSelectCol.onchange = () => {
+            updateLibraryItemVisibilityScope(`collection:${colKey}`, watchedScopeSelectCol.value);
+          };
+        }
         document.getElementById("infoHouseholdRatingSection").style.display = "none";
         document.getElementById("infoActionBtn").style.display = "none";
         const moveBackBtnCol = document.getElementById("infoMoveToLibraryBtn");
@@ -9026,6 +9280,10 @@
         }
 
         if (watchedScopeSection && watchedScopeSelect) {
+          const scopeLabelW = watchedScopeSection.querySelector("label");
+          const scopeHintW = document.getElementById("infoWatchedScopeHint");
+          if (scopeLabelW) scopeLabelW.textContent = "Watched Log Visibility";
+          if (scopeHintW) scopeHintW.textContent = "Choose whether this watched entry is shared with your household or kept private to your profile.";
           watchedScopeSection.style.display = "block";
           watchedScopeSelect.value = currentScope;
           watchedScopeSelect.onchange = () => {
@@ -9076,7 +9334,17 @@
         };
       } else {
         ratingSection.style.display = "none";
-        if (watchedScopeSection) watchedScopeSection.style.display = "none";
+        if (watchedScopeSection && watchedScopeSelect) {
+          const scopeLabelLib = watchedScopeSection.querySelector("label");
+          const scopeHintLib = document.getElementById("infoWatchedScopeHint");
+          if (scopeLabelLib) scopeLabelLib.textContent = "Watchlist Visibility";
+          if (scopeHintLib) scopeHintLib.textContent = "Choose whether this library title is shared with your household or kept private to your profile.";
+          watchedScopeSection.style.display = "block";
+          watchedScopeSelect.value = (item.scope || "household") === "private" ? "private" : "household";
+          watchedScopeSelect.onchange = () => {
+            updateLibraryItemVisibilityScope(item.id, watchedScopeSelect.value);
+          };
+        }
         if (moveBackBtn) moveBackBtn.style.display = "none";
         
         actionBtn.style.display = "inline-flex";
@@ -11126,6 +11394,188 @@
       }
     }
 
+    // --- HARDENED AUTHENTICATION SECURITY CONTROLS ---
+    const AUTH_LOCKOUT_STORAGE_KEY = "rollTheCredits_authLockout_v1";
+    const BLOCKED_COMMON_PASSWORDS = new Set([
+      "password", "password123", "password123!", "qwerty123456", "123456789012",
+      "rollthecredits", "rollthecredits1!", "letmein123456", "admin123456!",
+      "welcome12345!", "changeme1234!"
+    ]);
+    let authLockoutInterval = null;
+
+    function getAuthEmailRedirectUrl() {
+      const host = window.location.hostname;
+      if (host === "localhost" || host === "127.0.0.1") {
+        return window.location.origin;
+      }
+      return "https://rollthecredits.co.uk/";
+    }
+
+    function evaluatePasswordPolicy(password) {
+      const val = String(password || "");
+      const checks = {
+        length: val.length >= 12,
+        upper: /[A-Z]/.test(val),
+        lower: /[a-z]/.test(val),
+        number: /\d/.test(val),
+        symbol: /[^A-Za-z0-9]/.test(val),
+        notCommon: !BLOCKED_COMMON_PASSWORDS.has(val.toLowerCase()) && !/(.)\1{5,}/.test(val)
+      };
+      const score = [checks.length, checks.upper, checks.lower, checks.number, checks.symbol].filter(Boolean).length;
+      const isValid = checks.length && checks.upper && checks.lower && checks.number && checks.symbol && checks.notCommon;
+      return { checks, score, isValid };
+    }
+
+    function setRequirementItemState(elId, isMet) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.classList.toggle("met", isMet);
+      const icon = el.querySelector("i");
+      if (icon) {
+        icon.className = isMet ? "fa-solid fa-circle-check" : "fa-regular fa-circle";
+      }
+    }
+
+    function updateAuthPasswordStrengthUI() {
+      const panel = document.getElementById("authStrengthPanel");
+      const bar = document.getElementById("authStrengthBar");
+      const pwInput = document.getElementById("authPassword");
+      if (!panel || !pwInput) return;
+
+      if (authMode !== "signup") {
+        panel.style.display = "none";
+        return;
+      }
+
+      panel.style.display = "block";
+      const pw = pwInput.value || "";
+      const { checks, score } = evaluatePasswordPolicy(pw);
+
+      setRequirementItemState("reqLen", checks.length);
+      setRequirementItemState("reqUpper", checks.upper);
+      setRequirementItemState("reqLower", checks.lower);
+      setRequirementItemState("reqNum", checks.number);
+      setRequirementItemState("reqSym", checks.symbol);
+
+      if (bar) {
+        const pct = pw.length === 0 ? 0 : Math.max(15, score * 20);
+        bar.style.width = `${pct}%`;
+        if (score >= 5 && checks.notCommon) {
+          bar.style.backgroundColor = "#23e274";
+        } else if (score >= 3) {
+          bar.style.backgroundColor = "#ffa500";
+        } else {
+          bar.style.backgroundColor = "#ff4d4d";
+        }
+      }
+    }
+
+    function toggleAuthPasswordVisibility() {
+      const pwInput = document.getElementById("authPassword");
+      const confirmInput = document.getElementById("authPasswordConfirm");
+      const eye1 = document.getElementById("authPasswordEyeIcon");
+      const eye2 = document.getElementById("authConfirmEyeIcon");
+      if (!pwInput) return;
+
+      const showPlain = pwInput.type === "password";
+      pwInput.type = showPlain ? "text" : "password";
+      if (confirmInput) confirmInput.type = showPlain ? "text" : "password";
+      const iconCls = showPlain ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+      if (eye1) eye1.className = iconCls;
+      if (eye2) eye2.className = iconCls;
+    }
+
+    function getAuthLockoutRemainingSeconds() {
+      try {
+        const raw = sessionStorage.getItem(AUTH_LOCKOUT_STORAGE_KEY);
+        if (!raw) return 0;
+        const parsed = JSON.parse(raw);
+        const remainingMs = (Number(parsed.lockUntil) || 0) - Date.now();
+        return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function recordFailedAuthAttempt() {
+      try {
+        const raw = sessionStorage.getItem(AUTH_LOCKOUT_STORAGE_KEY);
+        const prev = raw ? JSON.parse(raw) : { failures: 0, lockUntil: 0 };
+        const failures = (Number(prev.failures) || 0) + 1;
+        const waitSec = failures >= 4 ? Math.min(180, Math.pow(2, failures - 3) * 15) : 0;
+        sessionStorage.setItem(AUTH_LOCKOUT_STORAGE_KEY, JSON.stringify({
+          failures,
+          lockUntil: waitSec > 0 ? Date.now() + waitSec * 1000 : 0
+        }));
+        return waitSec;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function clearAuthLockout() {
+      try {
+        sessionStorage.removeItem(AUTH_LOCKOUT_STORAGE_KEY);
+      } catch (e) {}
+      if (authLockoutInterval) {
+        clearInterval(authLockoutInterval);
+        authLockoutInterval = null;
+      }
+    }
+
+    function startLockoutCountdown(feedbackEl) {
+      if (authLockoutInterval) clearInterval(authLockoutInterval);
+      const updateMsg = () => {
+        const sec = getAuthLockoutRemainingSeconds();
+        if (sec <= 0) {
+          clearInterval(authLockoutInterval);
+          authLockoutInterval = null;
+          if (feedbackEl) {
+            feedbackEl.className = "auth-feedback-msg";
+            feedbackEl.textContent = "";
+          }
+          return;
+        }
+        if (feedbackEl) {
+          feedbackEl.className = "auth-feedback-msg error";
+          feedbackEl.textContent = `Too many failed sign-in attempts. Security cooldown active — try again in ${sec}s.`;
+        }
+      };
+      updateMsg();
+      authLockoutInterval = setInterval(updateMsg, 1000);
+    }
+
+    async function handlePasswordResetRequest() {
+      const email = String(document.getElementById("authEmail")?.value || "").trim().toLowerCase();
+      const feedback = document.getElementById("authFeedbackMsg");
+      if (!feedback) return;
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        feedback.className = "auth-feedback-msg error";
+        feedback.textContent = "Enter your account email address above first, then click Forgot password.";
+        document.getElementById("authEmail")?.focus();
+        return;
+      }
+
+      if (!supabaseClient) {
+        feedback.className = "auth-feedback-msg error";
+        feedback.textContent = "Cloud authentication service is currently unavailable.";
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: getAuthEmailRedirectUrl()
+        });
+        if (error) throw error;
+        feedback.className = "auth-feedback-msg success";
+        feedback.textContent = "If an account exists for that email, a password reset link has been sent.";
+      } catch (err) {
+        feedback.className = "auth-feedback-msg error";
+        feedback.textContent = err.message || "Unable to send password reset email right now.";
+      }
+    }
+
     function openSupabaseAuthOverlay() {
       const overlay = document.getElementById("supabaseAuthOverlay");
       const closeBtn = document.getElementById("btnCloseAuthOverlay");
@@ -11145,6 +11595,7 @@
           signedInBox.style.display = "none";
         }
       }
+      updateAuthPasswordStrengthUI();
       if (overlay) {
         overlay.classList.add("open");
       }
@@ -11164,30 +11615,79 @@
       const title = document.getElementById("authTitle");
       const btn = document.getElementById("btnAuthSubmit");
       const feedback = document.getElementById("authFeedbackMsg");
+      const confirmField = document.getElementById("authConfirmPasswordField");
+      const forgotBtn = document.getElementById("btnForgotPassword");
+      const pwInput = document.getElementById("authPassword");
 
       if (tabIn) tabIn.classList.toggle("active", authMode === "signin");
       if (tabUp) tabUp.classList.toggle("active", authMode === "signup");
-      if (title) title.textContent = authMode === "signin" ? "Sign In" : "Create Account";
+      if (title) title.textContent = authMode === "signin" ? "Sign In" : "Create Secure Account";
+      if (confirmField) confirmField.style.display = authMode === "signup" ? "flex" : "none";
+      if (forgotBtn) forgotBtn.style.display = authMode === "signin" ? "inline-block" : "none";
+      if (pwInput) pwInput.setAttribute("autocomplete", authMode === "signup" ? "new-password" : "current-password");
       if (btn) {
         btn.innerHTML = authMode === "signin"
           ? `<i class="fa-solid fa-right-to-bracket"></i> Sign In`
-          : `<i class="fa-solid fa-user-plus"></i> Create Account`;
+          : `<i class="fa-solid fa-user-plus"></i> Create Secure Account`;
       }
       if (feedback) {
         feedback.className = "auth-feedback-msg";
         feedback.textContent = "";
       }
+      updateAuthPasswordStrengthUI();
     }
 
     async function handleAuthSubmit(event) {
       event.preventDefault();
-      const email = document.getElementById("authEmail")?.value.trim();
-      const password = document.getElementById("authPassword")?.value;
+      const email = String(document.getElementById("authEmail")?.value || "").trim().toLowerCase();
+      const password = String(document.getElementById("authPassword")?.value || "");
+      const confirmPassword = String(document.getElementById("authPasswordConfirm")?.value || "");
       const feedback = document.getElementById("authFeedbackMsg");
       const btn = document.getElementById("btnAuthSubmit");
 
       if (!supabaseClient) {
         continueInLocalMode();
+        return;
+      }
+
+      const lockSec = getAuthLockoutRemainingSeconds();
+      if (lockSec > 0) {
+        startLockoutCountdown(feedback);
+        return;
+      }
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (feedback) {
+          feedback.className = "auth-feedback-msg error";
+          feedback.textContent = "Please enter a valid email address.";
+        }
+        return;
+      }
+
+      if (authMode === "signup") {
+        const policy = evaluatePasswordPolicy(password);
+        if (!policy.isValid) {
+          if (feedback) {
+            feedback.className = "auth-feedback-msg error";
+            feedback.textContent = !policy.checks.notCommon
+              ? "That password is too common or predictable. Please choose a stronger unique password."
+              : "Password must be at least 12 characters and include uppercase, lowercase, a number, and a special character.";
+          }
+          updateAuthPasswordStrengthUI();
+          return;
+        }
+        if (password !== confirmPassword) {
+          if (feedback) {
+            feedback.className = "auth-feedback-msg error";
+            feedback.textContent = "Passwords do not match. Please re-enter carefully.";
+          }
+          return;
+        }
+      } else if (!password) {
+        if (feedback) {
+          feedback.className = "auth-feedback-msg error";
+          feedback.textContent = "Please enter your password.";
+        }
         return;
       }
 
@@ -11199,17 +11699,34 @@
 
       try {
         if (authMode === "signup") {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo: getAuthEmailRedirectUrl()
+            }
+          });
           if (error) throw error;
+          clearAuthLockout();
           if (data && data.session && data.user) {
             await onCloudUserAuthenticated(data.user);
           } else if (feedback) {
             feedback.className = "auth-feedback-msg success";
-            feedback.textContent = "Account created! Check your email to confirm, or sign in.";
+            feedback.textContent = "Account created! Check your email inbox to verify your address before signing in.";
           }
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-          if (error) throw error;
+          if (error) {
+            const waitSec = recordFailedAuthAttempt();
+            if (waitSec > 0) {
+              startLockoutCountdown(feedback);
+            } else if (feedback) {
+              feedback.className = "auth-feedback-msg error";
+              feedback.textContent = "Invalid email or password. Please check your credentials and try again.";
+            }
+            return;
+          }
+          clearAuthLockout();
           if (data && data.user) {
             await onCloudUserAuthenticated(data.user);
           }
@@ -11434,7 +11951,11 @@
       }
     });
 
-    initializeApp();
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initializeApp);
+    } else {
+      initializeApp();
+    }
   </script>
 </body>
 </html>
