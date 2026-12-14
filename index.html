@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>Roll the Credits — Your One-Stop Shop When You Don't Know What to Watch</title>
   <meta name="description" content="Roll the Credits is your one-stop shop when you don't know what to watch — track movies and TV shows across streaming platforms, sync watchlists with your household, and spin the randomizer to pick what's next.">
   <link rel="canonical" href="https://rollthecredits.co.uk/">
@@ -67,35 +67,24 @@
       padding: 0;
     }
 
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       background-color: var(--bg-base);
       color: var(--text-main);
       font-family: var(--font);
       min-height: 100vh;
-      overflow-x: hidden;
     }
 
-    /* Scrollbars styling */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: var(--bg-base);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: var(--border-color);
-      border-radius: var(--radius-sm);
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: var(--text-muted);
-    }
-
-    /* Shell Layout */
     .app-shell {
       display: flex;
       flex-direction: column;
       min-height: 100vh;
+      width: 100%;
     }
 
     /* Top Navigation bar with Notch & Safe Area Support */
@@ -2196,102 +2185,144 @@
     }
 
     @media (max-width: 768px) {
+      html, body, .app-shell {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+        position: relative;
+      }
       body {
         -webkit-text-size-adjust: 100%;
-        padding-bottom: calc(68px + env(safe-area-inset-bottom));
+        padding-bottom: calc(76px + env(safe-area-inset-bottom));
       }
       .app-header {
-        padding: 10px 14px 8px 14px;
-        padding-top: calc(10px + env(safe-area-inset-top));
+        width: 100%;
+        max-width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        padding-top: calc(12px + env(safe-area-inset-top));
         gap: 8px;
-        background: rgba(15, 17, 21, 0.96);
+        background: #0f1115;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      .brand-logo-container {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        gap: 8px;
       }
       .brand-logo-icon {
-        font-size: 20px;
+        font-size: 19px;
+        flex-shrink: 0;
       }
       .brand-title {
-        font-size: 16px;
-        letter-spacing: 0.4px;
+        font-size: 15px;
+        letter-spacing: 0.3px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .user-profile-badge {
-        padding: 5px 11px;
-        gap: 7px;
+        flex: 0 0 auto;
+        padding: 4px 10px;
+        gap: 6px;
         min-height: 36px;
+        max-width: 140px;
       }
       .profile-avatar-circle {
-        width: 26px;
-        height: 26px;
-        font-size: 12px;
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+        flex-shrink: 0;
       }
       .profile-name-label {
-        font-size: 13px;
-        max-width: 92px;
+        font-size: 12px;
+        max-width: 72px;
       }
-      /* Mobile Bottom Dock + Horizontal Pill Tabs */
+      /* True viewport-bottom dock (not trapped inside backdrop-filter header) */
       .nav-tabs {
         position: fixed;
+        top: auto;
         bottom: 0;
         left: 0;
         right: 0;
         z-index: 250;
         width: 100%;
-        background: rgba(18, 22, 29, 0.96);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border-top: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
-        display: flex;
-        align-items: stretch;
-        justify-content: flex-start;
-        gap: 4px;
-        padding: 6px 8px;
+        max-width: 100%;
+        background: rgba(15, 18, 25, 0.98);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.65);
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 2px;
+        padding: 6px 4px;
         padding-bottom: calc(6px + env(safe-area-inset-bottom));
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
+        overflow: hidden;
       }
-      .nav-tabs::-webkit-scrollbar {
-        display: none;
+      .nav-tabs[style*="display: none"] {
+        display: none !important;
       }
       .nav-tab {
-        flex: 1 0 72px;
-        min-width: 72px;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
         min-height: 48px;
-        padding: 6px 6px;
+        padding: 4px 1px;
         border-radius: 10px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        font-size: 11px;
+        gap: 3px;
+        font-size: 9.5px;
         font-weight: 700;
-        line-height: 1.15;
-        letter-spacing: 0.1px;
+        line-height: 1.1;
+        letter-spacing: -0.1px;
         text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .nav-tab[onclick*="'profile'"],
+      .nav-tab[onclick*="'settings'"] {
+        display: none !important;
       }
       .nav-tab i {
         font-size: 15px;
       }
       .nav-tab.active {
-        background-color: rgba(229, 9, 20, 0.16);
+        background-color: rgba(229, 9, 20, 0.18);
         color: #ffffff;
-        box-shadow: inset 0 0 0 1px rgba(229, 9, 20, 0.45);
+        box-shadow: inset 0 0 0 1px rgba(229, 9, 20, 0.5);
       }
       .nav-tab.active i {
         color: var(--brand);
       }
       .app-main {
+        width: 100%;
+        max-width: 100%;
         padding: 14px 12px 24px 12px;
+        overflow-x: hidden;
+      }
+      .app-view {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
       }
       .section-title-bar {
         flex-direction: column;
         align-items: stretch;
-        gap: 12px;
-        margin-bottom: 14px;
+        gap: 10px;
+        margin-bottom: 12px;
+        width: 100%;
       }
       .section-headline {
-        font-size: 20px;
+        font-size: 18px;
         line-height: 1.25;
         justify-content: space-between;
         width: 100%;
@@ -2300,36 +2331,42 @@
         width: 100%;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        gap: 8px;
       }
       .section-actions-group .btn {
         width: 100%;
+        min-width: 0;
         justify-content: center;
-        min-height: 44px;
-        padding: 10px 12px;
-        font-size: 13px;
+        min-height: 42px;
+        padding: 8px 8px;
+        font-size: 12px;
       }
       .household-collab-bar {
-        padding: 12px 14px;
-        gap: 10px;
+        padding: 10px;
+        gap: 8px;
+        width: 100%;
       }
       .filters-bar-main {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 10px !important;
-        margin-bottom: 14px !important;
-        padding: 10px 12px;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+        padding: 8px;
+        width: 100%;
+        max-width: 100%;
       }
       .filters-bar-main .search-input-wrapper {
         grid-column: 1 / -1;
         width: 100%;
         min-width: 0 !important;
+        max-width: 100% !important;
+        flex: none !important;
       }
       .filters-bar-main .search-input-wrapper .form-input {
-        min-height: 44px;
+        min-height: 42px;
         font-size: 16px;
-        padding-left: 38px;
-        padding-right: 38px;
+        padding-left: 34px;
+        padding-right: 34px;
       }
       .btn-clear-search {
         width: 28px;
@@ -2341,197 +2378,234 @@
         width: 100%;
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        padding: 4px !important;
+        padding: 3px !important;
       }
       .filters-bar-main > div[role="group"] .btn {
         width: 100%;
-        min-height: 38px;
+        min-width: 0;
+        min-height: 36px;
         justify-content: center;
-        padding: 8px 6px;
-        font-size: 12px;
+        padding: 6px 4px;
+        font-size: 11px;
       }
       .filters-bar-main .filter-group {
         min-width: 0;
         flex: 1;
       }
+      .filters-bar-main .filter-group .filter-label {
+        display: none;
+      }
       .filters-bar-main .filter-group .form-select {
         width: 100%;
         min-width: 0;
         min-height: 42px;
-        font-size: 15px;
-        padding: 8px 10px;
+        font-size: 13.5px;
+        padding: 8px 8px;
       }
       #btnToggleLibraryFilters,
       #btnToggleWatchedFilters {
         min-height: 42px;
-        padding: 8px 14px;
-        font-size: 13px;
+        padding: 8px 12px;
+        font-size: 12.5px;
       }
       .cards-grid,
       .cards-grid.size-compact {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        margin-top: 12px;
+        gap: 8px;
+        margin-top: 10px;
+        width: 100%;
       }
+      .media-card,
       .cards-grid.size-compact .media-card {
-        min-height: 350px;
+        min-width: 0;
+        width: 100%;
+        min-height: 335px;
+        border-radius: 12px;
       }
+      .media-poster-wrapper,
       .cards-grid.size-compact .media-poster-wrapper {
-        height: 185px;
-        flex: 0 0 185px;
+        height: 170px;
+        flex: 0 0 170px;
       }
+      .media-card-info,
       .cards-grid.size-compact .media-card-info {
-        padding: 10px;
+        padding: 8px;
+        gap: 4px;
+        min-width: 0;
       }
       .media-title {
-        font-size: 14px;
-        line-height: 1.35;
+        font-size: 13px;
+        line-height: 1.25;
       }
       .media-meta-row {
-        font-size: 11.5px;
-        gap: 6px;
+        font-size: 10.5px;
+        gap: 4px;
       }
       .media-genres {
-        font-size: 11px;
+        font-size: 10.5px;
       }
       .platform-badge {
-        font-size: 9.5px;
-        padding: 2px 6px;
+        font-size: 9px;
+        padding: 2px 5px;
       }
       .cards-grid.size-compact .card-actions-overlay {
-        gap: 6px;
-        margin-top: 10px;
+        gap: 4px;
+        margin-top: 6px;
       }
       .cards-grid.size-compact .btn-card-action {
-        padding: 8px 8px;
-        font-size: 11.5px;
+        padding: 6px 4px;
+        font-size: 10.5px;
         font-weight: 700;
-        min-height: 38px;
+        min-height: 36px;
+        min-width: 0;
       }
       .cards-grid.size-compact .btn-card-action.btn-edit-platforms {
-        flex: 0 0 38px;
+        flex: 0 0 34px;
       }
       .library-scope-pill {
-        font-size: 11px;
+        font-size: 10px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .btn-library-scope-toggle {
-        padding: 5px 8px;
-        font-size: 10.5px;
-        min-height: 30px;
+        padding: 3px 6px;
+        font-size: 9.5px;
+        min-height: 26px;
         flex-shrink: 0;
       }
       .randomizer-wrapper {
-        margin: 8px auto 16px auto;
+        margin: 4px auto 12px auto;
+        width: 100%;
+        max-width: 100%;
       }
       .randomizer-card {
-        padding: 22px 16px;
+        padding: 18px 12px;
+        width: 100%;
       }
       .randomizer-title {
-        font-size: 24px;
+        font-size: 22px;
       }
       .randomizer-subtitle {
-        font-size: 13.5px;
-        line-height: 1.45;
-        margin-bottom: 18px;
+        font-size: 12.5px;
+        line-height: 1.4;
+        margin-bottom: 14px;
       }
       .randomizer-selector {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-        margin-bottom: 18px;
+        gap: 8px;
+        margin-bottom: 14px;
       }
       .selector-option {
         max-width: none;
-        min-height: 76px;
-        padding: 14px 10px;
+        min-width: 0;
+        min-height: 68px;
+        padding: 10px 6px;
       }
       .selector-title {
-        font-size: 13.5px;
+        font-size: 12.5px;
+      }
+      #randomizerScopeSelect,
+      #randomizerGenreSelect {
+        min-width: 0 !important;
+        width: 100%;
       }
       .roulette-result-card {
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
       }
       .roulette-result-title {
-        font-size: 15px;
+        font-size: 14px;
       }
       .roulette-spinning-text {
-        font-size: 16px;
+        font-size: 14.5px;
       }
       .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+        gap: 8px;
       }
       .stat-box {
-        padding: 16px 12px;
+        padding: 12px 8px;
+        min-width: 0;
       }
       .stat-number {
-        font-size: 22px;
+        font-size: 19px;
       }
       .stat-label {
-        font-size: 11.5px;
+        font-size: 10.5px;
+      }
+      #view-insights > div[style*="minmax(300px"] {
+        grid-template-columns: 1fr !important;
+      }
+      .debate-cards-grid {
+        grid-template-columns: 1fr;
       }
       .fav-cards-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        gap: 6px;
       }
       .fav-cards-grid .media-card {
-        min-height: 185px;
+        min-height: 170px;
       }
       .fav-cards-grid .media-poster-wrapper {
-        height: 118px;
-        flex: 0 0 118px;
+        height: 105px;
+        flex: 0 0 105px;
       }
       .fav-cards-grid .media-badge-type,
       .fav-cards-grid .media-badge-age {
-        font-size: 9px;
-        padding: 2px 5px;
-        top: 6px;
+        font-size: 8.5px;
+        padding: 2px 4px;
+        top: 5px;
       }
-      .fav-cards-grid .media-badge-type { left: 6px; }
-      .fav-cards-grid .media-badge-age { right: 6px; }
+      .fav-cards-grid .media-badge-type { left: 5px; }
+      .fav-cards-grid .media-badge-age { right: 5px; }
       .fav-cards-grid .media-card-info {
-        padding: 7px;
+        padding: 6px;
       }
       .fav-cards-grid .media-title {
-        font-size: 11.5px;
+        font-size: 10.5px;
       }
       .badge-sample-data {
-        max-width: 210px;
-        font-size: 11px;
-        padding: 5px 10px;
-        min-height: 32px;
+        max-width: 155px;
+        font-size: 10px;
+        padding: 4px 8px;
+        min-height: 28px;
       }
       .btn {
-        padding: 10px 16px;
-        font-size: 13.5px;
+        padding: 9px 12px;
+        font-size: 12.5px;
         min-height: 42px;
       }
       .form-select, .form-input, textarea, select {
-        padding: 10px 12px;
+        padding: 9px 10px;
         font-size: 16px;
-        min-height: 44px;
+        min-height: 42px;
+        max-width: 100%;
       }
       .filters-bar {
-        padding: 12px;
-        gap: 10px;
+        padding: 10px;
+        gap: 8px;
       }
       .modal-overlay {
-        padding: 10px;
+        padding: 6px;
         align-items: flex-end;
       }
-      .modal-card {
+      .modal-card,
+      .supabase-auth-container {
+        width: 100%;
+        max-width: 100%;
         max-height: 92vh;
         border-radius: 16px 16px 12px 12px;
       }
+      .supabase-auth-container {
+        padding: 22px 16px;
+      }
       .modal-header {
-        padding: 16px 18px;
+        padding: 12px 14px;
       }
       .modal-title {
-        font-size: 17px;
+        font-size: 16px;
       }
       .btn-close-modal {
         width: 36px;
@@ -2541,141 +2615,158 @@
         justify-content: center;
       }
       .modal-body {
-        padding: 14px 16px;
+        padding: 12px;
       }
       .modal-footer {
-        padding: 14px 16px;
-        padding-bottom: calc(14px + env(safe-area-inset-bottom));
+        padding: 10px 12px;
+        padding-bottom: calc(10px + env(safe-area-inset-bottom));
         flex-wrap: wrap;
       }
       .modal-footer .btn {
-        flex: 1 1 120px;
+        flex: 1 1 110px;
       }
       .stats-footer {
-        padding: 10px 14px;
-        font-size: 12px;
+        padding: 8px 10px;
+        font-size: 11px;
+        gap: 6px;
+        width: 100%;
+        max-width: 100%;
       }
       .form-grid {
         grid-template-columns: 1fr;
-        gap: 14px;
+        gap: 10px;
       }
       .form-grid-full {
         grid-column: span 1;
       }
       .profile-container {
         margin: 8px auto;
-        padding: 18px 14px;
+        padding: 20px 14px;
+        width: 100%;
+        max-width: 100%;
+      }
+      .profile-container .randomizer-title {
+        font-size: 24px !important;
+        line-height: 1.2;
+      }
+      .profile-container .randomizer-subtitle {
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      #profileSwitcherArea > div[style*="display: flex"] {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      #profileSwitcherArea > div[style*="display: flex"] .btn {
+        width: 100%;
       }
       .profiles-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        margin: 18px 0;
+        gap: 8px;
+        margin: 14px 0;
       }
       .profile-card {
         width: 100%;
         min-width: 0;
-        padding: 14px 10px;
+        padding: 10px 6px;
       }
       .manage-profiles-badge {
-        padding: 6px 10px;
-        font-size: 11.5px;
-        min-height: 32px;
+        padding: 4px 7px;
+        font-size: 10.5px;
+        min-height: 28px;
         display: inline-flex;
         align-items: center;
         gap: 4px;
       }
       .profile-avatar-large {
-        width: 68px;
-        height: 68px;
-        font-size: 28px;
+        width: 58px;
+        height: 58px;
+        font-size: 24px;
       }
       #view-upcoming .section-title-bar {
         flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 12px;
+        gap: 8px;
+        margin-bottom: 10px;
       }
       #view-upcoming .section-headline {
         width: 100%;
         justify-content: space-between;
-        font-size: 19px;
+        font-size: 18px;
       }
       #view-upcoming .section-title-bar .btn {
         width: 100%;
         justify-content: center;
-        min-height: 44px;
-        padding: 10px 14px;
+        min-height: 42px;
+        padding: 10px 12px;
       }
       #view-upcoming .filters-bar-main {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-bottom: 14px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
       }
       #view-upcoming .filters-bar-main .search-input-wrapper {
         grid-column: 1 / -1;
         width: 100%;
-        min-width: 0;
+        min-width: 0 !important;
       }
       #view-upcoming .filters-bar-main .filter-group {
         flex-direction: column;
         align-items: flex-start;
-        gap: 5px;
+        gap: 4px;
         width: 100%;
         min-width: 0;
-      }
-      #view-upcoming .filters-bar-main .filter-group .filter-label {
-        font-size: 11px;
       }
       #view-upcoming .filters-bar-main .filter-group .form-select {
         width: 100%;
         max-width: 100%;
         min-width: 0;
         min-height: 42px;
-        font-size: 15px;
-        padding: 8px 10px;
+        font-size: 13.5px;
+        padding: 8px;
       }
       #upcomingContainer.cards-grid.size-compact {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        margin-top: 10px;
+        gap: 8px;
+        margin-top: 8px;
       }
       #upcomingContainer.cards-grid.size-compact .media-card {
         min-height: 0;
         height: 100%;
       }
       #upcomingContainer.cards-grid.size-compact .media-poster-wrapper {
-        height: 175px;
-        flex: 0 0 175px;
+        height: 160px;
+        flex: 0 0 160px;
       }
       #upcomingContainer.cards-grid.size-compact .media-badge-type {
-        max-width: calc(100% - 46px);
+        max-width: calc(100% - 44px);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 9.5px;
-        padding: 3px 6px;
+        font-size: 9px;
+        padding: 3px 5px;
         top: 6px;
         left: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-badge-age {
-        font-size: 9.5px;
+        font-size: 9px;
         padding: 3px 5px;
         top: 6px;
         right: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-rating-overlay {
-        font-size: 9.5px;
-        padding: 3px 6px;
+        font-size: 9px;
+        padding: 3px 5px;
         bottom: 6px;
         right: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-card-info {
-        padding: 10px;
-        gap: 6px;
+        padding: 8px;
+        gap: 5px;
       }
       #upcomingContainer.cards-grid.size-compact .upcoming-release-date-row {
-        font-size: 11px !important;
+        font-size: 10.5px !important;
         margin-bottom: 4px !important;
         white-space: nowrap;
         overflow: hidden;
@@ -2683,8 +2774,8 @@
       }
       #toastContainer {
         bottom: calc(82px + env(safe-area-inset-bottom)) !important;
-        right: 12px !important;
-        left: 12px !important;
+        right: 10px !important;
+        left: 10px !important;
       }
       #toastContainer > div {
         max-width: 100% !important;
@@ -2693,64 +2784,26 @@
 
     @media (max-width: 420px) {
       .app-header {
-        padding: 9px 12px;
-        padding-top: calc(9px + env(safe-area-inset-top));
-      }
-      .brand-title {
-        font-size: 15px;
-        letter-spacing: 0.3px;
-      }
-      .nav-tab {
-        flex: 1 0 66px;
-        min-width: 66px;
-        padding: 6px 4px;
-        font-size: 10.5px;
-      }
-      .cards-grid,
-      .cards-grid.size-compact {
-        gap: 10px;
-      }
-      .cards-grid.size-compact .media-poster-wrapper {
-        height: 165px;
-        flex: 0 0 165px;
-      }
-      .cards-grid.size-compact .media-card {
-        min-height: 330px;
-      }
-      .section-actions-group {
-        grid-template-columns: 1fr;
-      }
-      .profiles-grid {
-        gap: 10px;
-      }
-    }
-
-    @media (max-width: 420px) {
-      .app-header {
-        padding: 8px 10px;
-        padding-top: calc(8px + env(safe-area-inset-top));
+        padding: 10px 12px;
+        padding-top: calc(10px + env(safe-area-inset-top));
       }
       .brand-title {
         font-size: 14px;
-        letter-spacing: 0.3px;
       }
       .nav-tab {
-        padding: 7px 9px;
-        font-size: 11px;
+        padding: 4px 1px;
+        font-size: 9px;
       }
       .cards-grid,
       .cards-grid.size-compact {
         gap: 8px;
       }
       .cards-grid.size-compact .media-poster-wrapper {
-        height: 145px;
-        flex: 0 0 145px;
+        height: 155px;
+        flex: 0 0 155px;
       }
       .cards-grid.size-compact .media-card {
-        min-height: 300px;
-      }
-      .section-actions-group {
-        grid-template-columns: 1fr;
+        min-height: 320px;
       }
       .profiles-grid {
         gap: 8px;
@@ -3050,10 +3103,10 @@
           <div id="headerDropdownProfilesList"></div>
           <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
           <div class="dropdown-item" onclick="switchView('profile'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
-            <i class="fa-solid fa-users-gear" style="font-size: 12px;"></i> Manage Profiles
+            <i class="fa-solid fa-users-gear" style="font-size: 12px;"></i> Switch / Manage Profiles
           </div>
           <div class="dropdown-item" onclick="switchView('settings'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
-            <i class="fa-solid fa-share-nodes" style="font-size: 12px;"></i> Household Invites
+            <i class="fa-solid fa-gear" style="font-size: 12px;"></i> Settings &amp; Invites
           </div>
           <div class="dropdown-item" id="dropdownCloudAuthItem" onclick="openSupabaseAuthOverlay(); toggleProfileDropdown(event);" style="color: var(--accent);">
             <i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In
@@ -4413,57 +4466,320 @@
     let appState = createFreshAppState();
     let isRefreshingAllPlatforms = false;
     let quickPlatformsTargetId = null;
+    let isRenderingSuggested = false;
 
-    function getEffectiveOmdbApiKey() {
-      return DEFAULT_OMDB_API_KEY;
+    const TMDB_GENRE_ID_TO_NAME = {
+      28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
+      99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
+      27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance",
+      878: "Sci-Fi", 10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western",
+      10759: "Action", 10762: "Kids", 10763: "News", 10764: "Reality",
+      10765: "Sci-Fi", 10766: "Soap", 10767: "Talk", 10768: "War"
+    };
+
+    const TMDB_GENRE_NAME_TO_ID = {
+      movie: {
+        Action: 28, Adventure: 12, Animation: 16, Comedy: 35, Crime: 80,
+        Documentary: 99, Drama: 18, Family: 10751, Fantasy: 14, History: 36,
+        Horror: 27, Music: 10402, Mystery: 9648, Romance: 10749,
+        "Sci-Fi": 878, Thriller: 53, War: 10752, Western: 37
+      },
+      tv: {
+        Action: 10759, Adventure: 10759, Animation: 16, Comedy: 35, Crime: 80,
+        Documentary: 99, Drama: 18, Family: 10751, Fantasy: 10765,
+        Mystery: 9648, "Sci-Fi": 10765, War: 10768, Western: 37
+      }
+    };
+
+    function selectRandomType(typeVal) {
+      appState.randomType = typeVal || "all";
+      document.querySelectorAll(".selector-option").forEach(el => el.classList.remove("active"));
+      const targetEl = document.getElementById(`option-random-${appState.randomType}`);
+      if (targetEl) targetEl.classList.add("active");
     }
 
-    function getEffectiveTmdbApiKey() {
-      return DEFAULT_TMDB_API_KEY;
+    function selectRandomScope(scopeVal) {
+      appState.randomScope = (scopeVal === "household" || scopeVal === "private") ? scopeVal : "all";
     }
 
-    function getRegionConfigForCountry(countryCode) {
-      const code = String(countryCode || appState?.settingsCountry || "uk").toLowerCase();
-      const map = {
-        uk: { tmdbRegion: "GB", justWatchSlug: "uk", label: "UK" },
-        us: { tmdbRegion: "US", justWatchSlug: "us", label: "US" },
-        ca: { tmdbRegion: "CA", justWatchSlug: "ca", label: "Canada" },
-        au: { tmdbRegion: "AU", justWatchSlug: "au", label: "Australia" }
+    function triggerRandomization() {
+      const placeholderEl = document.getElementById("roulettePlaceholder");
+      const spinningEl = document.getElementById("rouletteSpinning");
+      const resultEl = document.getElementById("rouletteResult");
+      const genreVal = document.getElementById("randomizerGenreSelect")?.value || "all";
+      const scopeVal = document.getElementById("randomizerScopeSelect")?.value || appState.randomScope || "all";
+      const typeVal = appState.randomType || "all";
+
+      let pool = getHouseholdLibrary().filter(item => {
+        const itemScope = item.scope || "household";
+        const matchesScope = scopeVal === "all" || itemScope === scopeVal;
+        const gList = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(s => s.trim());
+        const matchesGenre = genreVal === "all" || gList.includes(genreVal);
+        if (!matchesScope || !matchesGenre) return false;
+        if (typeVal === "Collection") return Boolean(normalizeCollectionKey(item.collection));
+        if (typeVal !== "all") return item.type === typeVal;
+        return true;
+      });
+
+      if (typeVal === "Collection" && pool.length > 0) {
+        const byCol = new Map();
+        pool.forEach(item => {
+          const ck = normalizeCollectionKey(item.collection);
+          if (!byCol.has(ck)) byCol.set(ck, []);
+          byCol.get(ck).push(item);
+        });
+        pool = Array.from(byCol.values()).map(items => {
+          items.sort(compareMediaChronologically);
+          return items[0];
+        });
+      }
+
+      if (pool.length === 0) {
+        showToast("No matching titles in your Library for those filters!", "error");
+        return;
+      }
+
+      const revealPick = (chosen) => {
+        if (placeholderEl) placeholderEl.style.display = "none";
+        if (spinningEl) spinningEl.style.display = "none";
+        if (resultEl) {
+          resultEl.style.display = "flex";
+          resultEl.onclick = () => showInfoModal(chosen, false);
+        }
+        const posterUrl = getPoster(chosen.poster, chosen.title);
+        const posterEl = document.getElementById("resultPoster");
+        if (posterEl) {
+          posterEl.dataset.fallbackApplied = "";
+          posterEl.src = posterUrl;
+        }
+        document.getElementById("resultTitle").textContent = chosen.title;
+        document.getElementById("resultType").textContent = chosen.type;
+        document.getElementById("resultDuration").textContent = chosen.length || "";
+        document.getElementById("resultGenre").textContent = Array.isArray(chosen.genres) ? chosen.genres.join(", ") : (chosen.genres || "");
+
+        const colBadge = document.getElementById("resultCollectionBadge");
+        if (colBadge) {
+          const colLabel = formatCollectionDisplayName(chosen.collection);
+          if (colLabel) {
+            colBadge.textContent = `${colLabel} Collection`;
+            colBadge.style.display = "inline-block";
+          } else {
+            colBadge.style.display = "none";
+          }
+        }
+        const watchBtn = document.getElementById("btnRouletteMarkWatched");
+        if (watchBtn) {
+          watchBtn.onclick = () => openRateModal(chosen.id);
+        }
       };
-      return map[code] || map.uk;
-    }
 
-    function buildJustWatchSearchUrl(title) {
-      const region = getRegionConfigForCountry();
-      const cleanTitle = String(title || "").trim();
-      if (!cleanTitle) return `https://www.justwatch.com/${region.justWatchSlug}`;
-      return `https://www.justwatch.com/${region.justWatchSlug}/search?q=${encodeURIComponent(cleanTitle)}`;
-    }
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+      if ((appState.settingsRollSpeed || "cinematic") === "instant" || pool.length === 1) {
+        revealPick(winner);
+        return;
+      }
 
-    function getVerifiedPlatformCacheKey(imdbOrUrl, title, type) {
-      const imdbId = extractImdbIdFromInput(imdbOrUrl || "");
-      if (imdbId) return `imdb:${imdbId}`;
-      return `title:${getCanonicalMediaKey(title, type)}`;
-    }
+      if (placeholderEl) placeholderEl.style.display = "none";
+      if (resultEl) resultEl.style.display = "none";
+      if (spinningEl) {
+        spinningEl.style.display = "block";
+        spinningEl.textContent = pool[0].title;
+      }
 
-    function getVerifiedPlatformsForTitle(imdbOrUrl, title, type) {
-      try {
-        const raw = localStorage.getItem(VERIFIED_PLATFORMS_STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type);
-        const entry = parsed[key];
-        if (!entry) return null;
-        if (Array.isArray(entry)) {
-          return entry.filter(p => p !== "NOW");
+      let tick = 0;
+      const interval = setInterval(() => {
+        tick++;
+        if (spinningEl) {
+          spinningEl.textContent = pool[tick % pool.length].title;
         }
-        if (entry && Array.isArray(entry.platforms)) {
-          if (entry.expiresAt && entry.expiresAt < Date.now()) return null;
-          return entry.platforms.filter(p => p !== "NOW");
+        if (tick >= 18) {
+          clearInterval(interval);
+          revealPick(winner);
         }
-        return null;
-      } catch (e) {
-        return null;
+      }, 95);
+    }
+
+    function buildUserTasteProfile() {
+      const activeProfile = getActiveProfile();
+      const genreWeights = {};
+      const seedTitles = [];
+      const seenKeys = new Set();
+
+      const addGenreWeight = (g, w) => {
+        const clean = normalizeGenreLabel(g);
+        if (!clean) return;
+        genreWeights[clean] = (genreWeights[clean] || 0) + w;
+      };
+
+      (appState.dismissedSuggestions || []).forEach(k => seenKeys.add(String(k)));
+      [...getHouseholdLibrary(), ...getConsolidatedHouseholdWatched(), ...getHouseholdUpcoming()].forEach(item => {
+        seenKeys.add(getCanonicalMediaKey(item.title, item.type));
+        const gList = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(s => s.trim());
+        const ratingBonus = item._avgRating >= 8 ? 3 : (item._avgRating >= 6.5 ? 2 : 1);
+        gList.forEach(g => addGenreWeight(g, ratingBonus));
+      });
+
+      if (activeProfile) {
+        [activeProfile.favMovie1, activeProfile.favMovie2, activeProfile.favMovie3].filter(Boolean).forEach(t => {
+          seedTitles.push({ title: t, mediaType: "movie" });
+        });
+        [activeProfile.favShow1, activeProfile.favShow2, activeProfile.favShow3].filter(Boolean).forEach(t => {
+          seedTitles.push({ title: t, mediaType: "tv" });
+        });
+      }
+
+      getConsolidatedHouseholdWatched()
+        .filter(i => (i._avgRating || 0) >= 7.5)
+        .slice(0, 6)
+        .forEach(i => {
+          seedTitles.push({ title: i.title, mediaType: i.type === "TV Show" ? "tv" : "movie" });
+        });
+
+      const topGenres = Object.entries(genreWeights)
+        .sort((a, b) => b[1] - a[1])
+        .map(([g]) => g);
+
+      return { genreWeights, topGenres, seedTitles, seenKeys };
+    }
+
+    function normalizeTmdbCandidateToMediaItem(raw, mediaType, matchReason = "") {
+      if (!raw) return null;
+      const isTv = mediaType === "tv";
+      const title = (isTv ? raw.name : raw.title) || "";
+      if (!title.trim()) return null;
+      const dateStr = (isTv ? raw.first_air_date : raw.release_date) || "";
+      const year = dateStr.slice(0, 4) || String(new Date().getFullYear());
+      const genres = (Array.isArray(raw.genre_ids) ? raw.genre_ids : [])
+        .map(id => TMDB_GENRE_ID_TO_NAME[id])
+        .filter(Boolean);
+
+      return {
+        id: Number(raw.id) || Date.now(),
+        tmdbId: raw.id,
+        tmdbMediaType: mediaType,
+        title: title.trim(),
+        type: isTv ? "TV Show" : "Movie",
+        year,
+        length: isTv ? "TV Series" : "Feature Film",
+        age: "12A",
+        genres: genres.length > 0 ? Array.from(new Set(genres)) : ["Drama"],
+        desc: raw.overview || "Recommended based on your taste profile.",
+        poster: raw.poster_path ? `https://image.tmdb.org/t/p/w500${raw.poster_path}` : "",
+        platforms: [],
+        voteAverage: Number(raw.vote_average) || 0,
+        popularity: Number(raw.popularity) || 0,
+        matchReason
+      };
+    }
+
+    function isItemAllowedInSuggestions(item, taste, extraSeenSet) {
+      if (!item || !item.title) return false;
+      const key = getCanonicalMediaKey(item.title, item.type);
+      if (taste.seenKeys.has(key)) return false;
+      if (extraSeenSet && extraSeenSet.has(key)) return false;
+      return true;
+    }
+
+    function scoreCandidateByTaste(item, taste) {
+      let score = (item.voteAverage || 0) * 2 + Math.min((item.popularity || 0) / 40, 6);
+      (item.genres || []).forEach(g => {
+        score += (taste.genreWeights[g] || 0) * 1.5;
+      });
+      return score;
+    }
+
+    function pickBalancedQuartet(candidates) {
+      const movies = candidates.filter(c => c.type === "Movie").slice(0, 2);
+      const shows = candidates.filter(c => c.type === "TV Show").slice(0, 2);
+      const picked = [...shows, ...movies];
+      if (picked.length < 4) {
+        const pickedKeys = new Set(picked.map(p => getCanonicalMediaKey(p.title, p.type)));
+        for (const c of candidates) {
+          const k = getCanonicalMediaKey(c.title, c.type);
+          if (!pickedKeys.has(k)) {
+            picked.push(c);
+            pickedKeys.add(k);
+          }
+          if (picked.length >= 4) break;
+        }
+      }
+      return picked;
+    }
+
+    async function enrichSuggestedItemsWithPlatforms(items) {
+      await Promise.all((items || []).map(async item => {
+        if (item.platforms && item.platforms.length > 0) return;
+        const res = await resolveLiveTmdbPlatformsWithTimeout(item, 3000);
+        if (res && Array.isArray(res.platforms)) {
+          item.platforms = res.platforms;
+        }
+      }));
+    }
+
+    function renderSuggestedCardGrid(items, containerEl, poolSourceName) {
+      if (!containerEl) return;
+      if (!items || items.length === 0) {
+        containerEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><p class="empty-state-text">No new recommendations right now. Hit Refresh Recommendations above.</p></div>`;
+        return;
+      }
+
+      containerEl.innerHTML = items.map(item => {
+        const modalKey = registerModalItem(item, false);
+        return `
+          <div class="media-card" onclick="openRegisteredModalItem('${modalKey}')">
+            <div class="media-poster-wrapper">
+              <span class="media-badge-type">${escapeHTML(item.type)}</span>
+              ${item.voteAverage > 0 ? `<div class="media-rating-overlay">${item.voteAverage.toFixed(1)} <i class="fa-solid fa-star"></i></div>` : ""}
+              <img class="media-poster" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            </div>
+            <div class="media-card-info">
+              <div>
+                <div class="media-title-row"><h4 class="media-title">${escapeHTML(item.title)}</h4></div>
+                <div class="media-meta-row"><span>${escapeHTML(item.year)}</span></div>
+                ${item.matchReason ? `<div style="font-size: 10.5px; color: var(--accent); font-weight: 700; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(item.matchReason)}</div>` : ""}
+                <div class="media-genres">${escapeHTML((item.genres || []).join(", "))}</div>
+                ${getPlatformBadgesHTML(item.platforms)}
+              </div>
+              <div class="card-actions-overlay" onclick="event.stopPropagation()">
+                <button type="button" class="btn-card-action btn-mark-watched" onclick="quickAddSuggestedToLibraryByModalKey('${modalKey}', '${poolSourceName}')">
+                  <i class="fa-solid fa-plus"></i> Add
+                </button>
+                <button type="button" class="btn-card-action btn-dismiss-suggested" onclick="dismissSuggestedTitle('${modalKey}', '${poolSourceName}')" title="Dismiss">&times;</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function dismissSuggestedTitle(modalKey, poolSourceName) {
+      const entry = runtimeModalItemsRegistry.get(modalKey);
+      if (!entry || !entry.item) return;
+      const dismissedKey = getCanonicalMediaKey(entry.item.title, entry.item.type);
+      if (!Array.isArray(appState.dismissedSuggestions)) appState.dismissedSuggestions = [];
+      if (!appState.dismissedSuggestions.includes(dismissedKey)) {
+        appState.dismissedSuggestions.push(dismissedKey);
+      }
+      saveStateToLocalStorage(false, false);
+
+      const isCurated = poolSourceName === "curated";
+      const list = isCurated ? appState.suggestedCurated : appState.suggestedNewReleases;
+      const pool = isCurated ? runtimeSuggestedCuratedPool : runtimeSuggestedNewReleasesPool;
+      const activeKeys = new Set(list.map(i => getCanonicalMediaKey(i.title, i.type)));
+      const replacement = pool.find(p => {
+        const k = getCanonicalMediaKey(p.title, p.type);
+        return k !== dismissedKey && !activeKeys.has(k) && !appState.dismissedSuggestions.includes(k);
+      });
+
+      const nextList = list.filter(i => getCanonicalMediaKey(i.title, i.type) !== dismissedKey);
+      if (replacement) nextList.push(replacement);
+
+      if (isCurated) {
+        appState.suggestedCurated = nextList;
+        renderSuggestedCardGrid(nextList, document.getElementById("suggestedContainer"), "curated");
+      } else {
+        appState.suggestedNewReleases = nextList;
+        renderSuggestedCardGrid(nextList, document.getElementById("newReleasesContainer"), "trending");
       }
     }
 
