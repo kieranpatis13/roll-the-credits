@@ -2692,12 +2692,19 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 2;
-      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 1.4px;
+      letter-spacing: 1.2px;
+      line-height: 1.4;
       text-transform: uppercase;
       color: var(--text-muted);
-      white-space: nowrap;
+      text-align: center;
+      width: calc(100% - 32px);
+      max-width: 480px;
       opacity: 0;
       animation: splashCreditFadeIn 0.7s ease 1.05s forwards;
     }
@@ -2729,7 +2736,9 @@
       <div class="splash-divider"></div>
       <p class="splash-slogan">Your one-stop shop when you don't know what to watch.</p>
     </div>
-    <div class="splash-credit">Made by Lord Angelus  Hosted by GitHub & SupaBase</div>
+    <div class="splash-credit">
+      <div>Made by Lord Angelus</div>
+    </div>
   </div>
   <script>
     // Failsafe splash auto-dismiss timer so the intro screen always plays and clears cleanly
@@ -3522,6 +3531,18 @@
                 <button type="button" class="btn btn-primary" onclick="triggerResetHousehold()" style="flex: 1; background-color: var(--brand);">
                   <i class="fa-solid fa-trash-arrow-up"></i> Reset Household Database
                 </button>
+              </div>
+            </div>
+
+            <!-- Group E: Application Credits -->
+            <div class="form-field form-grid-full" style="border-top: 1px solid var(--border-color); padding-top: 20px; margin-top: 16px;">
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 10px;">
+                <i class="fa-solid fa-award"></i> Application Credits
+              </h4>
+              <div style="background-color: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+                <div style="color: var(--text-main); font-weight: 600;">Made by Lord Angelus</div>
+                <div>Hosted by GitHub &amp; Supabase</div>
+                <div>Data provided by OMDB and TMDB</div>
               </div>
             </div>
           </div>
