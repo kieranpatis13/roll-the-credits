@@ -2196,52 +2196,103 @@
     }
 
     @media (max-width: 768px) {
+      body {
+        -webkit-text-size-adjust: 100%;
+        padding-bottom: calc(68px + env(safe-area-inset-bottom));
+      }
       .app-header {
-        padding: 10px 12px;
+        padding: 10px 14px 8px 14px;
         padding-top: calc(10px + env(safe-area-inset-top));
         gap: 8px;
+        background: rgba(15, 17, 21, 0.96);
+      }
+      .brand-logo-icon {
+        font-size: 20px;
       }
       .brand-title {
         font-size: 16px;
+        letter-spacing: 0.4px;
       }
       .user-profile-badge {
-        padding: 4px 10px;
-        gap: 6px;
-      }
-      .profile-avatar-circle {
-        width: 24px;
-        height: 24px;
-        font-size: 11px;
-      }
-      .profile-name-label {
-        font-size: 12px;
-        max-width: 78px;
-      }
-      .nav-tabs {
-        width: 100%;
-        gap: 4px;
-        padding-bottom: 2px;
-      }
-      .nav-tab {
-        padding: 7px 10px;
-        font-size: 12px;
-        flex: 0 0 auto;
-        justify-content: center;
-        text-align: center;
-        gap: 5px;
+        padding: 5px 11px;
+        gap: 7px;
         min-height: 36px;
       }
+      .profile-avatar-circle {
+        width: 26px;
+        height: 26px;
+        font-size: 12px;
+      }
+      .profile-name-label {
+        font-size: 13px;
+        max-width: 92px;
+      }
+      /* Mobile Bottom Dock + Horizontal Pill Tabs */
+      .nav-tabs {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 250;
+        width: 100%;
+        background: rgba(18, 22, 29, 0.96);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
+        display: flex;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 4px;
+        padding: 6px 8px;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom));
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .nav-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .nav-tab {
+        flex: 1 0 72px;
+        min-width: 72px;
+        min-height: 48px;
+        padding: 6px 6px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: 0.1px;
+        text-align: center;
+      }
+      .nav-tab i {
+        font-size: 15px;
+      }
+      .nav-tab.active {
+        background-color: rgba(229, 9, 20, 0.16);
+        color: #ffffff;
+        box-shadow: inset 0 0 0 1px rgba(229, 9, 20, 0.45);
+      }
+      .nav-tab.active i {
+        color: var(--brand);
+      }
       .app-main {
-        padding: 12px 10px;
+        padding: 14px 12px 24px 12px;
       }
       .section-title-bar {
         flex-direction: column;
         align-items: stretch;
-        gap: 10px;
-        margin-bottom: 12px;
+        gap: 12px;
+        margin-bottom: 14px;
       }
       .section-headline {
-        font-size: 18px;
+        font-size: 20px;
+        line-height: 1.25;
         justify-content: space-between;
         width: 100%;
       }
@@ -2249,40 +2300,55 @@
         width: 100%;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 10px;
       }
       .section-actions-group .btn {
         width: 100%;
         justify-content: center;
-        min-height: 38px;
-        padding: 8px 10px;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 13px;
       }
       .household-collab-bar {
-        padding: 10px 12px;
-        gap: 8px;
+        padding: 12px 14px;
+        gap: 10px;
       }
       .filters-bar-main {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px !important;
-        margin-bottom: 12px !important;
+        gap: 10px !important;
+        margin-bottom: 14px !important;
+        padding: 10px 12px;
       }
       .filters-bar-main .search-input-wrapper {
         grid-column: 1 / -1;
         width: 100%;
         min-width: 0 !important;
       }
+      .filters-bar-main .search-input-wrapper .form-input {
+        min-height: 44px;
+        font-size: 16px;
+        padding-left: 38px;
+        padding-right: 38px;
+      }
+      .btn-clear-search {
+        width: 28px;
+        height: 28px;
+        font-size: 15px;
+      }
       .filters-bar-main > div[role="group"] {
         grid-column: 1 / -1;
         width: 100%;
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 4px !important;
       }
       .filters-bar-main > div[role="group"] .btn {
         width: 100%;
+        min-height: 38px;
         justify-content: center;
-        padding: 7px 6px;
-        font-size: 11px;
+        padding: 8px 6px;
+        font-size: 12px;
       }
       .filters-bar-main .filter-group {
         min-width: 0;
@@ -2291,188 +2357,237 @@
       .filters-bar-main .filter-group .form-select {
         width: 100%;
         min-width: 0;
-        font-size: 14px;
-        padding: 7px 8px;
+        min-height: 42px;
+        font-size: 15px;
+        padding: 8px 10px;
+      }
+      #btnToggleLibraryFilters,
+      #btnToggleWatchedFilters {
+        min-height: 42px;
+        padding: 8px 14px;
+        font-size: 13px;
       }
       .cards-grid,
       .cards-grid.size-compact {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-        margin-top: 10px;
+        gap: 12px;
+        margin-top: 12px;
       }
       .cards-grid.size-compact .media-card {
-        min-height: 325px;
+        min-height: 350px;
       }
       .cards-grid.size-compact .media-poster-wrapper {
-        height: 160px;
-        flex: 0 0 160px;
+        height: 185px;
+        flex: 0 0 185px;
       }
       .cards-grid.size-compact .media-card-info {
-        padding: 8px;
+        padding: 10px;
+      }
+      .media-title {
+        font-size: 14px;
+        line-height: 1.35;
+      }
+      .media-meta-row {
+        font-size: 11.5px;
+        gap: 6px;
+      }
+      .media-genres {
+        font-size: 11px;
+      }
+      .platform-badge {
+        font-size: 9.5px;
+        padding: 2px 6px;
       }
       .cards-grid.size-compact .card-actions-overlay {
-        gap: 4px;
+        gap: 6px;
+        margin-top: 10px;
       }
       .cards-grid.size-compact .btn-card-action {
-        padding: 6px 6px;
-        font-size: 10px;
-        min-height: 32px;
+        padding: 8px 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        min-height: 38px;
       }
       .cards-grid.size-compact .btn-card-action.btn-edit-platforms {
-        flex: 0 0 28px;
+        flex: 0 0 38px;
       }
       .library-scope-pill {
-        font-size: 10px;
+        font-size: 11px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .btn-library-scope-toggle {
-        padding: 3px 6px;
-        font-size: 9.5px;
-        min-height: 24px;
+        padding: 5px 8px;
+        font-size: 10.5px;
+        min-height: 30px;
         flex-shrink: 0;
       }
       .randomizer-wrapper {
-        margin: 12px auto;
+        margin: 8px auto 16px auto;
       }
       .randomizer-card {
-        padding: 20px 14px;
+        padding: 22px 16px;
       }
       .randomizer-title {
-        font-size: 22px;
+        font-size: 24px;
       }
       .randomizer-subtitle {
-        font-size: 12px;
-        margin-bottom: 16px;
+        font-size: 13.5px;
+        line-height: 1.45;
+        margin-bottom: 18px;
       }
       .randomizer-selector {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        margin-bottom: 16px;
+        gap: 10px;
+        margin-bottom: 18px;
       }
       .selector-option {
         max-width: none;
-        padding: 11px 8px;
+        min-height: 76px;
+        padding: 14px 10px;
+      }
+      .selector-title {
+        font-size: 13.5px;
       }
       .roulette-result-card {
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 12px;
       }
       .roulette-result-title {
-        font-size: 14px;
+        font-size: 15px;
       }
       .roulette-spinning-text {
-        font-size: 15px;
+        font-size: 16px;
       }
       .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        gap: 12px;
       }
       .stat-box {
-        padding: 14px 10px;
+        padding: 16px 12px;
       }
       .stat-number {
-        font-size: 20px;
+        font-size: 22px;
+      }
+      .stat-label {
+        font-size: 11.5px;
       }
       .fav-cards-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
       }
       .fav-cards-grid .media-card {
-        min-height: 175px;
+        min-height: 185px;
       }
       .fav-cards-grid .media-poster-wrapper {
-        height: 110px;
-        flex: 0 0 110px;
+        height: 118px;
+        flex: 0 0 118px;
       }
       .fav-cards-grid .media-badge-type,
       .fav-cards-grid .media-badge-age {
-        font-size: 8px;
-        padding: 2px 4px;
+        font-size: 9px;
+        padding: 2px 5px;
         top: 6px;
       }
       .fav-cards-grid .media-badge-type { left: 6px; }
       .fav-cards-grid .media-badge-age { right: 6px; }
       .fav-cards-grid .media-card-info {
-        padding: 6px;
+        padding: 7px;
       }
       .fav-cards-grid .media-title {
-        font-size: 11px;
+        font-size: 11.5px;
       }
       .badge-sample-data {
-        max-width: 195px;
-        font-size: 10px;
-        padding: 4px 8px;
-      }
-      .media-title {
-        font-size: 12.5px;
-      }
-      .media-meta-row {
-        font-size: 10px;
-        gap: 5px;
-      }
-      .media-genres {
-        font-size: 9px;
-      }
-      .platform-badge {
-        font-size: 8px;
-        padding: 1px 4px;
+        max-width: 210px;
+        font-size: 11px;
+        padding: 5px 10px;
+        min-height: 32px;
       }
       .btn {
-        padding: 8px 14px;
-        font-size: 12px;
+        padding: 10px 16px;
+        font-size: 13.5px;
+        min-height: 42px;
       }
       .form-select, .form-input, textarea, select {
-        padding: 7px 10px;
+        padding: 10px 12px;
         font-size: 16px;
+        min-height: 44px;
       }
-      .filters-bar-main, .filters-bar {
-        padding: 8px 10px;
-        gap: 6px;
+      .filters-bar {
+        padding: 12px;
+        gap: 10px;
       }
       .modal-overlay {
-        padding: 8px;
+        padding: 10px;
+        align-items: flex-end;
+      }
+      .modal-card {
+        max-height: 92vh;
+        border-radius: 16px 16px 12px 12px;
       }
       .modal-header {
-        padding: 14px 16px;
+        padding: 16px 18px;
+      }
+      .modal-title {
+        font-size: 17px;
+      }
+      .btn-close-modal {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
       .modal-body {
-        padding: 12px 14px;
+        padding: 14px 16px;
       }
       .modal-footer {
-        padding: 12px 14px;
+        padding: 14px 16px;
+        padding-bottom: calc(14px + env(safe-area-inset-bottom));
+        flex-wrap: wrap;
+      }
+      .modal-footer .btn {
+        flex: 1 1 120px;
       }
       .stats-footer {
-        padding: 8px 12px;
-        padding-bottom: calc(12px + env(safe-area-inset-bottom));
-        font-size: 11px;
+        padding: 10px 14px;
+        font-size: 12px;
       }
       .form-grid {
         grid-template-columns: 1fr;
+        gap: 14px;
       }
       .form-grid-full {
         grid-column: span 1;
       }
       .profile-container {
         margin: 8px auto;
-        padding: 16px 12px;
+        padding: 18px 14px;
       }
       .profiles-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-        margin: 16px 0;
+        gap: 12px;
+        margin: 18px 0;
       }
       .profile-card {
         width: 100%;
         min-width: 0;
-        padding: 12px 8px;
+        padding: 14px 10px;
+      }
+      .manage-profiles-badge {
+        padding: 6px 10px;
+        font-size: 11.5px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
       }
       .profile-avatar-large {
-        width: 64px;
-        height: 64px;
+        width: 68px;
+        height: 68px;
         font-size: 28px;
       }
       #view-upcoming .section-title-bar {
@@ -2483,18 +2598,19 @@
       #view-upcoming .section-headline {
         width: 100%;
         justify-content: space-between;
-        font-size: 17px;
+        font-size: 19px;
       }
       #view-upcoming .section-title-bar .btn {
         width: 100%;
         justify-content: center;
+        min-height: 44px;
         padding: 10px 14px;
       }
       #view-upcoming .filters-bar-main {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-bottom: 12px;
+        gap: 10px;
+        margin-bottom: 14px;
       }
       #view-upcoming .filters-bar-main .search-input-wrapper {
         grid-column: 1 / -1;
@@ -2504,65 +2620,108 @@
       #view-upcoming .filters-bar-main .filter-group {
         flex-direction: column;
         align-items: flex-start;
-        gap: 4px;
+        gap: 5px;
         width: 100%;
         min-width: 0;
       }
       #view-upcoming .filters-bar-main .filter-group .filter-label {
-        font-size: 10px;
+        font-size: 11px;
       }
       #view-upcoming .filters-bar-main .filter-group .form-select {
         width: 100%;
         max-width: 100%;
         min-width: 0;
-        font-size: 14px;
+        min-height: 42px;
+        font-size: 15px;
         padding: 8px 10px;
       }
       #upcomingContainer.cards-grid.size-compact {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        margin-top: 8px;
+        gap: 12px;
+        margin-top: 10px;
       }
       #upcomingContainer.cards-grid.size-compact .media-card {
         min-height: 0;
         height: 100%;
       }
       #upcomingContainer.cards-grid.size-compact .media-poster-wrapper {
-        height: 155px;
-        flex: 0 0 155px;
+        height: 175px;
+        flex: 0 0 175px;
       }
       #upcomingContainer.cards-grid.size-compact .media-badge-type {
         max-width: calc(100% - 46px);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 9px;
+        font-size: 9.5px;
         padding: 3px 6px;
         top: 6px;
         left: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-badge-age {
-        font-size: 9px;
+        font-size: 9.5px;
         padding: 3px 5px;
         top: 6px;
         right: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-rating-overlay {
-        font-size: 9px;
+        font-size: 9.5px;
         padding: 3px 6px;
         bottom: 6px;
         right: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .media-card-info {
-        padding: 8px;
+        padding: 10px;
         gap: 6px;
       }
       #upcomingContainer.cards-grid.size-compact .upcoming-release-date-row {
-        font-size: 10px !important;
-        margin-bottom: 3px !important;
+        font-size: 11px !important;
+        margin-bottom: 4px !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+      #toastContainer {
+        bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+        right: 12px !important;
+        left: 12px !important;
+      }
+      #toastContainer > div {
+        max-width: 100% !important;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .app-header {
+        padding: 9px 12px;
+        padding-top: calc(9px + env(safe-area-inset-top));
+      }
+      .brand-title {
+        font-size: 15px;
+        letter-spacing: 0.3px;
+      }
+      .nav-tab {
+        flex: 1 0 66px;
+        min-width: 66px;
+        padding: 6px 4px;
+        font-size: 10.5px;
+      }
+      .cards-grid,
+      .cards-grid.size-compact {
+        gap: 10px;
+      }
+      .cards-grid.size-compact .media-poster-wrapper {
+        height: 165px;
+        flex: 0 0 165px;
+      }
+      .cards-grid.size-compact .media-card {
+        min-height: 330px;
+      }
+      .section-actions-group {
+        grid-template-columns: 1fr;
+      }
+      .profiles-grid {
+        gap: 10px;
       }
     }
 
@@ -9711,6 +9870,28 @@
       } catch (e) {}
     }
 
+    async function fetchTmdbJson(pathAndQuery) {
+      const tmdbKey = getEffectiveTmdbApiKey();
+      if (!tmdbKey || !pathAndQuery) return null;
+      const isBearerToken = tmdbKey.length > 40 || tmdbKey.startsWith("eyJ");
+      const headers = isBearerToken
+        ? { Authorization: `Bearer ${tmdbKey}`, Accept: "application/json" }
+        : { Accept: "application/json" };
+      const cleanPath = pathAndQuery.startsWith("/") ? pathAndQuery : `/${pathAndQuery}`;
+      const joinChar = cleanPath.includes("?") ? "&" : "?";
+      const url = isBearerToken
+        ? `https://api.themoviedb.org/3${cleanPath}`
+        : `https://api.themoviedb.org/3${cleanPath}${joinChar}api_key=${encodeURIComponent(tmdbKey)}`;
+
+      try {
+        const res = await withTimeout(fetch(url, { headers }), 8000, "TMDB episode fetch");
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function ensureTvSeasonMetadataLoaded(item, seasonNum) {
       if (!item || item.type !== "TV Show") return;
       if (!item._tmdbSeasonsMeta) item._tmdbSeasonsMeta = {};
@@ -9722,19 +9903,19 @@
       if (tvSeasonsMemoryCache[cacheKey]) {
         const cached = tvSeasonsMemoryCache[cacheKey];
         if (cached.totalSeasons) item._tmdbTotalSeasons = cached.totalSeasons;
-        if (Array.isArray(cached.episodes)) item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
-        return;
+        if (Array.isArray(cached.episodes) && cached.episodes.length > 0) {
+          item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
+          return;
+        }
       }
 
       try {
         let tmdbTvId = item._tmdbTvId || null;
-        if (!tmdbTvId) {
-          const imdbId = extractImdbIdFromInput(item.imdb || "");
-          if (imdbId) {
-            const findData = await fetchTmdbJson(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id`);
-            if (Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
-              tmdbTvId = findData.tv_results[0].id;
-            }
+        const imdbId = extractImdbIdFromInput(item.imdb || "");
+        if (!tmdbTvId && imdbId) {
+          const findData = await fetchTmdbJson(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id`);
+          if (Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
+            tmdbTvId = findData.tv_results[0].id;
           }
         }
         if (!tmdbTvId) {
@@ -9746,45 +9927,75 @@
           }
         }
 
-        if (!tmdbTvId) {
-          item._tmdbFetchFailed = true;
-          return;
-        }
-        item._tmdbTvId = tmdbTvId;
+        if (tmdbTvId) {
+          item._tmdbTvId = tmdbTvId;
 
-        const [tvDetails, seasonDetails] = await Promise.all([
-          item._tmdbTotalSeasons ? Promise.resolve(null) : fetchTmdbJson(`/tv/${tmdbTvId}`),
-          fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
-        ]);
+          const [tvDetails, seasonDetails] = await Promise.all([
+            item._tmdbTotalSeasons ? Promise.resolve(null) : fetchTmdbJson(`/tv/${tmdbTvId}`),
+            fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
+          ]);
 
-        if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
-          item._tmdbTotalSeasons = Number(tvDetails.number_of_seasons);
-          const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
-          if (!item.length || /^\d+\s*Season/i.test(item.length)) {
-            item.length = formattedLen;
-            const lenEl = document.getElementById("infoLength");
-            if (lenEl) lenEl.textContent = formattedLen;
+          if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
+            item._tmdbTotalSeasons = Number(tvDetails.number_of_seasons);
+            const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
+            if (!item.length || /^\d+\s*Season/i.test(item.length)) {
+              item.length = formattedLen;
+              const lenEl = document.getElementById("infoLength");
+              if (lenEl) lenEl.textContent = formattedLen;
+            }
+          }
+
+          if (Array.isArray(seasonDetails?.episodes) && seasonDetails.episodes.length > 0) {
+            const mappedEps = seasonDetails.episodes.map(ep => ({
+              episode_number: Number(ep.episode_number) || 1,
+              name: (ep.name || "").trim() || `Episode ${ep.episode_number}`,
+              runtime: ep.runtime || null,
+              air_date: ep.air_date || ""
+            }));
+            item._tmdbSeasonsMeta[seasonNum] = mappedEps;
+            tvSeasonsMemoryCache[cacheKey] = {
+              totalSeasons: item._tmdbTotalSeasons || null,
+              episodes: mappedEps
+            };
+            persistTvSeasonsCache();
+            return;
           }
         }
 
-        if (Array.isArray(seasonDetails?.episodes) && seasonDetails.episodes.length > 0) {
-          const mappedEps = seasonDetails.episodes.map(ep => ({
-            episode_number: Number(ep.episode_number) || 1,
-            name: (ep.name || "").trim() || `Episode ${ep.episode_number}`,
-            runtime: ep.runtime || null,
-            air_date: ep.air_date || ""
+        // Fallback to OMDb season endpoint if TMDB did not return season episodes
+        const omdbQuery = imdbId
+          ? `i=${encodeURIComponent(imdbId)}&Season=${seasonNum}`
+          : `t=${encodeURIComponent(item.title)}&Season=${seasonNum}`;
+        const omdbSeason = await fetchOmdbCached(omdbQuery);
+        if (omdbSeason && omdbSeason.Response === "True" && Array.isArray(omdbSeason.Episodes) && omdbSeason.Episodes.length > 0) {
+          const totalS = parseInt(omdbSeason.totalSeasons, 10);
+          if (!isNaN(totalS) && totalS > 0) {
+            item._tmdbTotalSeasons = totalS;
+            const formattedLen = `${totalS} ${totalS === 1 ? "Season" : "Seasons"}`;
+            if (!item.length || /^\d+\s*Season/i.test(item.length)) {
+              item.length = formattedLen;
+              const lenEl = document.getElementById("infoLength");
+              if (lenEl) lenEl.textContent = formattedLen;
+            }
+          }
+          const mappedOmdbEps = omdbSeason.Episodes.map((ep, idx) => ({
+            episode_number: parseInt(ep.Episode, 10) || (idx + 1),
+            name: (ep.Title && ep.Title !== "N/A") ? ep.Title.trim() : `Episode ${idx + 1}`,
+            runtime: null,
+            air_date: (ep.Released && ep.Released !== "N/A") ? ep.Released : ""
           }));
-          item._tmdbSeasonsMeta[seasonNum] = mappedEps;
+          item._tmdbSeasonsMeta[seasonNum] = mappedOmdbEps;
           tvSeasonsMemoryCache[cacheKey] = {
             totalSeasons: item._tmdbTotalSeasons || null,
-            episodes: mappedEps
+            episodes: mappedOmdbEps
           };
           persistTvSeasonsCache();
-        } else {
-          item._tmdbFetchFailed = true;
+          return;
         }
+
+        item._tmdbFetchFailed = true;
       } catch (e) {
-        console.warn("Failed to load TMDB season episodes:", e);
+        console.warn("Failed to load TV season episodes:", e);
         item._tmdbFetchFailed = true;
       }
     }
