@@ -11208,6 +11208,46 @@
             errMsgLower.includes("permission denied");
 
           if (isPermissionOrRlsErr) {
+            // Existing accounts can hold a stale/expired access_token; refresh session once and retry upsert
+            try {
+              const { data: refreshedData, error: refreshErr } = await withTimeout(
+                supabaseClient.auth.refreshSession(),
+                6000,
+                "Session refresh"
+              );
+              const refreshedSession = refreshedData?.session || null;
+              const refreshedUser = refreshedSession?.user || null;
+
+              if (!refreshErr && refreshedSession && refreshedSession.access_token && refreshedUser && refreshedUser.id) {
+                currentCloudUser = refreshedUser;
+                const { error: retryUpsertErr } = await withTimeout(
+                  supabaseClient
+                    .from("user_sync_data")
+                    .upsert(
+                      {
+                        user_id: refreshedUser.id,
+                        payload: appState,
+                        updated_at: new Date().toISOString()
+                      },
+                      { onConflict: "user_id" }
+                    ),
+                  8000,
+                  "Cloud sync retry write"
+                );
+
+                if (!retryUpsertErr) {
+                  setResolvedCloudSyncTarget("user_sync_data");
+                  recordSyncSuccess();
+                  if (appState.sharedHouseholdCode) {
+                    await pushToSharedHousehold(appState.sharedHouseholdCode);
+                  }
+                  return;
+                }
+              }
+            } catch (refreshCatchErr) {
+              console.warn("Session refresh before metadata fallback failed:", refreshCatchErr);
+            }
+
             clearResolvedCloudSyncTarget();
             const metaPatch = buildChunkedMetadataUpdate(appState);
             const { data: metaRes, error: metaErr } = await withTimeout(
@@ -11218,7 +11258,7 @@
               "Metadata fallback sync"
             );
             if (metaErr) {
-              throw new Error(`RLS policy rejected (${upsertErr.message}). Check that you are signed in with a confirmed account and run the user_sync_data RLS policy in Supabase.`);
+              throw new Error(`RLS policy rejected (${upsertErr.message}). Sign Out and Sign In again on this account, or verify the user_sync_data RLS policy in Supabase.`);
             }
             if (metaRes && metaRes.user) currentCloudUser = metaRes.user;
             recordSyncSuccess();
