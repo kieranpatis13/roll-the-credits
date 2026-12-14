@@ -1,4 +1,4 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -4755,7 +4755,8 @@
         if (!sanitizedHeaders.has("apikey")) {
           sanitizedHeaders.set("apikey", SUPABASE_ANON_KEY);
         }
-        if (!sanitizedHeaders.has("Authorization")) {
+        // Preserve the user's authenticated JWT if Supabase SDK attached it; only default to anon key when absent
+        if (!sanitizedHeaders.has("Authorization") && !sanitizedHeaders.has("authorization")) {
           sanitizedHeaders.set("Authorization", `Bearer ${SUPABASE_ANON_KEY}`);
         }
         sanitizedHeaders.delete("cache-control");
@@ -11003,6 +11004,10 @@
         code === "PGRST204" ||
         code === "42P01" ||
         code === "42703" ||
+        code === "42501" ||
+        msg.includes("row-level security") ||
+        msg.includes("violates row-level security") ||
+        msg.includes("permission denied") ||
         msg.includes("schema cache") ||
         msg.includes("could not find the table") ||
         msg.includes("could not find the") ||
@@ -11305,7 +11310,7 @@
           if (error.isNetworkFailure || /failed to fetch|network|cors/i.test(String(error.message || ""))) {
             break;
           }
-          // Only fall back to next candidate when PGRST205 / missing table or column is returned
+          // Fall back to next candidate (user_states, watchlists, auth.user_metadata) if table/column is missing or blocked by RLS
           if (!isMissingSchemaTableOrColumnError(error)) {
             break;
           }
@@ -11473,7 +11478,7 @@
           if (error.isNetworkFailure || /failed to fetch|network|cors/i.test(String(error.message || ""))) {
             break;
           }
-          // Only fall back to next candidate if PGRST205 (relation/column does not exist) is returned
+          // Fall back to next candidate if table/column is missing or blocked by RLS
           if (!isMissingSchemaTableOrColumnError(error)) {
             break;
           }
