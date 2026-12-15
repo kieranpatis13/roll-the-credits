@@ -380,6 +380,36 @@
       flex-wrap: wrap;
     }
 
+    .header-scope-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-full);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .header-scope-pill select {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      padding: 0 2px;
+    }
+
+    .header-scope-pill select option {
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+    }
+
     .household-collab-bar {
       display: flex;
       align-items: center;
@@ -453,32 +483,6 @@
       border-color: rgba(0, 176, 255, 0.45) !important;
       background-color: rgba(0, 176, 255, 0.1) !important;
       color: var(--text-main) !important;
-    }
-
-    .header-scope-pill-select {
-      appearance: none;
-      -webkit-appearance: none;
-      background-color: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-color);
-      color: var(--text-main);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 4px 24px 4px 10px;
-      border-radius: var(--radius-full);
-      cursor: pointer;
-      outline: none;
-      transition: var(--transition-fast);
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%238e9aaf'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' stroke='%238e9aaf' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 8px center;
-      background-size: 10px 10px;
-    }
-
-    .header-scope-pill-select:hover,
-    .header-scope-pill-select:focus {
-      border-color: var(--accent);
-      background-color: rgba(0, 176, 255, 0.1);
     }
 
     .card-private-lock {
@@ -3238,11 +3242,14 @@
           <h2 class="section-headline">
             <i class="fa-solid fa-folder-open"></i> Digital Library
             <span id="libraryFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
-            <select id="libraryFilterScope" class="header-scope-pill-select" aria-label="Library visibility scope" onchange="renderLibrary()">
-              <option value="all">All Watchlists</option>
-              <option value="household">Household</option>
-              <option value="private">Private</option>
-            </select>
+            <span class="header-scope-pill" title="Switch watchlist scope">
+              <i class="fa-solid fa-users" style="color: var(--accent);"></i>
+              <select id="libraryFilterScope" aria-label="Library Watchlist Scope" onchange="renderLibrary()">
+                <option value="all">All Watchlists</option>
+                <option value="household">Household</option>
+                <option value="private">Private</option>
+              </select>
+            </span>
           </h2>
           <div class="section-actions-group">
             <button type="button" class="btn btn-secondary" id="btnRefreshPlatforms" onclick="refreshAllLibraryStreamingPlatforms(true)" title="Sync streaming platforms via TMDB for all existing titles">
@@ -3344,11 +3351,14 @@
           <h2 class="section-headline">
             <i class="fa-solid fa-circle-check"></i> Watched Vault
             <span id="watchedFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
-            <select id="watchedFilterScope" class="header-scope-pill-select" aria-label="Watched visibility scope" onchange="renderWatched()">
-              <option value="all">All Watched</option>
-              <option value="household">Household</option>
-              <option value="private">Private</option>
-            </select>
+            <span class="header-scope-pill" title="Switch watched log scope">
+              <i class="fa-solid fa-users" style="color: var(--accent);"></i>
+              <select id="watchedFilterScope" aria-label="Watched Log Scope" onchange="renderWatched()">
+                <option value="all">All Watched</option>
+                <option value="household">Household</option>
+                <option value="private">Private</option>
+              </select>
+            </span>
           </h2>
         </div>
 
@@ -5448,7 +5458,8 @@
       if (raw.adult) return null;
       const voteAvg = Number(raw.vote_average || 0);
       const voteCount = Number(raw.vote_count || 0);
-      if (voteCount < 25 || (voteAvg > 0 && voteAvg < 5.8)) return null;
+      if (voteCount > 0 && voteCount < 10) return null;
+      if (voteAvg > 0 && voteAvg < 5.2) return null;
 
       const dateStr = String(isTv ? (raw.first_air_date || "") : (raw.release_date || "")).trim();
       const year = dateStr.slice(0, 4) || String(new Date().getFullYear());
@@ -5699,6 +5710,12 @@
       }
 
       renderSuggestedCardGrid(remaining, containerEl, poolSourceName);
+    }
+
+    function registerModalItem(item, isWatched = false) {
+      const key = `m_${runtimeModalItemSeq++}`;
+      runtimeModalItemsRegistry.set(key, { item, isWatched });
+      return key;
     }
 
     function openRegisteredModalItem(key) {
@@ -11152,7 +11169,7 @@
       } catch (e) {}
     }
 
-    async function fetchTmdbJson(endpointPath) {
+    async function fetchTmdbJson(endpointPath, timeoutMs = 5500) {
       const tmdbKey = getEffectiveTmdbApiKey();
       if (!tmdbKey || !endpointPath) return null;
 
@@ -11165,100 +11182,582 @@
       const authQuery = isBearerToken ? "" : `${sep}api_key=${encodeURIComponent(tmdbKey)}`;
       const url = `https://api.themoviedb.org/3${cleanPath}${authQuery}`;
 
-      const controller = new AbortController();
-      const timerId = setTimeout(() => controller.abort(), 6500);
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
       try {
-        const res = await fetch(url, { headers, signal: controller.signal });
+        const res = await fetch(url, controller ? { headers, signal: controller.signal } : { headers });
         if (!res.ok) return null;
         return await res.json();
       } catch (e) {
         console.warn("TMDB JSON request failed:", cleanPath, e);
         return null;
       } finally {
-        clearTimeout(timerId);
+        if (timerId) clearTimeout(timerId);
       }
     }
 
-    const FALLBACK_RECOMMENDATION_CATALOG = [
-      { title: "Severance", type: "TV Show", year: "2022", length: "2 Seasons", age: "15", genres: ["Sci-Fi", "Thriller", "Drama"], platforms: ["Apple TV+"], voteAverage: 8.4, matchReason: "Acclaimed Sci-Fi Thriller" },
-      { title: "The Bear", type: "TV Show", year: "2022", length: "3 Seasons", age: "15", genres: ["Drama", "Comedy"], platforms: ["Disney+"], voteAverage: 8.3, matchReason: "Critically Acclaimed Series" },
-      { title: "Shogun", type: "TV Show", year: "2024", length: "1 Season", age: "18", genres: ["Drama", "History", "Action"], platforms: ["Disney+"], voteAverage: 8.5, matchReason: "Award-Winning Drama" },
-      { title: "Slow Horses", type: "TV Show", year: "2022", length: "4 Seasons", age: "15", genres: ["Thriller", "Crime", "Drama"], platforms: ["Apple TV+"], voteAverage: 8.1, matchReason: "Top Rated Espionage" },
-      { title: "Andor", type: "TV Show", year: "2022", length: "2 Seasons", age: "12A", genres: ["Sci-Fi", "Action", "Adventure"], platforms: ["Disney+"], voteAverage: 8.2, matchReason: "Acclaimed Sci-Fi Series" },
-      { title: "The Penguin", type: "TV Show", year: "2024", length: "1 Season", age: "18", genres: ["Crime", "Drama"], platforms: ["Sky Go"], voteAverage: 8.5, matchReason: "Trending Crime Drama" },
-      { title: "Fallout", type: "TV Show", year: "2024", length: "1 Season", age: "18", genres: ["Sci-Fi", "Action", "Adventure"], platforms: ["Prime Video"], voteAverage: 8.3, matchReason: "Trending Sci-Fi Hit" },
-      { title: "Silo", type: "TV Show", year: "2023", length: "2 Seasons", age: "15", genres: ["Sci-Fi", "Drama", "Mystery"], platforms: ["Apple TV+"], voteAverage: 8.1, matchReason: "Gripping Mystery Series" },
-      { title: "Dune: Part Two", type: "Movie", year: "2024", length: "166 mins", age: "12A", genres: ["Sci-Fi", "Adventure", "Drama"], platforms: ["Prime Video"], voteAverage: 8.2, matchReason: "Epic Sci-Fi Blockbuster" },
-      { title: "Oppenheimer", type: "Movie", year: "2023", length: "180 mins", age: "15", genres: ["Biography", "Drama", "History"], platforms: ["Prime Video"], voteAverage: 8.1, matchReason: "Best Picture Winner" },
-      { title: "Past Lives", type: "Movie", year: "2023", length: "106 mins", age: "12A", genres: ["Drama", "Romance"], platforms: ["Netflix"], voteAverage: 7.8, matchReason: "Acclaimed Modern Drama" },
-      { title: "Poor Things", type: "Movie", year: "2023", length: "141 mins", age: "18", genres: ["Sci-Fi", "Romance", "Comedy"], platforms: ["Disney+"], voteAverage: 7.8, matchReason: "Oscar-Winning Feature" },
-      { title: "The Holdovers", type: "Movie", year: "2023", length: "133 mins", age: "15", genres: ["Comedy", "Drama"], platforms: ["Prime Video"], voteAverage: 7.9, matchReason: "Crowd-Pleasing Comedy Drama" },
-      { title: "Knives Out", type: "Movie", year: "2019", length: "130 mins", age: "12A", genres: ["Comedy", "Crime", "Mystery"], platforms: ["Netflix"], voteAverage: 7.9, matchReason: "Clever Whodunit Mystery" },
-      { title: "Arrival", type: "Movie", year: "2016", length: "116 mins", age: "12A", genres: ["Drama", "Mystery", "Sci-Fi"], platforms: ["Paramount+"], voteAverage: 7.9, matchReason: "Modern Sci-Fi Classic" },
-      { title: "Spider-Man: Across the Spider-Verse", type: "Movie", year: "2023", length: "140 mins", age: "PG", genres: ["Animation", "Action", "Adventure"], platforms: ["Netflix"], voteAverage: 8.4, matchReason: "Critically Acclaimed Animation" }
-    ];
+    async function fetchOmdbSeasonEpisodesFallback(item, seasonNum) {
+      try {
+        const imdbId = extractImdbIdFromInput(item?.imdb || "");
+        const query = imdbId
+          ? `i=${encodeURIComponent(imdbId)}&Season=${encodeURIComponent(seasonNum)}`
+          : `t=${encodeURIComponent(item?.title || "")}&type=series&Season=${encodeURIComponent(seasonNum)}`;
+        const data = await fetchOmdbCached(query);
+        if (data && data.Response === "True" && Array.isArray(data.Episodes) && data.Episodes.length > 0) {
+          return data.Episodes.map((ep, idx) => {
+            const epNum = parseInt(ep.Episode, 10) || (idx + 1);
+            const rawTitle = String(ep.Title || "").trim();
+            return {
+              episode_number: epNum,
+              name: (rawTitle && rawTitle !== "N/A") ? rawTitle : `Episode ${epNum}`,
+              runtime: null,
+              air_date: (ep.Released && ep.Released !== "N/A") ? ep.Released : ""
+            };
+          });
+        }
+      } catch (e) {
+        console.warn("OMDb season fallback failed:", e);
+      }
+      return [];
+    }
 
-    async function buildOmdbCatalogSuggestions(taste, excludedKeysSet, limitPerType = 4) {
-      const results = [];
-      const localSeen = new Set(excludedKeysSet || []);
-      const shuffled = [...FALLBACK_RECOMMENDATION_CATALOG].sort(() => Math.random() - 0.5);
-
-      shuffled.sort((a, b) => scoreCandidateByTaste(b, taste) - scoreCandidateByTaste(a, taste));
-
-      let tvCount = 0;
-      let movieCount = 0;
-      const picked = [];
-
-      for (const entry of shuffled) {
-        const key = getCanonicalMediaKey(entry.title, entry.type);
-        if (localSeen.has(key) || taste.excludedKeys.has(key) || taste.dismissedSet.has(key)) continue;
-        if (entry.type === "TV Show" && tvCount >= limitPerType) continue;
-        if (entry.type === "Movie" && movieCount >= limitPerType) continue;
-
-        localSeen.add(key);
-        if (entry.type === "TV Show") tvCount++;
-        else movieCount++;
-        picked.push(entry);
-        if (tvCount >= limitPerType && movieCount >= limitPerType) break;
+    async function ensureTvSeasonMetadataLoaded(item, seasonNum) {
+      if (!item || item.type !== "TV Show") return;
+      if (!item._tmdbSeasonsMeta) item._tmdbSeasonsMeta = {};
+      if (Array.isArray(item._tmdbSeasonsMeta[seasonNum]) && item._tmdbSeasonsMeta[seasonNum].length > 0) {
+        return;
       }
 
-      await Promise.all(picked.map(async (entry, idx) => {
-        let poster = "";
-        let desc = `${entry.matchReason} (${entry.genres.join(", ")}).`;
-        let imdbUrl = "";
-        let imdbRating = entry.voteAverage || 8.0;
+      const cacheKey = `${getCanonicalMediaKey(item.title, "TV Show")}::s${seasonNum}`;
+      if (tvSeasonsMemoryCache[cacheKey]) {
+        const cached = tvSeasonsMemoryCache[cacheKey];
+        if (cached.totalSeasons) item._tmdbTotalSeasons = cached.totalSeasons;
+        if (cached.seasonsSummary && typeof cached.seasonsSummary === "object") {
+          item._tmdbSeasonsSummary = { ...(item._tmdbSeasonsSummary || {}), ...cached.seasonsSummary };
+        }
+        if (Array.isArray(cached.episodes) && cached.episodes.length > 0) {
+          item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
+          return;
+        }
+      }
 
-        try {
-          const omdbType = entry.type === "TV Show" ? "series" : "movie";
-          const data = await fetchOmdbCached(`t=${encodeURIComponent(entry.title)}&type=${omdbType}`);
-          if (data && data.Response === "True") {
-            if (data.Poster && data.Poster !== "N/A") poster = data.Poster;
-            if (data.Plot && data.Plot !== "N/A") desc = data.Plot;
-            if (data.imdbID) imdbUrl = `https://www.imdb.com/title/${data.imdbID}/`;
-            if (data.imdbRating && data.imdbRating !== "N/A") {
-              imdbRating = parseFloat(data.imdbRating) || imdbRating;
+      try {
+        if (!item._tmdbSeasonsSummary || typeof item._tmdbSeasonsSummary !== "object") {
+          item._tmdbSeasonsSummary = {};
+        }
+
+        let tmdbTvId = item._tmdbTvId || null;
+        if (!tmdbTvId) {
+          const imdbId = extractImdbIdFromInput(item.imdb || "");
+          if (imdbId) {
+            const findData = await fetchTmdbJson(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id`);
+            if (Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
+              tmdbTvId = findData.tv_results[0].id;
             }
           }
-        } catch (e) {}
+        }
+        if (!tmdbTvId) {
+          const cleanYear = String(item.year || "").slice(0, 4);
+          const yearParam = /^\d{4}$/.test(cleanYear) ? `&first_air_date_year=${cleanYear}` : "";
+          const searchData = await fetchTmdbJson(`/search/tv?query=${encodeURIComponent(item.title)}${yearParam}`);
+          if (Array.isArray(searchData?.results) && searchData.results.length > 0) {
+            tmdbTvId = searchData.results[0].id;
+          }
+        }
 
-        results.push({
-          id: Date.now() + idx + Math.floor(Math.random() * 10000),
-          title: entry.title,
-          type: entry.type,
-          year: entry.year,
-          length: entry.length,
-          age: entry.age,
-          genres: [...entry.genres],
-          desc,
-          poster,
-          imdb: imdbUrl,
-          platforms: [...entry.platforms],
-          voteAverage: imdbRating,
-          matchReason: entry.matchReason
+        let tvDetails = null;
+        let seasonDetails = null;
+
+        if (tmdbTvId) {
+          item._tmdbTvId = tmdbTvId;
+          [tvDetails, seasonDetails] = await Promise.all([
+            !item._tmdbTotalSeasons ? fetchTmdbJson(`/tv/${tmdbTvId}`) : Promise.resolve(null),
+            fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
+          ]);
+        }
+
+        if (tvDetails && Array.isArray(tvDetails.seasons)) {
+          const regularSeasons = tvDetails.seasons.filter(s => Number(s.season_number) > 0);
+          regularSeasons.forEach(s => {
+            const sIndex = Number(s.season_number);
+            const epCount = Number(s.episode_count);
+            if (sIndex > 0 && epCount > 0) {
+              item._tmdbSeasonsSummary[sIndex] = epCount;
+            }
+          });
+          const countFromSeasons = regularSeasons.length;
+          const totalSeasonsVal = countFromSeasons > 0 ? countFromSeasons : Number(tvDetails.number_of_seasons || 0);
+          if (totalSeasonsVal > 0) {
+            item._tmdbTotalSeasons = totalSeasonsVal;
+            const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
+            if (!item.length || /^\d+\s*Season/i.test(item.length)) {
+              item.length = formattedLen;
+              const lenEl = document.getElementById("infoLength");
+              if (lenEl) lenEl.textContent = formattedLen;
+            }
+          }
+        } else if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
+          item._tmdbTotalSeasons = Number(tvDetails.number_of_seasons);
+          const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
+          if (!item.length || /^\d+\s*Season/i.test(item.length)) {
+            item.length = formattedLen;
+            const lenEl = document.getElementById("infoLength");
+            if (lenEl) lenEl.textContent = formattedLen;
+          }
+        }
+
+        let mappedEps = [];
+        if (Array.isArray(seasonDetails?.episodes) && seasonDetails.episodes.length > 0) {
+          mappedEps = seasonDetails.episodes.map((ep, idx) => ({
+            episode_number: Number(ep.episode_number) || (idx + 1),
+            name: (ep.name || "").trim() || `Episode ${Number(ep.episode_number) || (idx + 1)}`,
+            runtime: ep.runtime || null,
+            air_date: ep.air_date || ""
+          }));
+        } else {
+          mappedEps = await fetchOmdbSeasonEpisodesFallback(item, seasonNum);
+        }
+
+        if (mappedEps.length > 0) {
+          item._tmdbSeasonsMeta[seasonNum] = mappedEps;
+          item._tmdbSeasonsSummary[seasonNum] = mappedEps.length;
+          tvSeasonsMemoryCache[cacheKey] = {
+            totalSeasons: item._tmdbTotalSeasons || null,
+            seasonsSummary: item._tmdbSeasonsSummary,
+            episodes: mappedEps
+          };
+          persistTvSeasonsCache();
+          syncTvProgressAcrossHousehold(item);
+        }
+      } catch (e) {
+        console.warn("Failed to load TV season episodes:", e);
+      }
+    }
+
+    function getSeasonEpisodeNumbersList(item, seasonNum) {
+      const cachedList = item?._tmdbSeasonsMeta?.[seasonNum];
+      if (Array.isArray(cachedList) && cachedList.length > 0) {
+        return cachedList.map(ep => ep.episode_number);
+      }
+      const summaryCount = Number(item?._tmdbSeasonsSummary?.[seasonNum] || 0);
+      if (summaryCount > 0) {
+        return Array.from({ length: summaryCount }, (_, idx) => idx + 1);
+      }
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    }
+
+    function syncTvProgressAcrossHousehold(sourceItem) {
+      if (!sourceItem) return;
+      const activeProfile = getActiveProfile();
+      const canonKey = getCanonicalMediaKey(sourceItem.title, sourceItem.type);
+      const nowIso = new Date().toISOString();
+
+      (appState.profiles || []).forEach(prof => {
+        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
+        ["library", "watched"].forEach(listName => {
+          (prof[listName] || []).forEach(entry => {
+            if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
+              entry.watchedSeasons = [...(sourceItem.watchedSeasons || [])];
+              entry.watchedEpisodes = JSON.parse(JSON.stringify(sourceItem.watchedEpisodes || {}));
+              if (sourceItem._tmdbTotalSeasons) entry._tmdbTotalSeasons = sourceItem._tmdbTotalSeasons;
+              if (sourceItem._tmdbSeasonsSummary && typeof sourceItem._tmdbSeasonsSummary === "object") {
+                entry._tmdbSeasonsSummary = { ...(entry._tmdbSeasonsSummary || {}), ...sourceItem._tmdbSeasonsSummary };
+              }
+              if (sourceItem.length) entry.length = sourceItem.length;
+              entry.updatedAt = nowIso;
+            }
+          });
         });
+      });
+    }
+
+    function toggleTvSeasonWatched(itemId, seasonNum, isChecked) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+      hydrateStoredTvProgress(item);
+
+      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
+      if (isChecked) {
+        if (!item.watchedSeasons.includes(seasonNum)) item.watchedSeasons.push(seasonNum);
+        item.watchedEpisodes[seasonNum] = [...epNums];
+      } else {
+        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+        item.watchedEpisodes[seasonNum] = [];
+      }
+
+      syncTvProgressAcrossHousehold(item);
+      saveStateToLocalStorage(false, true);
+      if (typeof item._refreshSeasonTrackerUI === "function") {
+        item._refreshSeasonTrackerUI();
+      }
+    }
+
+    function toggleTvEpisodeWatched(itemId, seasonNum, episodeNum, isChecked) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+      hydrateStoredTvProgress(item);
+      if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
+
+      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
+      if (isChecked) {
+        if (!item.watchedEpisodes[seasonNum].includes(episodeNum)) {
+          item.watchedEpisodes[seasonNum].push(episodeNum);
+        }
+        if (item.watchedEpisodes[seasonNum].length >= epNums.length && !item.watchedSeasons.includes(seasonNum)) {
+          item.watchedSeasons.push(seasonNum);
+        }
+      } else {
+        item.watchedEpisodes[seasonNum] = item.watchedEpisodes[seasonNum].filter(e => e !== episodeNum);
+        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+      }
+
+      syncTvProgressAcrossHousehold(item);
+      saveStateToLocalStorage(false, true);
+      if (typeof item._refreshSeasonTrackerUI === "function") {
+        item._refreshSeasonTrackerUI();
+      }
+    }
+
+    function quickAddSuggestedToLibraryByModalKey(modalKey, poolSourceName) {
+      const entry = runtimeModalItemsRegistry.get(modalKey);
+      if (!entry || !entry.item) return;
+      quickAddSuggestedToLibrary(entry.item, poolSourceName);
+    }
+
+    const BUILTIN_SUGGESTED_CATALOG = [
+      {
+        id: 910001,
+        title: "Severance",
+        type: "TV Show",
+        year: "2022",
+        length: "2 Seasons",
+        age: "15",
+        genres: ["Drama", "Mystery", "Sci-Fi"],
+        desc: "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
+        poster: "https://image.tmdb.org/t/p/w500/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+        imdb: "https://www.imdb.com/title/tt11280740/",
+        imdbRating: 8.7,
+        voteAverage: 8.7,
+        platforms: ["Apple TV+"],
+        matchReason: "Acclaimed Sci-Fi Series",
+        bucket: "curated"
+      },
+      {
+        id: 910002,
+        title: "The Bear",
+        type: "TV Show",
+        year: "2022",
+        length: "3 Seasons",
+        age: "15",
+        genres: ["Drama", "Comedy"],
+        desc: "A young chef from the fine dining world returns to Chicago to run his family's sandwich shop after a heartbreaking death.",
+        poster: "https://image.tmdb.org/t/p/w500/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+        imdb: "https://www.imdb.com/title/tt14452776/",
+        imdbRating: 8.6,
+        voteAverage: 8.6,
+        platforms: ["Disney+"],
+        matchReason: "Award-Winning Drama",
+        bucket: "curated"
+      },
+      {
+        id: 910003,
+        title: "Silo",
+        type: "TV Show",
+        year: "2023",
+        length: "2 Seasons",
+        age: "15",
+        genres: ["Drama", "Mystery", "Sci-Fi"],
+        desc: "Men and women live in a giant underground silo with several regulations which they believe are in place to protect them from the toxic world on the surface.",
+        poster: "https://image.tmdb.org/t/p/w500/c2OijZ5Sxbg1Gm1r5r5J921f2w4.jpg",
+        imdb: "https://www.imdb.com/title/tt14688458/",
+        imdbRating: 8.1,
+        voteAverage: 8.1,
+        platforms: ["Apple TV+"],
+        matchReason: "Mystery Sci-Fi Pick",
+        bucket: "curated"
+      },
+      {
+        id: 910004,
+        title: "Dune: Part Two",
+        type: "Movie",
+        year: "2024",
+        length: "166 mins",
+        age: "12A",
+        genres: ["Action", "Adventure", "Sci-Fi"],
+        desc: "Paul Atreides unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.",
+        poster: "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+        imdb: "https://www.imdb.com/title/tt15239678/",
+        imdbRating: 8.5,
+        voteAverage: 8.5,
+        platforms: ["HBO Max"],
+        matchReason: "Epic Sci-Fi Cinema",
+        bucket: "curated"
+      },
+      {
+        id: 910005,
+        title: "Knives Out",
+        type: "Movie",
+        year: "2019",
+        length: "130 mins",
+        age: "12A",
+        genres: ["Comedy", "Crime", "Mystery"],
+        desc: "A detective investigates the death of the patriarch of an eccentric, combative family.",
+        poster: "https://image.tmdb.org/t/p/w500/pThyQovXQrw2m0s9x82twj48Jq4.jpg",
+        imdb: "https://www.imdb.com/title/tt8946378/",
+        imdbRating: 7.9,
+        voteAverage: 7.9,
+        platforms: ["Netflix", "Prime Video"],
+        matchReason: "Witty Whodunit Hit",
+        bucket: "curated"
+      },
+      {
+        id: 910006,
+        title: "Arrival",
+        type: "Movie",
+        year: "2016",
+        length: "116 mins",
+        age: "12A",
+        genres: ["Drama", "Mystery", "Sci-Fi"],
+        desc: "A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.",
+        poster: "https://image.tmdb.org/t/p/w500/pEzNVQfdzYDzVK0XqxERIw2x2se.jpg",
+        imdb: "https://www.imdb.com/title/tt2543164/",
+        imdbRating: 7.9,
+        voteAverage: 7.9,
+        platforms: ["Paramount+", "Netflix"],
+        matchReason: "Acclaimed Sci-Fi Classic",
+        bucket: "curated"
+      },
+      {
+        id: 910007,
+        title: "Fallout",
+        type: "TV Show",
+        year: "2024",
+        length: "1 Season",
+        age: "18",
+        genres: ["Action", "Adventure", "Sci-Fi"],
+        desc: "In a future, post-apocalyptic Los Angeles brought about by nuclear decimation, citizens must live in underground bunkers to protect themselves from radiation and mutants.",
+        poster: "https://image.tmdb.org/t/p/w500/AnsSKR9LuK0T9bAOcPVA3PUvyWj.jpg",
+        imdb: "https://www.imdb.com/title/tt12637874/",
+        imdbRating: 8.3,
+        voteAverage: 8.3,
+        platforms: ["Prime Video"],
+        matchReason: "Trending Series",
+        bucket: "trending"
+      },
+      {
+        id: 910008,
+        title: "The Penguin",
+        type: "TV Show",
+        year: "2024",
+        length: "1 Season",
+        age: "18",
+        genres: ["Crime", "Drama"],
+        desc: "Following the events of The Batman, Oz Cobb makes a play to seize the reins of the crime world in Gotham.",
+        poster: "https://image.tmdb.org/t/p/w500/vOWcqC4oDQws1doPkiFISUg3UPn.jpg",
+        imdb: "https://www.imdb.com/title/tt15435876/",
+        imdbRating: 8.6,
+        voteAverage: 8.6,
+        platforms: ["HBO Max", "Sky Go"],
+        matchReason: "Trending Series",
+        bucket: "trending"
+      },
+      {
+        id: 910009,
+        title: "Slow Horses",
+        type: "TV Show",
+        year: "2022",
+        length: "4 Seasons",
+        age: "15",
+        genres: ["Crime", "Drama", "Thriller"],
+        desc: "Following a dysfunctional team of MI5 agents—and their obnoxious boss, the notorious Jackson Lamb—as they navigate the espionage world's smoke and mirrors.",
+        poster: "https://image.tmdb.org/t/p/w500/dn6wS1aA1D2T7p6M1n5R4x3z1K9.jpg",
+        imdb: "https://www.imdb.com/title/tt5875444/",
+        imdbRating: 8.3,
+        voteAverage: 8.3,
+        platforms: ["Apple TV+"],
+        matchReason: "Trending Spy Thriller",
+        bucket: "trending"
+      },
+      {
+        id: 910010,
+        title: "Conclave",
+        type: "Movie",
+        year: "2024",
+        length: "120 mins",
+        age: "12A",
+        genres: ["Drama", "Mystery", "Thriller"],
+        desc: "Cardinal Lawrence is tasked with running one of the world's most secretive and ancient events—selecting a new Pope—only to uncover a trail of deep secrets.",
+        poster: "https://image.tmdb.org/t/p/w500/m5x8D0bZ3eKqIVWZ5y7TnZ2o9g3.jpg",
+        imdb: "https://www.imdb.com/title/tt20215234/",
+        imdbRating: 7.4,
+        voteAverage: 7.4,
+        platforms: ["Prime Video"],
+        matchReason: "Trending Release",
+        bucket: "trending"
+      },
+      {
+        id: 910011,
+        title: "Anora",
+        type: "Movie",
+        year: "2024",
+        length: "139 mins",
+        age: "18",
+        genres: ["Comedy", "Drama", "Romance"],
+        desc: "A young sex worker from Brooklyn gets her chance at a Cinderella story when she meets and impulsively marries the son of an oligarch.",
+        poster: "https://image.tmdb.org/t/p/w500/7MrgIUeq0DD2iF7GR6wqJfYZNeC.jpg",
+        imdb: "https://www.imdb.com/title/tt28607951/",
+        imdbRating: 7.7,
+        voteAverage: 7.7,
+        platforms: ["Prime Video"],
+        matchReason: "Trending Release",
+        bucket: "trending"
+      },
+      {
+        id: 910012,
+        title: "The Substance",
+        type: "Movie",
+        year: "2024",
+        length: "141 mins",
+        age: "18",
+        genres: ["Drama", "Horror", "Sci-Fi"],
+        desc: "A fading celebrity takes a black-market drug: a cell-replicating substance that temporarily creates a younger, better version of herself.",
+        poster: "https://image.tmdb.org/t/p/w500/lqoMzCcZYEFK729d6qzt349fB4o.jpg",
+        imdb: "https://www.imdb.com/title/tt17526714/",
+        imdbRating: 7.3,
+        voteAverage: 7.3,
+        platforms: ["MUBI", "Prime Video"],
+        matchReason: "Trending Release",
+        bucket: "trending"
+      }
+    ];
+
+    function getOfflineCatalogFallbackSuggestions(taste, existingKeysSet, bucketName) {
+      const seen = new Set(existingKeysSet || []);
+      const filtered = BUILTIN_SUGGESTED_CATALOG
+        .filter(item => !bucketName || item.bucket === bucketName || BUILTIN_SUGGESTED_CATALOG.length <= 8)
+        .filter(item => isItemAllowedInSuggestions(item, taste, seen))
+        .map(item => ({ ...item, genres: [...item.genres], platforms: [...item.platforms] }));
+      filtered.sort((a, b) => scoreCandidateByTaste(b, taste) - scoreCandidateByTaste(a, taste));
+      return filtered;
+    }
+
+    async function fetchOmdbFallbackSuggestions(taste, existingKeysSet, mode = "curated") {
+      const curatedSeeds = [
+        { q: "Severance", type: "series", reason: "Acclaimed Sci-Fi Series" },
+        { q: "The Bear", type: "series", reason: "Award-Winning Drama" },
+        { q: "Shogun", type: "series", reason: "Critically Acclaimed Series" },
+        { q: "Silo", type: "series", reason: "Mystery Sci-Fi Series" },
+        { q: "Dark", type: "series", reason: "Mind-Bending Thriller" },
+        { q: "Dune: Part Two", type: "movie", reason: "Acclaimed Sci-Fi Epic" },
+        { q: "Oppenheimer", type: "movie", reason: "Oscar-Winning Drama" },
+        { q: "Arrival", type: "movie", reason: "Acclaimed Sci-Fi Film" },
+        { q: "Knives Out", type: "movie", reason: "Witty Mystery Hit" },
+        { q: "Parasite", type: "movie", reason: "Masterpiece Thriller" }
+      ];
+
+      const trendingSeeds = [
+        { q: "Fallout", type: "series", reason: "Trending Series" },
+        { q: "The Penguin", type: "series", reason: "Trending Series" },
+        { q: "3 Body Problem", type: "series", reason: "Trending Series" },
+        { q: "Slow Horses", type: "series", reason: "Trending Series" },
+        { q: "The Substance", type: "movie", reason: "Trending Release" },
+        { q: "Conclave", type: "movie", reason: "Trending Release" },
+        { q: "Anora", type: "movie", reason: "Trending Release" },
+        { q: "Furiosa", type: "movie", reason: "Trending Release" }
+      ];
+
+      const basePool = mode === "trending" ? trendingSeeds : curatedSeeds;
+      const userQueries = (taste?.seedTitles || []).slice(0, 2).map(s => ({
+        q: s.title,
+        type: s.mediaType === "tv" ? "series" : "movie",
+        reason: `Because you like ${s.title}`
       }));
 
-      return results;
+      const candidates = [];
+      const localSeen = new Set(existingKeysSet || []);
+
+      // 1. Search OMDb using user's favourite/top-rated titles for related results
+      for (const uq of userQueries) {
+        try {
+          const searchRes = await withTimeout(
+            fetchOmdbCached(`s=${encodeURIComponent(uq.q)}&type=${uq.type}`),
+            4500,
+            "OMDb search"
+          );
+          if (searchRes && searchRes.Response === "True" && Array.isArray(searchRes.Search)) {
+            await Promise.all(searchRes.Search.slice(0, 3).map(async hit => {
+              try {
+                const detail = await withTimeout(
+                  fetchOmdbCached(`i=${encodeURIComponent(hit.imdbID)}`),
+                  4500,
+                  "OMDb detail"
+                );
+                if (!detail || detail.Response !== "True") return;
+                const isTv = detail.Type === "series";
+                const type = isTv ? "TV Show" : "Movie";
+                const item = {
+                  id: Number(`${isTv ? 2 : 1}${String(detail.imdbID || "").replace(/\D/g, "").slice(0, 8) || Date.now()}`),
+                  title: detail.Title,
+                  type,
+                  year: String(detail.Year || "").slice(0, 4) || String(new Date().getFullYear()),
+                  length: isTv ? "TV Series" : (detail.Runtime && detail.Runtime !== "N/A" ? detail.Runtime : "Feature Film"),
+                  age: isTv ? "15" : "12A",
+                  genres: detail.Genre && detail.Genre !== "N/A" ? detail.Genre.split(",").map(g => normalizeGenreLabel(g)) : ["Drama"],
+                  desc: detail.Plot && detail.Plot !== "N/A" ? detail.Plot : `Recommended ${type.toLowerCase()}.`,
+                  poster: detail.Poster && detail.Poster !== "N/A" ? detail.Poster : "",
+                  imdb: detail.imdbID ? `https://www.imdb.com/title/${detail.imdbID}/` : "",
+                  imdbRating: Number(detail.imdbRating) || 0,
+                  voteAverage: Number(detail.imdbRating) || 0,
+                  platforms: autoDetectPlatforms(detail.Title, detail.Genre || "", detail),
+                  matchReason: uq.reason
+                };
+                if (isItemAllowedInSuggestions(item, taste, localSeen)) {
+                  localSeen.add(getCanonicalMediaKey(item.title, item.type));
+                  candidates.push(item);
+                }
+              } catch (e) {}
+            }));
+          }
+        } catch (e) {}
+      }
+
+      // 2. Fill remaining slots in parallel with acclaimed OMDb titles
+      const shuffledCurated = [...basePool].sort(() => Math.random() - 0.5).slice(0, 6);
+      await Promise.all(shuffledCurated.map(async seed => {
+        try {
+          const detail = await withTimeout(
+            fetchOmdbCached(`t=${encodeURIComponent(seed.q)}&type=${seed.type}`),
+            4500,
+            "OMDb title lookup"
+          );
+          if (!detail || detail.Response !== "True") return;
+          const isTv = detail.Type === "series";
+          const type = isTv ? "TV Show" : "Movie";
+          const item = {
+            id: Number(`${isTv ? 2 : 1}${String(detail.imdbID || "").replace(/\D/g, "").slice(0, 8) || Date.now()}`),
+            title: detail.Title,
+            type,
+            year: String(detail.Year || "").slice(0, 4) || String(new Date().getFullYear()),
+            length: isTv ? "TV Series" : (detail.Runtime && detail.Runtime !== "N/A" ? detail.Runtime : "Feature Film"),
+            age: isTv ? "15" : "12A",
+            genres: detail.Genre && detail.Genre !== "N/A" ? detail.Genre.split(",").map(g => normalizeGenreLabel(g)) : ["Drama"],
+            desc: detail.Plot && detail.Plot !== "N/A" ? detail.Plot : `Recommended ${type.toLowerCase()}.`,
+            poster: detail.Poster && detail.Poster !== "N/A" ? detail.Poster : "",
+            imdb: detail.imdbID ? `https://www.imdb.com/title/${detail.imdbID}/` : "",
+            imdbRating: Number(detail.imdbRating) || 0,
+            voteAverage: Number(detail.imdbRating) || 0,
+            platforms: autoDetectPlatforms(detail.Title, detail.Genre || "", detail),
+            matchReason: seed.reason
+          };
+          if (isItemAllowedInSuggestions(item, taste, localSeen)) {
+            localSeen.add(getCanonicalMediaKey(item.title, item.type));
+            candidates.push(item);
+          }
+        } catch (e) {}
+      }));
+
+      return candidates;
     }
 
     async function renderSuggested() {
@@ -11337,10 +11836,21 @@
           }
         });
 
-        // Fallback via OMDb + acclaimed catalog if TMDB returned fewer than 4 items
+        // OMDb fallback if TMDB returned fewer than 4 candidates
         if (curatedCandidates.length < 4) {
-          const omdbFallbackCurated = await buildOmdbCatalogSuggestions(taste, seenCurated, 3);
-          omdbFallbackCurated.forEach(item => {
+          const omdbCuratedFallback = await fetchOmdbFallbackSuggestions(taste, seenCurated, "curated");
+          omdbCuratedFallback.forEach(item => {
+            const k = getCanonicalMediaKey(item.title, item.type);
+            if (!seenCurated.has(k)) {
+              seenCurated.add(k);
+              curatedCandidates.push(item);
+            }
+          });
+        }
+
+        // Built-in catalog fallback if network blocks both TMDB and OMDb
+        if (curatedCandidates.length < 4) {
+          getOfflineCatalogFallbackSuggestions(taste, seenCurated, "curated").forEach(item => {
             const k = getCanonicalMediaKey(item.title, item.type);
             if (!seenCurated.has(k)) {
               seenCurated.add(k);
@@ -11381,10 +11891,41 @@
           }
         });
 
-        // Fallback via OMDb + acclaimed catalog if TMDB trending returned fewer than 4 items
+        // Fallback to TMDB trending/week or OMDb if discover returned fewer than 4 items
         if (trendingCandidates.length < 4) {
-          const omdbFallbackTrending = await buildOmdbCatalogSuggestions(taste, seenTrending, 3);
-          omdbFallbackTrending.forEach(item => {
+          const [weekM, weekT] = await Promise.all([
+            fetchTmdbJson(`/trending/movie/week`),
+            fetchTmdbJson(`/trending/tv/week`)
+          ]);
+          (weekM?.results || []).forEach(r => {
+            const item = normalizeTmdbCandidateToMediaItem(r, "movie", "Trending Release");
+            if (item && isItemAllowedInSuggestions(item, taste, seenTrending)) {
+              seenTrending.add(getCanonicalMediaKey(item.title, item.type));
+              trendingCandidates.push(item);
+            }
+          });
+          (weekT?.results || []).forEach(r => {
+            const item = normalizeTmdbCandidateToMediaItem(r, "tv", "Trending Series");
+            if (item && isItemAllowedInSuggestions(item, taste, seenTrending)) {
+              seenTrending.add(getCanonicalMediaKey(item.title, item.type));
+              trendingCandidates.push(item);
+            }
+          });
+        }
+
+        if (trendingCandidates.length < 4) {
+          const omdbTrendingFallback = await fetchOmdbFallbackSuggestions(taste, seenTrending, "trending");
+          omdbTrendingFallback.forEach(item => {
+            const k = getCanonicalMediaKey(item.title, item.type);
+            if (!seenTrending.has(k)) {
+              seenTrending.add(k);
+              trendingCandidates.push(item);
+            }
+          });
+        }
+
+        if (trendingCandidates.length < 4) {
+          getOfflineCatalogFallbackSuggestions(taste, seenTrending, "trending").forEach(item => {
             const k = getCanonicalMediaKey(item.title, item.type);
             if (!seenTrending.has(k)) {
               seenTrending.add(k);
@@ -11397,7 +11938,11 @@
         runtimeSuggestedNewReleasesPool = trendingCandidates;
         const selectedTrending = pickBalancedQuartet(trendingCandidates);
 
-        await enrichSuggestedItemsWithPlatforms([...selectedCurated, ...selectedTrending]);
+        await withTimeout(
+          enrichSuggestedItemsWithPlatforms([...selectedCurated, ...selectedTrending]),
+          4500,
+          "Platform enrichment"
+        ).catch(() => {});
 
         appState.suggestedCurated = selectedCurated;
         appState.suggestedNewReleases = selectedTrending;
@@ -11406,8 +11951,14 @@
         renderSuggestedCardGrid(selectedTrending, newRelEl, "trending");
       } catch (err) {
         console.warn("Personalized suggestion generation failed:", err);
-        curatedEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><p class="empty-state-text">Could not load live recommendations right now. Click Refresh Recommendations to retry.</p></div>`;
-        newRelEl.innerHTML = "";
+        const taste = buildUserTasteProfile();
+        const fallbackCurated = pickBalancedQuartet(getOfflineCatalogFallbackSuggestions(taste, new Set(), "curated"));
+        const seenFallback = new Set(fallbackCurated.map(i => getCanonicalMediaKey(i.title, i.type)));
+        const fallbackTrending = pickBalancedQuartet(getOfflineCatalogFallbackSuggestions(taste, seenFallback, "trending"));
+        runtimeSuggestedCuratedPool = fallbackCurated;
+        runtimeSuggestedNewReleasesPool = fallbackTrending;
+        renderSuggestedCardGrid(fallbackCurated, curatedEl, "curated");
+        renderSuggestedCardGrid(fallbackTrending, newRelEl, "trending");
       } finally {
         isRenderingSuggested = false;
       }
