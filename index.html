@@ -3279,9 +3279,6 @@
           <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('insights');">
             <i class="fa-solid fa-chart-pie" style="font-size: 12px; color: var(--text-muted);"></i> Household Insights
           </div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('profile');">
-            <i class="fa-solid fa-user" style="font-size: 12px; color: var(--text-muted);"></i> Profiles &amp; Favourites
-          </div>
           <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('settings');">
             <i class="fa-solid fa-gear" style="font-size: 12px; color: var(--text-muted);"></i> System Settings
           </div>
@@ -3653,6 +3650,9 @@
             <span id="upcomingCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
           </h2>
           <div class="section-actions-group">
+            <button type="button" class="btn btn-secondary" id="btnRefreshUpcomingReleases" onclick="refreshAllUpcomingReleases(true)" title="Refresh release dates and latest posters from IMDb &amp; TMDB">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Releases
+            </button>
             <button type="button" class="btn btn-primary" onclick="openAddMediaModal('upcoming')">
               <i class="fa-solid fa-plus"></i> Add Title
             </button>
@@ -4103,7 +4103,7 @@
             <span id="imdbSearchLiveStatus" aria-live="polite" style="font-size: 11px; font-weight: 600; color: var(--text-muted);"></span>
           </div>
           <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;" id="prefillInstructions">
-            <span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live Search Active!</span> Type a title or paste an IMDb link/ID (e.g. <code>tt1375666</code>) to auto-fill details, genres &amp; streaming platforms:
+            <span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Popularity-Ranked Search Active!</span> Type a title or paste an IMDb link/ID (e.g. <code>tt1375666</code>) — results are ordered by popularity just like IMDb:
           </p>
 
           <!-- Search + Type & Year Filter Controls -->
@@ -4670,6 +4670,36 @@
     </div>
   </div>
 
+  <!-- MODAL: QUICK EDIT POSTER URL -->
+  <div class="modal-overlay" id="editPosterModal">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-image"></i> Update Poster Image</h3>
+        <button type="button" class="btn-close-modal" onclick="closeEditPosterModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 12px;">
+          <img id="quickPosterLivePreviewImg" src="" alt="Poster Preview" onerror="handlePosterError(this)" style="width: 58px; height: 86px; object-fit: cover; border-radius: 6px; background: #0b0c10; border: 1px solid rgba(255,255,255,0.16); flex-shrink: 0;">
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); margin-bottom: 3px;">Live Card Preview</div>
+            <div id="quickPosterTitleName" style="font-size: 15px; font-weight: 800; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Title</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Paste a direct image link below to update the card artwork immediately.</div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="quickPosterUrlInput">Poster Image URL</label>
+          <input type="text" id="quickPosterUrlInput" class="form-input" placeholder="https://... (leave blank for default artwork)" oninput="updateQuickPosterPreview()">
+        </div>
+
+        <div class="modal-footer" style="padding-right: 0; padding-bottom: 0; margin-top: 4px;">
+          <button type="button" class="btn btn-secondary" onclick="closeEditPosterModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="saveQuickPosterModal()">Update Poster</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div id="toastContainer" style="position: fixed; bottom: 64px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
 
@@ -4745,7 +4775,9 @@
 
     let appState = createFreshAppState();
     let isRefreshingAllPlatforms = false;
+    let isRefreshingAllUpcoming = false;
     let quickPlatformsTargetId = null;
+    let quickPosterTargetId = null;
 
     function getEffectiveOmdbApiKey() {
       return DEFAULT_OMDB_API_KEY;
@@ -5189,6 +5221,312 @@
       renderWatched();
       renderUpcoming();
       showToast(`Updated streaming platforms for "${savedTitle}".`, "success");
+    }
+
+    function openEditPosterModal(itemId) {
+      const item = findMediaItemById(itemId);
+      if (!item) return;
+
+      quickPosterTargetId = item.id;
+      const titleEl = document.getElementById("quickPosterTitleName");
+      const urlInput = document.getElementById("quickPosterUrlInput");
+      if (titleEl) titleEl.textContent = item.title;
+      if (urlInput) urlInput.value = item.poster || "";
+
+      updateQuickPosterPreview();
+
+      const modal = document.getElementById("editPosterModal");
+      if (modal) {
+        modal.classList.add("open");
+        scrollModalBodyToTop("#editPosterModal .modal-body");
+        if (urlInput) {
+          setTimeout(() => {
+            urlInput.focus();
+            urlInput.select();
+          }, 40);
+        }
+      }
+    }
+
+    function closeEditPosterModal() {
+      const modal = document.getElementById("editPosterModal");
+      if (modal) modal.classList.remove("open");
+      quickPosterTargetId = null;
+    }
+
+    function updateQuickPosterPreview() {
+      const item = findMediaItemById(quickPosterTargetId);
+      const urlInput = document.getElementById("quickPosterUrlInput");
+      const previewImg = document.getElementById("quickPosterLivePreviewImg");
+      if (!previewImg) return;
+
+      const normalizedUrl = normalizeOptionalUrlInput(urlInput ? urlInput.value : "");
+      previewImg.dataset.fallbackApplied = "";
+      previewImg.onerror = function() { handlePosterError(this); };
+      previewImg.src = getPoster(normalizedUrl, item?.title || "Poster");
+    }
+
+    function saveQuickPosterModal() {
+      const activeProfile = getActiveProfile();
+      const targetItem = findMediaItemById(quickPosterTargetId);
+      if (!targetItem) {
+        closeEditPosterModal();
+        return;
+      }
+
+      const urlInput = document.getElementById("quickPosterUrlInput");
+      const normalizedUrl = normalizeOptionalUrlInput(urlInput ? urlInput.value : "");
+      const canonicalKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+      const nowIso = new Date().toISOString();
+
+      (appState.profiles || []).forEach(prof => {
+        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
+        ["library", "watched", "upcoming"].forEach(listName => {
+          (prof[listName] || []).forEach(entry => {
+            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonicalKey) {
+              entry.poster = normalizedUrl;
+              entry.updatedAt = nowIso;
+            }
+          });
+        });
+      });
+
+      saveStateToLocalStorage(false, true);
+
+      const savedTitle = targetItem.title;
+      closeEditPosterModal();
+      renderUpcoming();
+      renderLibrary();
+      renderWatched();
+
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        const refreshedItem = findMediaItemById(targetItem.id);
+        if (refreshedItem) {
+          showInfoModal(refreshedItem, false, true);
+        }
+      }
+
+      showToast(`Updated poster for "${savedTitle}".`, "success");
+    }
+
+    async function fetchLatestUpcomingMetadataForItem(item) {
+      if (!item || !item.title) return null;
+      const isTv = item.type === "TV Show";
+      const region = getRegionConfigForCountry().tmdbRegion;
+      let resolvedImdbId = extractImdbIdFromInput(item.imdb || item.imdbID || "");
+      let bestPoster = "";
+      let bestReleaseDate = "";
+      let bestYear = "";
+
+      // 1. Check OMDb by IMDb ID or title/year for latest official poster & release date
+      let omdbData = null;
+      if (resolvedImdbId) {
+        omdbData = await withTimeout(
+          fetchOmdbCached(`i=${encodeURIComponent(resolvedImdbId)}`),
+          4500,
+          "OMDb ID refresh"
+        ).catch(() => null);
+      }
+      if (!omdbData || omdbData.Response !== "True") {
+        const omdbType = isTv ? "series" : "movie";
+        const yearParam = /^\d{4}$/.test(String(item.year || "").slice(0, 4))
+          ? `&y=${encodeURIComponent(String(item.year).slice(0, 4))}`
+          : "";
+        omdbData = await withTimeout(
+          fetchOmdbCached(`t=${encodeURIComponent(item.title)}&type=${omdbType}${yearParam}`),
+          4500,
+          "OMDb title refresh"
+        ).catch(() => null);
+      }
+
+      if (omdbData && omdbData.Response === "True") {
+        if (!resolvedImdbId && omdbData.imdbID) {
+          resolvedImdbId = omdbData.imdbID;
+        }
+        if (omdbData.Poster && omdbData.Poster !== "N/A") {
+          bestPoster = omdbData.Poster;
+        }
+        if (omdbData.Year) {
+          const yMatch = String(omdbData.Year).match(/\d{4}/);
+          if (yMatch) bestYear = yMatch[0];
+        }
+        if (omdbData.Released && omdbData.Released !== "N/A") {
+          const parsedRel = new Date(omdbData.Released);
+          if (!isNaN(parsedRel.getTime())) {
+            bestReleaseDate = parsedRel.toISOString().split("T")[0];
+          }
+        }
+      }
+
+      // 2. Query TMDB (via IMDb ID or title search) for regional UK/country release date & high-res poster
+      let tmdbMediaType = isTv ? "tv" : "movie";
+      let tmdbId = null;
+
+      if (resolvedImdbId) {
+        const findData = await fetchTmdbJson(`/find/${encodeURIComponent(resolvedImdbId)}?external_source=imdb_id`, 4500);
+        if (!isTv && Array.isArray(findData?.movie_results) && findData.movie_results.length > 0) {
+          tmdbId = findData.movie_results[0].id;
+        } else if (isTv && Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
+          tmdbId = findData.tv_results[0].id;
+        } else if (Array.isArray(findData?.movie_results) && findData.movie_results.length > 0) {
+          tmdbMediaType = "movie";
+          tmdbId = findData.movie_results[0].id;
+        } else if (Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
+          tmdbMediaType = "tv";
+          tmdbId = findData.tv_results[0].id;
+        }
+      }
+
+      if (!tmdbId) {
+        const cleanYear = String(item.year || "").slice(0, 4);
+        const yearQuery = /^\d{4}$/.test(cleanYear)
+          ? (isTv ? `&first_air_date_year=${cleanYear}` : `&year=${cleanYear}`)
+          : "";
+        const searchData = await fetchTmdbJson(`/search/${tmdbMediaType}?query=${encodeURIComponent(item.title)}${yearQuery}`, 4500);
+        const results = Array.isArray(searchData?.results) ? searchData.results : [];
+        if (results.length > 0) {
+          tmdbId = results[0].id;
+        }
+      }
+
+      if (tmdbId) {
+        const appendParam = tmdbMediaType === "movie" ? "release_dates,external_ids" : "external_ids";
+        const detail = await fetchTmdbJson(`/${tmdbMediaType}/${tmdbId}?append_to_response=${appendParam}`, 4500);
+        if (detail) {
+          if (!resolvedImdbId && detail.external_ids?.imdb_id) {
+            resolvedImdbId = detail.external_ids.imdb_id;
+          }
+          if (detail.poster_path) {
+            bestPoster = `https://image.tmdb.org/t/p/w500${detail.poster_path}`;
+          }
+          if (tmdbMediaType === "movie") {
+            const relResults = Array.isArray(detail.release_dates?.results) ? detail.release_dates.results : [];
+            const regionEntry = relResults.find(r => r.iso_3166_1 === region) || relResults.find(r => r.iso_3166_1 === "GB") || relResults.find(r => r.iso_3166_1 === "US");
+            const theatricalOrDigital = Array.isArray(regionEntry?.release_dates)
+              ? (regionEntry.release_dates.find(d => d.type === 3 || d.type === 4) || regionEntry.release_dates[0])
+              : null;
+            const rawDate = theatricalOrDigital?.release_date || detail.release_date || "";
+            if (rawDate && /^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+              bestReleaseDate = rawDate.slice(0, 10);
+              bestYear = bestReleaseDate.slice(0, 4);
+            }
+          } else {
+            const nextAir = detail.next_episode_to_air?.air_date || detail.first_air_date || "";
+            if (nextAir && /^\d{4}-\d{2}-\d{2}/.test(nextAir)) {
+              bestReleaseDate = nextAir.slice(0, 10);
+              bestYear = bestReleaseDate.slice(0, 4);
+            }
+          }
+        }
+      }
+
+      if (!bestPoster && !bestReleaseDate && !bestYear && !resolvedImdbId) {
+        return null;
+      }
+
+      return {
+        poster: bestPoster,
+        ukReleaseDate: bestReleaseDate,
+        year: bestYear,
+        imdbUrl: resolvedImdbId ? `https://www.imdb.com/title/${resolvedImdbId}/` : ""
+      };
+    }
+
+    async function refreshAllUpcomingReleases(manualTrigger = true) {
+      if (isRefreshingAllUpcoming) return;
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) return;
+
+      const itemsByCanonicalKey = new Map();
+      (appState.profiles || []).forEach(prof => {
+        if (!areProfilesInSameHousehold(activeProfile, prof)) return;
+        (prof.upcoming || []).forEach(item => {
+          if (!item || !item.title) return;
+          const key = getCanonicalMediaKey(item.title, item.type);
+          if (!itemsByCanonicalKey.has(key)) {
+            itemsByCanonicalKey.set(key, []);
+          }
+          itemsByCanonicalKey.get(key).push(item);
+        });
+      });
+
+      if (itemsByCanonicalKey.size === 0) {
+        if (manualTrigger) {
+          showToast("No upcoming releases to refresh.", "info");
+        }
+        return;
+      }
+
+      isRefreshingAllUpcoming = true;
+      const btn = document.getElementById("btnRefreshUpcomingReleases");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> Refreshing...`;
+      }
+
+      let updatedCount = 0;
+      const entries = Array.from(itemsByCanonicalKey.entries());
+      const nowIso = new Date().toISOString();
+
+      try {
+        for (let i = 0; i < entries.length; i += 4) {
+          const batch = entries.slice(i, i + 4);
+          await Promise.all(batch.map(async ([, matchingItems]) => {
+            const sample = matchingItems[0];
+            const latest = await fetchLatestUpcomingMetadataForItem(sample);
+            if (!latest) return;
+
+            matchingItems.forEach(target => {
+              let itemChanged = false;
+              if (latest.poster && latest.poster !== target.poster) {
+                target.poster = latest.poster;
+                itemChanged = true;
+              }
+              if (latest.ukReleaseDate && latest.ukReleaseDate !== target.ukReleaseDate) {
+                target.ukReleaseDate = latest.ukReleaseDate;
+                itemChanged = true;
+              }
+              if (latest.year && latest.year !== String(target.year || "")) {
+                target.year = latest.year;
+                itemChanged = true;
+              }
+              if (latest.imdbUrl && !target.imdb) {
+                target.imdb = latest.imdbUrl;
+                itemChanged = true;
+              }
+              if (itemChanged) {
+                target.updatedAt = nowIso;
+                updatedCount++;
+              }
+            });
+          }));
+        }
+
+        saveStateToLocalStorage(false, true);
+        renderUpcoming();
+        renderLibrary();
+
+        if (manualTrigger) {
+          showToast(
+            updatedCount > 0
+              ? `Updated release dates & posters for ${updatedCount} upcoming title${updatedCount === 1 ? "" : "s"}.`
+              : `Checked ${entries.length} upcoming title${entries.length === 1 ? "" : "s"} — dates & posters are up to date.`,
+            "success"
+          );
+        }
+      } catch (e) {
+        console.warn("Upcoming releases refresh failed:", e);
+        if (manualTrigger) {
+          showToast("Could not refresh all upcoming titles right now.", "error");
+        }
+      } finally {
+        isRefreshingAllUpcoming = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Refresh Releases`;
+        }
+      }
     }
 
     async function refreshAllLibraryStreamingPlatforms(forceRefresh = false) {
@@ -6121,39 +6459,7 @@
       return fetchPromise;
     }
 
-    // --- TOAST NOTIFICATIONS & HTML ESCAPING ---
-    function showToast(message, type = "info") {
-      const container = document.getElementById("toastContainer");
-      if (!container) return;
-      const toast = document.createElement("div");
-      const borderColor = type === "error" ? "#ff4d4d" : (type === "success" ? "#23e274" : "var(--accent)");
-      const iconClass = type === "error" ? "fa-circle-exclamation" : (type === "success" ? "fa-circle-check" : "fa-circle-info");
-      toast.style.cssText = `
-        background-color: var(--bg-surface);
-        color: var(--text-main);
-        border: 1px solid ${borderColor};
-        border-left: 4px solid ${borderColor};
-        border-radius: var(--radius-md);
-        padding: 10px 14px;
-        font-size: 13px;
-        font-weight: 600;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        max-width: 340px;
-        pointer-events: auto;
-        animation: fadeIn 0.2s ease;
-      `;
-      toast.innerHTML = `<i class="fa-solid ${iconClass}" style="color: ${borderColor};"></i><span>${escapeHTML(message)}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transition = "opacity 0.25s ease";
-        setTimeout(() => toast.remove(), 260);
-      }, 3200);
-    }
-
+    // --- CORE HTML ESCAPING, POSTER LIGHTBOX, SEARCH & RATING HELPERS ---
     function escapeHTML(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -6178,7 +6484,6 @@
     };
     const handlePosterError = window.handlePosterError;
 
-    // --- ENLARGED POSTER LIGHTBOX & SCROLL/SEARCH HELPERS ---
     function openPosterLightbox(url, title) {
       const overlay = document.getElementById("posterLightboxOverlay");
       const imgEl = document.getElementById("posterLightboxImg");
@@ -6272,24 +6577,180 @@
       if (input) input.setAttribute("aria-expanded", isOpen ? "true" : "false");
     }
 
-    function handleImdbSearchKeydown(event) {
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      if (!dropdown || dropdown.style.display === "none" || !imdbSearchState.items.length) return;
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        imdbSearchState.highlightedIndex = (imdbSearchState.highlightedIndex + 1) % imdbSearchState.items.length;
-        renderImdbSearchResultsDropdown();
-      } else if (event.key === "ArrowUp") {
-        event.preventDefault();
-        imdbSearchState.highlightedIndex = (imdbSearchState.highlightedIndex - 1 + imdbSearchState.items.length) % imdbSearchState.items.length;
-        renderImdbSearchResultsDropdown();
-      } else if (event.key === "Enter" && imdbSearchState.highlightedIndex >= 0) {
-        event.preventDefault();
-        const chosen = imdbSearchState.items[imdbSearchState.highlightedIndex];
-        if (chosen && chosen.imdbID) selectLiveOmdbPrefill(chosen.imdbID);
-      } else if (event.key === "Escape") {
-        setImdbDropdownExpanded(false);
+    function formatStarRatingValue(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? String(num) : num.toFixed(1);
+    }
+
+    // --- TOAST NOTIFICATIONS ---
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      if (!container) return;
+      const toast = document.createElement("div");
+      const borderColor = type === "error" ? "#ff4d4d" : (type === "success" ? "#23e274" : "var(--accent)");
+      const iconClass = type === "error" ? "fa-circle-exclamation" : (type === "success" ? "fa-circle-check" : "fa-circle-info");
+      toast.style.cssText = `
+        background-color: var(--bg-surface);
+        color: var(--text-main);
+        border: 1px solid ${borderColor};
+        border-left: 4px solid ${borderColor};
+        border-radius: var(--radius-md);
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 340px;
+        pointer-events: auto;
+        animation: fadeIn 0.2s ease;
+      `;
+      toast.innerHTML = `<i class="fa-solid ${iconClass}" style="color: ${borderColor};"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    async function searchImdbPopularityOrder(effectiveTitle, typeFilter = "", effectiveYear = "", page = 1, signal = null) {
+      const tmdbKey = getEffectiveTmdbApiKey();
+      const queryLower = String(effectiveTitle || "").trim().toLowerCase();
+      if (!queryLower) return [];
+
+      const endpoint = typeFilter === "movie"
+        ? "/search/movie"
+        : (typeFilter === "series" ? "/search/tv" : "/search/multi");
+
+      const params = [
+        `query=${encodeURIComponent(effectiveTitle)}`,
+        `include_adult=false`,
+        `page=${page}`
+      ];
+      if (effectiveYear && /^\d{4}$/.test(effectiveYear)) {
+        if (typeFilter === "movie") params.push(`year=${effectiveYear}`);
+        else if (typeFilter === "series") params.push(`first_air_date_year=${effectiveYear}`);
       }
+
+      const [tmdbData, omdbData] = await Promise.all([
+        tmdbKey
+          ? fetchTmdbJson(`${endpoint}?${params.join("&")}`, 5000).catch(() => null)
+          : Promise.resolve(null),
+        fetchOmdbCached(
+          `s=${encodeURIComponent(effectiveTitle)}&page=${page}${typeFilter ? `&type=${encodeURIComponent(typeFilter)}` : ""}${effectiveYear && /^\d{4}$/.test(effectiveYear) ? `&y=${effectiveYear}` : ""}`,
+          signal
+        ).catch(() => null)
+      ]);
+
+      const omdbByTitleYear = new Map();
+      const omdbByTitle = new Map();
+      const omdbItems = (omdbData && omdbData.Response === "True" && Array.isArray(omdbData.Search)) ? omdbData.Search : [];
+      omdbItems.forEach((o, idx) => {
+        const tNorm = String(o.Title || "").trim().toLowerCase();
+        const yNorm = String(o.Year || "").slice(0, 4);
+        if (tNorm && yNorm && !omdbByTitleYear.has(`${tNorm}::${yNorm}`)) {
+          omdbByTitleYear.set(`${tNorm}::${yNorm}`, { ...o, _omdbRank: idx });
+        }
+        if (tNorm && !omdbByTitle.has(tNorm)) {
+          omdbByTitle.set(tNorm, { ...o, _omdbRank: idx });
+        }
+      });
+
+      const scoreTitleMatchAndPopularity = (title, popularity = 0, voteCount = 0, voteAvg = 0, yearStr = "") => {
+        const t = String(title || "").trim().toLowerCase();
+        let relevance = 0;
+        if (t === queryLower) relevance = 1000;
+        else if (t.startsWith(queryLower)) relevance = 450;
+        else if (t.includes(` ${queryLower}`)) relevance = 260;
+        else if (t.includes(queryLower)) relevance = 140;
+
+        if (effectiveYear && String(yearStr || "").startsWith(effectiveYear)) {
+          relevance += 300;
+        }
+
+        const popScore = Math.log10(Math.max(Number(popularity) || 0, 0) + 1) * 140;
+        const votesScore = Math.log10(Math.max(Number(voteCount) || 0, 0) + 1) * 185;
+        const qualityBoost = (Number(voteCount) >= 50 ? (Number(voteAvg) || 0) * 10 : 0);
+        return relevance + popScore + votesScore + qualityBoost;
+      };
+
+      const tmdbRaw = Array.isArray(tmdbData?.results) ? tmdbData.results : [];
+      const filteredTmdb = tmdbRaw.filter(r => {
+        const mt = endpoint === "/search/multi" ? r.media_type : (typeFilter === "series" ? "tv" : "movie");
+        if (mt !== "movie" && mt !== "tv") return false;
+        if (typeFilter === "movie" && mt !== "movie") return false;
+        if (typeFilter === "series" && mt !== "tv") return false;
+        if (effectiveYear && /^\d{4}$/.test(effectiveYear)) {
+          const d = String(r.release_date || r.first_air_date || "");
+          if (!d.startsWith(effectiveYear)) return false;
+        }
+        return true;
+      });
+
+      if (filteredTmdb.length > 0) {
+        const rankedTmdb = filteredTmdb.map(r => {
+          const mt = endpoint === "/search/multi" ? r.media_type : (typeFilter === "series" ? "tv" : "movie");
+          const isTv = mt === "tv";
+          const title = String(isTv ? (r.name || r.original_name || "") : (r.title || r.original_title || "")).trim();
+          const year = String(isTv ? (r.first_air_date || "") : (r.release_date || "")).slice(0, 4);
+          const poster = r.poster_path ? `https://image.tmdb.org/t/p/w185${r.poster_path}` : "";
+          const omdbMatch = omdbByTitleYear.get(`${title.toLowerCase()}::${year}`) || omdbByTitle.get(title.toLowerCase());
+
+          return {
+            Title: title,
+            Year: year,
+            Type: isTv ? "series" : "movie",
+            Poster: poster || (omdbMatch?.Poster && omdbMatch.Poster !== "N/A" ? omdbMatch.Poster : ""),
+            imdbID: omdbMatch?.imdbID || "",
+            tmdbId: r.id,
+            tmdbMediaType: mt,
+            popularity: Number(r.popularity || 0),
+            voteCount: Number(r.vote_count || 0),
+            voteAverage: Number(r.vote_average || 0),
+            _popularityScore: scoreTitleMatchAndPopularity(title, r.popularity, r.vote_count, r.vote_average, year)
+          };
+        });
+
+        // Append any OMDb hits not already present in TMDB results
+        const seenKeys = new Set(rankedTmdb.map(i => `${i.Title.toLowerCase()}::${i.Type}`));
+        omdbItems.forEach((o, idx) => {
+          const tNorm = String(o.Title || "").trim().toLowerCase();
+          const key = `${tNorm}::${o.Type || "movie"}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            rankedTmdb.push({
+              Title: o.Title,
+              Year: String(o.Year || "").slice(0, 4),
+              Type: o.Type || "movie",
+              Poster: o.Poster && o.Poster !== "N/A" ? o.Poster : "",
+              imdbID: o.imdbID || "",
+              _popularityScore: scoreTitleMatchAndPopularity(o.Title, 0, 0, 0, o.Year) - (idx * 12)
+            });
+          }
+        });
+
+        rankedTmdb.sort((a, b) => b._popularityScore - a._popularityScore);
+        return {
+          items: rankedTmdb,
+          totalResults: Math.max(Number(tmdbData?.total_results || 0), rankedTmdb.length)
+        };
+      }
+
+      if (omdbItems.length > 0) {
+        const rankedOmdb = omdbItems.map((o, idx) => ({
+          ...o,
+          _popularityScore: scoreTitleMatchAndPopularity(o.Title, 0, 0, 0, o.Year) - (idx * 15)
+        }));
+        rankedOmdb.sort((a, b) => b._popularityScore - a._popularityScore);
+        return {
+          items: rankedOmdb,
+          totalResults: parseInt(omdbData.totalResults, 10) || rankedOmdb.length
+        };
+      }
+
+      return { items: [], totalResults: 0 };
     }
 
     function searchProfileFav(query, inputId, mediaType) {
@@ -6311,10 +6772,10 @@
       setTimeout(async () => {
         if (controller.signal.aborted) return;
         try {
-          const typeParam = mediaType === "series" ? "&type=series" : (mediaType === "movie" ? "&type=movie" : "");
-          const data = await fetchOmdbCached(`s=${encodeURIComponent(q)}${typeParam}`, controller.signal);
-          if (data && data.Response === "True" && Array.isArray(data.Search)) {
-            box.innerHTML = data.Search.slice(0, 6).map(hit => {
+          const parsed = parseTitleAndYearHint(q);
+          const ranked = await searchImdbPopularityOrder(parsed.title, mediaType, parsed.year, 1, controller.signal);
+          if (ranked && Array.isArray(ranked.items) && ranked.items.length > 0) {
+            box.innerHTML = ranked.items.slice(0, 6).map(hit => {
               const safeTitle = String(hit.Title || "").replace(/'/g, "\\'");
               return `
                 <div class="imdb-search-item" onmousedown="document.getElementById('${inputId}').value='${safeTitle}'; document.getElementById('${inputId}-suggestions').style.display='none';">
@@ -6407,6 +6868,7 @@
         closeAddMediaModal();
         closeRateModal();
         closeEditPlatformsModal();
+        closeEditPosterModal();
         closeProfileInfoModal();
         closeDeleteConfirmModal();
         setImdbDropdownExpanded(false);
@@ -6429,6 +6891,8 @@
           appState.pendingWatchedId = null;
         } else if (e.target.id === "editPlatformsModal") {
           quickPlatformsTargetId = null;
+        } else if (e.target.id === "editPosterModal") {
+          quickPosterTargetId = null;
         } else if (e.target.id === "confirmDeleteModal") {
           pendingDeleteTarget = null;
         }
@@ -8992,19 +9456,21 @@
           const effectiveTitle = parsed.title;
           const effectiveYear = yearInputVal || parsed.year;
 
-          const queryParams = [`s=${encodeURIComponent(effectiveTitle)}`, `page=${page}`];
-          if (typeFilter) queryParams.push(`type=${encodeURIComponent(typeFilter)}`);
-          if (effectiveYear && /^\d{4}$/.test(effectiveYear)) queryParams.push(`y=${effectiveYear}`);
+          const rankedSearch = await searchImdbPopularityOrder(effectiveTitle, typeFilter, effectiveYear, page, controller.signal);
 
-          const data = await fetchOmdbCached(queryParams.join("&"), controller.signal);
-
-          if (data && data.Response === "True" && Array.isArray(data.Search)) {
-            const totalResults = parseInt(data.totalResults, 10) || data.Search.length;
+          if (rankedSearch && Array.isArray(rankedSearch.items) && rankedSearch.items.length > 0) {
+            const totalResults = rankedSearch.totalResults || rankedSearch.items.length;
             const prevItems = (page > 1 && imdbSearchState.query === rawQuery && imdbSearchState.type === typeFilter && imdbSearchState.year === effectiveYear)
               ? imdbSearchState.items
               : [];
-            const seenIds = new Set(prevItems.map(i => i.imdbID));
-            const mergedItems = [...prevItems, ...data.Search.filter(i => !seenIds.has(i.imdbID))];
+            const seenKeys = new Set(prevItems.map(i => i.imdbID || `${i.tmdbMediaType}:${i.tmdbId}`));
+            const mergedItems = [
+              ...prevItems,
+              ...rankedSearch.items.filter(i => {
+                const k = i.imdbID || `${i.tmdbMediaType}:${i.tmdbId}`;
+                return !seenKeys.has(k);
+              })
+            ];
 
             imdbSearchState = {
               query: rawQuery,
@@ -9037,10 +9503,9 @@
               imdbSearchState.items = [];
               imdbSearchState.totalResults = 0;
               if (statusEl) statusEl.textContent = "0 matches";
-              const apiError = (data && data.Error) ? data.Error : "No matches found";
               dropdown.innerHTML = `
                 <div style="padding: 12px; font-size: 12px; color: var(--text-muted); line-height: 1.5; text-align: center;">
-                  <strong>${escapeHTML(apiError)}</strong><br>
+                  <strong>No matches found</strong><br>
                   Try adding the release year (e.g. <code>${escapeHTML(effectiveTitle)} 2024</code>), filtering by Type, or pasting an IMDb ID like <code>tt1375666</code>.
                 </div>
               `;
@@ -9050,20 +9515,32 @@
         } catch (err) {
           if (err.name === "AbortError") return;
           if (statusEl) statusEl.textContent = "Connection error";
-          dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: #ff6b6b; text-align: center;">Connection error reaching OMDb API. Fill details manually below.</div>`;
+          dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: #ff6b6b; text-align: center;">Connection error reaching search API. Fill details manually below.</div>`;
           setImdbDropdownExpanded(true);
         }
       }, page > 1 ? 0 : 250);
     }
 
-    async function selectLiveOmdbPrefill(imdbID) {
+    async function selectLiveOmdbPrefill(imdbID, tmdbId = null, tmdbMediaType = null) {
       const dropdown = document.getElementById("imdbSearchDropdown");
       const statusEl = document.getElementById("imdbSearchLiveStatus");
       dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading full title metadata...</div>`;
       if (statusEl) statusEl.textContent = "Loading details...";
 
       try {
-        const data = await fetchOmdbCached(`i=${encodeURIComponent(imdbID)}&plot=full`);
+        let resolvedImdbId = extractImdbIdFromInput(imdbID || "");
+        let tmdbFallbackDetail = null;
+
+        if (!resolvedImdbId && tmdbId && (tmdbMediaType === "movie" || tmdbMediaType === "tv")) {
+          tmdbFallbackDetail = await fetchTmdbJson(`/${tmdbMediaType}/${tmdbId}?append_to_response=external_ids,release_dates,content_ratings`, 5500);
+          if (tmdbFallbackDetail?.external_ids?.imdb_id) {
+            resolvedImdbId = tmdbFallbackDetail.external_ids.imdb_id;
+          }
+        }
+
+        const data = resolvedImdbId
+          ? await fetchOmdbCached(`i=${encodeURIComponent(resolvedImdbId)}&plot=full`)
+          : null;
 
         if (data && data.Response === "True") {
           const isSeries = (data.Type === "series");
@@ -9185,13 +9662,50 @@
           }
           if (statusEl) statusEl.textContent = "Prefilled ✓";
           showToast(`Prefilled "${data.Title}" from OMDb`, "success");
+        } else if (tmdbFallbackDetail && tmdbFallbackDetail.id) {
+          const isSeries = tmdbMediaType === "tv";
+          const mappedType = isSeries ? "TV Show" : "Movie";
+          const titleVal = isSeries
+            ? (tmdbFallbackDetail.name || tmdbFallbackDetail.original_name || "")
+            : (tmdbFallbackDetail.title || tmdbFallbackDetail.original_title || "");
+          const dateVal = isSeries ? (tmdbFallbackDetail.first_air_date || "") : (tmdbFallbackDetail.release_date || "");
+          const mappedYear = dateVal.slice(0, 4) || String(new Date().getFullYear());
+          const totalS = Number(tmdbFallbackDetail.number_of_seasons || 1);
+          const mappedLength = isSeries
+            ? `${totalS} ${totalS === 1 ? "Season" : "Seasons"}`
+            : (tmdbFallbackDetail.runtime ? `${tmdbFallbackDetail.runtime} mins` : "120 mins");
+          const mappedGenres = Array.isArray(tmdbFallbackDetail.genres) && tmdbFallbackDetail.genres.length > 0
+            ? tmdbFallbackDetail.genres.map(g => g.name).join(", ")
+            : "Drama";
+          const mappedDesc = tmdbFallbackDetail.overview || "Overview retrieved from TMDB.";
+          const mappedPoster = tmdbFallbackDetail.poster_path ? `https://image.tmdb.org/t/p/w500${tmdbFallbackDetail.poster_path}` : "";
+
+          document.getElementById("mediaInputTitle").value = titleVal;
+          document.getElementById("mediaInputType").value = mappedType;
+          toggleTypeFormLabels();
+          document.getElementById("mediaInputYear").value = mappedYear;
+          document.getElementById("mediaInputLength").value = mappedLength;
+          document.getElementById("mediaInputAge").value = isSeries ? "15" : "12A";
+          setModalSelectedGenres(mappedGenres);
+          document.getElementById("mediaInputImdb").value = resolvedImdbId ? `https://www.imdb.com/title/${resolvedImdbId}/` : "";
+          document.getElementById("mediaInputDesc").value = mappedDesc;
+          document.getElementById("mediaInputPoster").value = mappedPoster;
+          updateAddMediaLivePreview();
+
+          const tmdbRes = await fetchTmdbWatchProvidersByTitle(titleVal, mappedYear, mappedType);
+          const detectedPlats = tmdbRes?.platforms || [];
+          modalDetectedPlatforms = detectedPlats;
+          setModalPlatformCheckboxes(detectedPlats);
+
+          if (statusEl) statusEl.textContent = "Prefilled ✓";
+          showToast(`Prefilled "${titleVal}"`, "success");
         } else {
           if (statusEl) statusEl.textContent = "Load failed";
           showToast("Could not retrieve full details for that title.", "error");
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = "Load error";
-        showToast("Error retrieving details from OMDb.", "error");
+        showToast("Error retrieving details.", "error");
       }
 
       document.getElementById("imdbSearchInput").value = "";
@@ -9403,6 +9917,28 @@
         updateDbStatusBadge();
         applySyncedStateToUI(false);
         showToast("Running in Local Storage Mode. Sign in anytime via the bottom-left badge.", "info");
+      }
+    }
+
+    function handleImdbSearchKeydown(event) {
+      const dropdown = document.getElementById("imdbSearchDropdown");
+      if (!dropdown || dropdown.style.display === "none" || !imdbSearchState.items.length) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        imdbSearchState.highlightedIndex = (imdbSearchState.highlightedIndex + 1) % imdbSearchState.items.length;
+        renderImdbSearchResultsDropdown();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        imdbSearchState.highlightedIndex = (imdbSearchState.highlightedIndex - 1 + imdbSearchState.items.length) % imdbSearchState.items.length;
+        renderImdbSearchResultsDropdown();
+      } else if (event.key === "Enter" && imdbSearchState.highlightedIndex >= 0) {
+        event.preventDefault();
+        const chosen = imdbSearchState.items[imdbSearchState.highlightedIndex];
+        if (chosen) {
+          selectLiveOmdbPrefill(chosen.imdbID || "", chosen.tmdbId || null, chosen.tmdbMediaType || null);
+        }
+      } else if (event.key === "Escape") {
+        setImdbDropdownExpanded(false);
       }
     }
 
@@ -12431,6 +12967,9 @@
               <button type="button" class="btn-card-action btn-mark-watched" onclick="promoteUpcomingToLibrary(${item.id})" title="Move to Library">
                 <i class="fa-solid fa-plus"></i> To Library
               </button>
+              <button type="button" class="btn-card-action btn-edit-platforms" onclick="openEditPosterModal(${item.id})" title="Update Poster URL" aria-label="Update Poster URL">
+                <i class="fa-solid fa-image"></i>
+              </button>
               <button type="button" class="btn-card-action" style="flex: 0 0 32px;" onclick="requestDeleteFromLibrary(${item.id})" title="Delete">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
@@ -12442,232 +12981,269 @@
       container.replaceChildren(fragment);
     }
 
-    function switchInsightsScope(scope) {
-      appState.insightsScope = scope === "me" ? "me" : "household";
-      const btnMe = document.getElementById("btnInsightsScopeMe");
-      const btnHouse = document.getElementById("btnInsightsScopeHouse");
-      const header = document.getElementById("insightsHeaderTitle");
-      if (btnMe && btnHouse) {
-        if (appState.insightsScope === "me") {
-          btnMe.style.backgroundColor = "var(--accent)";
-          btnMe.style.color = "#fff";
-          btnHouse.style.backgroundColor = "transparent";
-          btnHouse.style.color = "var(--text-muted)";
-        } else {
-          btnHouse.style.backgroundColor = "var(--accent)";
-          btnHouse.style.color = "#fff";
-          btnMe.style.backgroundColor = "transparent";
-          btnMe.style.color = "var(--text-muted)";
-        }
-      }
-      if (header) {
-        header.innerHTML = appState.insightsScope === "me"
-          ? `<i class="fa-solid fa-chart-pie"></i> Personal Insights`
-          : `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
-      }
-      renderInsights();
-    }
-
-    function renderInsights() {
-      const activeProfile = getActiveProfile();
-      const scope = appState.insightsScope || "household";
-      const consolidated = getConsolidatedHouseholdWatched();
-
-      const items = scope === "me" && activeProfile
-        ? consolidated.filter(i => i._activeMemberEntry && i._activeMemberEntry.rating > 0)
-        : consolidated;
-
-      const totalEl = document.getElementById("insightsTotalWatched");
-      const avgEl = document.getElementById("insightsAvgRating");
-      const genreEl = document.getElementById("insightsTopGenre");
-      const favEl = document.getElementById("insightsCrowdFavorite");
-      const genreDistEl = document.getElementById("insightsGenreDistribution");
-      const ratingBreakEl = document.getElementById("insightsRatingBreakdown");
-      const debateGridEl = document.getElementById("householdDebateCardsGrid");
-
-      if (totalEl) totalEl.textContent = String(items.length);
-
-      const scoredItems = items.map(i => {
-        const s = scope === "me" && i._activeMemberEntry ? Number(i._activeMemberEntry.rating) || 0 : (Number(i._avgRating) || 0);
-        return { item: i, score: s };
-      }).filter(x => x.score > 0);
-
-      const avgScore = scoredItems.length > 0
-        ? scoredItems.reduce((sum, x) => sum + x.score, 0) / scoredItems.length
-        : 0;
-      if (avgEl) avgEl.textContent = `${avgScore.toFixed(1)} ★`;
-
-      const genreCounts = {};
-      items.forEach(i => {
-        const gList = Array.isArray(i.genres) ? i.genres : String(i.genres || "").split(",").map(s => s.trim());
-        gList.forEach(g => {
-          if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
-        });
-      });
-
-      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
-      if (genreEl) genreEl.textContent = sortedGenres[0] ? sortedGenres[0][0] : "-";
-
-      const topPick = [...scoredItems].sort((a, b) => b.score - a.score)[0];
-      if (favEl) favEl.textContent = topPick ? `${topPick.item.title} (${topPick.score.toFixed(1)}★)` : "-";
-
-      if (genreDistEl) {
-        if (sortedGenres.length === 0) {
-          genreDistEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Mark titles as watched to unlock genre insights.</div>`;
-        } else {
-          const maxG = sortedGenres[0][1] || 1;
-          genreDistEl.innerHTML = sortedGenres.slice(0, 6).map(([g, count]) => `
-            <div class="bar-chart-row">
-              <div class="bar-chart-label-row"><span>${escapeHTML(g)}</span><span>${count}</span></div>
-              <div class="bar-chart-track"><div class="bar-chart-fill" style="width: ${Math.round((count / maxG) * 100)}%;"></div></div>
-            </div>
-          `).join("");
-        }
-      }
-
-      if (ratingBreakEl) {
-        const buckets = [
-          { label: "Masterpiece (9 - 10★)", count: scoredItems.filter(x => x.score >= 9).length },
-          { label: "Great (7 - 8.5★)", count: scoredItems.filter(x => x.score >= 7 && x.score < 9).length },
-          { label: "Good (5 - 6.5★)", count: scoredItems.filter(x => x.score >= 5 && x.score < 7).length },
-          { label: "Mixed / Low (< 5★)", count: scoredItems.filter(x => x.score < 5).length }
-        ];
-        const maxB = Math.max(...buckets.map(b => b.count), 1);
-        ratingBreakEl.innerHTML = buckets.map(b => `
-          <div class="bar-chart-row">
-            <div class="bar-chart-label-row"><span>${b.label}</span><span>${b.count}</span></div>
-            <div class="bar-chart-track"><div class="bar-chart-fill" style="width: ${Math.round((b.count / maxB) * 100)}%;"></div></div>
-          </div>
-        `).join("");
-      }
-
-      if (debateGridEl) {
-        const libCount = getHouseholdLibrary().length;
-        const members = getHouseholdMemberProfiles();
-
-        let biggestSplitItem = null;
-        let biggestSpread = 0;
-        let splitDetailNote = "";
-
-        const memberRatingStats = new Map();
-        members.forEach(m => {
-          memberRatingStats.set(String(m.id), { name: m.name, sum: 0, count: 0 });
-        });
-
-        consolidated.forEach(entry => {
-          const ratedMembers = (entry._memberRatings || []).filter(mr => Number(mr.rating) > 0);
-          ratedMembers.forEach(mr => {
-            const key = String(mr.profileId);
-            if (!memberRatingStats.has(key)) {
-              memberRatingStats.set(key, { name: mr.name, sum: 0, count: 0 });
-            }
-            const stat = memberRatingStats.get(key);
-            stat.sum += Number(mr.rating);
-            stat.count += 1;
-          });
-
-          if (ratedMembers.length >= 2) {
-            const sortedByScore = [...ratedMembers].sort((a, b) => b.rating - a.rating);
-            const highest = sortedByScore[0];
-            const lowest = sortedByScore[sortedByScore.length - 1];
-            const spread = highest.rating - lowest.rating;
-            if (spread > biggestSpread) {
-              biggestSpread = spread;
-              biggestSplitItem = entry;
-              splitDetailNote = `${highest.name} gave ${formatStarRatingValue(highest.rating)}★ vs ${lowest.name}'s ${formatStarRatingValue(lowest.rating)}★ (${spread.toFixed(1)}★ gap).`;
-            }
-          }
-        });
-
-        const activeCritics = Array.from(memberRatingStats.values())
-          .filter(s => s.count > 0)
-          .map(s => ({ name: s.name, avg: s.sum / s.count, count: s.count }))
-          .sort((a, b) => b.avg - a.avg);
-
-        let criticCardTitle = "Awaiting Ratings";
-        let criticCardNote = "Rate watched titles across profiles to compare household tastes.";
-        if (activeCritics.length >= 2) {
-          const generous = activeCritics[0];
-          const tough = activeCritics[activeCritics.length - 1];
-          criticCardTitle = `${escapeHTML(generous.name)} (${generous.avg.toFixed(1)}★)`;
-          criticCardNote = `Most generous rater vs ${escapeHTML(tough.name)} averaging ${tough.avg.toFixed(1)}★ across ${tough.count} title${tough.count === 1 ? "" : "s"}.`;
-        } else if (activeCritics.length === 1) {
-          const solo = activeCritics[0];
-          criticCardTitle = `${escapeHTML(solo.name)} (${solo.avg.toFixed(1)}★)`;
-          criticCardNote = `Rated ${solo.count} watched title${solo.count === 1 ? "" : "s"} so far.`;
-        }
-
-        debateGridEl.innerHTML = `
-          <div class="debate-card">
-            <div class="debate-card-label"><i class="fa-solid fa-layer-group"></i> Watchlist Backlog</div>
-            <div class="debate-card-value">${libCount} Queued Title${libCount === 1 ? "" : "s"}</div>
-            <div class="debate-card-note">Ready for your next Randomizer spin across ${members.length} household profile${members.length === 1 ? "" : "s"}.</div>
-          </div>
-          <div class="debate-card">
-            <div class="debate-card-label"><i class="fa-solid fa-trophy"></i> Highest Rated Pick</div>
-            <div class="debate-card-value">${topPick ? escapeHTML(topPick.item.title) : "No Ratings Yet"}</div>
-            <div class="debate-card-note">${topPick ? `Rated ${topPick.score.toFixed(1)} / 10 stars.` : "Rate watched movies and TV shows to crown a household winner."}</div>
-          </div>
-          <div class="debate-card">
-            <div class="debate-card-label"><i class="fa-solid fa-bolt"></i> Biggest Household Split</div>
-            <div class="debate-card-value">${biggestSplitItem ? escapeHTML(biggestSplitItem.title) : "All In Agreement"}</div>
-            <div class="debate-card-note">${biggestSplitItem ? escapeHTML(splitDetailNote) : "Rate the same titles on 2+ profiles to spot your biggest household debate."}</div>
-          </div>
-          <div class="debate-card">
-            <div class="debate-card-label"><i class="fa-solid fa-scale-balanced"></i> Generous vs Toughest Critic</div>
-            <div class="debate-card-value">${criticCardTitle}</div>
-            <div class="debate-card-note">${criticCardNote}</div>
-          </div>
-        `;
-      }
-    }
-
     function renderImdbSearchResultsDropdown() {
       const dropdown = document.getElementById("imdbSearchDropdown");
       const statusEl = document.getElementById("imdbSearchLiveStatus");
       if (!dropdown) return;
 
+      const items = imdbSearchState.items || [];
+      const total = imdbSearchState.totalResults || items.length;
       if (statusEl) {
-        statusEl.textContent = `${imdbSearchState.totalResults} match${imdbSearchState.totalResults === 1 ? "" : "es"}`;
+        statusEl.textContent = items.length > 0 ? `${items.length} of ${total}` : "";
       }
 
-      dropdown.innerHTML = imdbSearchState.items.map(item => `
-        <div class="imdb-search-item" onmousedown="selectLiveOmdbPrefill('${escapeHTML(item.imdbID)}')">
-          <span class="imdb-search-title">${escapeHTML(item.Title)}</span>
-          <span class="imdb-search-meta">${escapeHTML(item.Year || "")} • ${escapeHTML(item.Type || "")}</span>
-        </div>
-      `).join("");
+      if (items.length === 0) {
+        setImdbDropdownExpanded(false);
+        return;
+      }
+
+      const rowsHTML = items.map((hit, idx) => {
+        const isHighlighted = idx === imdbSearchState.highlightedIndex;
+        const typeLabel = hit.Type === "series" ? "TV Series" : "Movie";
+        const ratingPart = Number(hit.voteAverage) > 0 ? ` • ★ ${Number(hit.voteAverage).toFixed(1)}` : "";
+        const safeImdbId = String(hit.imdbID || "").replace(/'/g, "\\'");
+        const safeTmdbId = hit.tmdbId ? Number(hit.tmdbId) : "null";
+        const safeTmdbType = hit.tmdbMediaType ? `'${String(hit.tmdbMediaType).replace(/'/g, "\\'")}'` : "null";
+        const posterThumb = hit.Poster
+          ? `<img src="${escapeHTML(hit.Poster)}" alt="" onerror="handlePosterError(this)" style="width: 30px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #0b0c10;">`
+          : `<div style="width: 30px; height: 42px; border-radius: 4px; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-muted); font-size: 11px;"><i class="fa-solid fa-film"></i></div>`;
+
+        return `
+          <div
+            class="imdb-search-item"
+            role="option"
+            aria-selected="${isHighlighted ? "true" : "false"}"
+            style="${isHighlighted ? "background-color: rgba(0, 176, 255, 0.14);" : ""}"
+            onmousedown="selectLiveOmdbPrefill('${safeImdbId}', ${safeTmdbId}, ${safeTmdbType})"
+          >
+            ${posterThumb}
+            <div style="min-width: 0; flex: 1;">
+              <div class="imdb-search-title" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(hit.Title)}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">${escapeHTML(typeLabel)}${escapeHTML(ratingPart)}</div>
+            </div>
+            <span class="imdb-search-meta">${escapeHTML(hit.Year || "")}</span>
+          </div>
+        `;
+      }).join("");
+
+      const hasMore = items.length < total && imdbSearchState.query;
+      const loadMoreHTML = hasMore
+        ? `<div class="imdb-search-item" style="justify-content: center; color: var(--accent); font-weight: 700; font-size: 12px;" onmousedown="event.preventDefault(); searchImdbDatabase(imdbSearchState.query, imdbSearchState.page + 1)">
+             <i class="fa-solid fa-angles-down"></i> Load More Results
+           </div>`
+        : "";
+
+      dropdown.innerHTML = rowsHTML + loadMoreHTML;
       setImdbDropdownExpanded(true);
     }
 
+    function switchInsightsScope(scopeVal) {
+      appState.insightsScope = scopeVal === "me" ? "me" : "household";
+      renderInsights();
+    }
+
+    function renderInsights() {
+      const scope = appState.insightsScope || "household";
+      const btnMe = document.getElementById("btnInsightsScopeMe");
+      const btnHouse = document.getElementById("btnInsightsScopeHouse");
+      const headerTitle = document.getElementById("insightsHeaderTitle");
+
+      if (btnMe && btnHouse) {
+        btnMe.style.backgroundColor = scope === "me" ? "var(--accent)" : "transparent";
+        btnMe.style.color = scope === "me" ? "#fff" : "var(--text-muted)";
+        btnHouse.style.backgroundColor = scope === "household" ? "var(--accent)" : "transparent";
+        btnHouse.style.color = scope === "household" ? "#fff" : "var(--text-muted)";
+      }
+
+      const activeProfile = getActiveProfile();
+      if (headerTitle) {
+        headerTitle.innerHTML = scope === "me"
+          ? `<i class="fa-solid fa-chart-pie"></i> ${escapeHTML(activeProfile?.name || "My")} Insights`
+          : `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
+      }
+
+      const consolidated = getConsolidatedHouseholdWatched();
+      const targetItems = scope === "me" && activeProfile
+        ? consolidated.filter(item =>
+            (item._activeMemberEntry && item._activeMemberEntry.rating > 0) ||
+            item.watchedByProfileId === activeProfile.id
+          )
+        : consolidated;
+
+      const totalWatchedEl = document.getElementById("insightsTotalWatched");
+      const avgRatingEl = document.getElementById("insightsAvgRating");
+      const topGenreEl = document.getElementById("insightsTopGenre");
+      const crowdFavEl = document.getElementById("insightsCrowdFavorite");
+
+      if (totalWatchedEl) totalWatchedEl.textContent = String(targetItems.length);
+
+      let ratingSum = 0;
+      let ratedCount = 0;
+      let topTitle = "-";
+      let topTitleScore = 0;
+      const genreCounts = {};
+      const ratingBuckets = { "9–10 ★": 0, "7–8.5 ★": 0, "5–6.5 ★": 0, "1–4.5 ★": 0 };
+
+      targetItems.forEach(item => {
+        const score = scope === "me"
+          ? Number(item._activeMemberEntry?.rating || item.rating || 0)
+          : Number(item._avgRating || item.rating || 0);
+
+        if (score > 0) {
+          ratingSum += score;
+          ratedCount++;
+          if (score > topTitleScore) {
+            topTitleScore = score;
+            topTitle = item.title;
+          }
+          if (score >= 9) ratingBuckets["9–10 ★"]++;
+          else if (score >= 7) ratingBuckets["7–8.5 ★"]++;
+          else if (score >= 5) ratingBuckets["5–6.5 ★"]++;
+          else ratingBuckets["1–4.5 ★"]++;
+        }
+
+        const genresList = Array.isArray(item.genres)
+          ? item.genres
+          : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
+        genresList.forEach(g => {
+          genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+      });
+
+      if (avgRatingEl) {
+        avgRatingEl.textContent = ratedCount > 0 ? `${(ratingSum / ratedCount).toFixed(1)} ★` : "0.0 ★";
+      }
+
+      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
+      if (topGenreEl) {
+        topGenreEl.textContent = sortedGenres.length > 0 ? sortedGenres[0][0] : "-";
+      }
+      if (crowdFavEl) {
+        crowdFavEl.textContent = topTitle !== "-" ? `${topTitle} (${formatStarRatingValue(topTitleScore)}★)` : "-";
+      }
+
+      const genreDistEl = document.getElementById("insightsGenreDistribution");
+      if (genreDistEl) {
+        if (sortedGenres.length === 0) {
+          genreDistEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Watch and rate titles to unlock genre breakdowns.</div>`;
+        } else {
+          const maxG = sortedGenres[0][1] || 1;
+          genreDistEl.innerHTML = sortedGenres.slice(0, 6).map(([gName, cnt]) => {
+            const pct = Math.round((cnt / maxG) * 100);
+            return `
+              <div class="bar-chart-row">
+                <div class="bar-chart-label-row">
+                  <span>${escapeHTML(gName)}</span>
+                  <span style="color: var(--text-muted);">${cnt}</span>
+                </div>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      const ratingBreakEl = document.getElementById("insightsRatingBreakdown");
+      if (ratingBreakEl) {
+        if (ratedCount === 0) {
+          ratingBreakEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">No rated titles yet.</div>`;
+        } else {
+          ratingBreakEl.innerHTML = Object.entries(ratingBuckets).map(([label, cnt]) => {
+            const pct = Math.round((cnt / ratedCount) * 100);
+            return `
+              <div class="bar-chart-row">
+                <div class="bar-chart-label-row">
+                  <span>${label}</span>
+                  <span style="color: var(--text-muted);">${cnt} (${pct}%)</span>
+                </div>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      const debateGrid = document.getElementById("householdDebateCardsGrid");
+      if (debateGrid) {
+        const libItems = getHouseholdLibrary();
+        const members = getHouseholdMemberProfiles();
+        let biggestDivideTitle = "No Split Decisions Yet";
+        let biggestDivideNote = "Rate shared titles across multiple profiles to spot debates.";
+        let maxSpread = 0;
+
+        consolidated.forEach(item => {
+          const scores = (item._memberRatings || []).map(m => m.rating).filter(r => r > 0);
+          if (scores.length >= 2) {
+            const spread = Math.max(...scores) - Math.min(...scores);
+            if (spread > maxSpread) {
+              maxSpread = spread;
+              biggestDivideTitle = `${item.title} (${formatStarRatingValue(spread)}★ spread)`;
+              biggestDivideNote = `High of ${formatStarRatingValue(Math.max(...scores))}/10 vs low of ${formatStarRatingValue(Math.min(...scores))}/10.`;
+            }
+          }
+        });
+
+        debateGrid.innerHTML = `
+          <div class="debate-card">
+            <div class="debate-card-label"><i class="fa-solid fa-fire-flame-curved"></i> Biggest Household Divide</div>
+            <div class="debate-card-value">${escapeHTML(biggestDivideTitle)}</div>
+            <div class="debate-card-note">${escapeHTML(biggestDivideNote)}</div>
+          </div>
+          <div class="debate-card">
+            <div class="debate-card-label"><i class="fa-solid fa-layer-group"></i> Backlog Queue</div>
+            <div class="debate-card-value">${libItems.length} Unwatched Title${libItems.length === 1 ? "" : "s"}</div>
+            <div class="debate-card-note">Ready in your library across ${members.length} household profile${members.length === 1 ? "" : "s"}.</div>
+          </div>
+          <div class="debate-card">
+            <div class="debate-card-label"><i class="fa-solid fa-trophy"></i> Highest Rated Pick</div>
+            <div class="debate-card-value">${escapeHTML(topTitle)}</div>
+            <div class="debate-card-note">${topTitleScore > 0 ? `Scored ${formatStarRatingValue(topTitleScore)} / 10 in your watched vault.` : "Rate watched titles to crown a winner."}</div>
+          </div>
+        `;
+      }
+    }
+
     function exportWatchlistData() {
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `roll-the-credits-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("Watchlist backup exported.", "success");
+      try {
+        const snapshot = sanitizeLoadedState(appState);
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `roll-the-credits-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Watchlist backup downloaded!", "success");
+      } catch (e) {
+        showToast("Failed to export backup.", "error");
+      }
     }
 
     function triggerImportWatchlistBackup() {
       const input = document.getElementById("importBackupFileInput");
-      if (input) input.click();
+      if (input) {
+        input.value = "";
+        input.click();
+      }
     }
 
     function handleImportWatchlistBackupFile(event) {
-      const file = event.target?.files?.[0];
+      const file = event?.target?.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result || "{}"));
-          appState = sanitizeLoadedState(parsed);
-          saveStateToLocalStorage(false, true);
+          applyRemoteStatePayload(parsed);
           applySyncedStateToUI(false);
           showToast("Backup restored successfully!", "success");
-        } catch (e) {
+        } catch (err) {
           showToast("Invalid backup JSON file.", "error");
         }
       };
@@ -12675,33 +13251,23 @@
     }
 
     function triggerResetHousehold() {
-      pendingDeleteTarget = { id: "all", source: "reset-household" };
+      pendingDeleteTarget = { id: "reset", source: "reset-household" };
       const headlineEl = document.getElementById("deleteConfirmTitleName");
       if (headlineEl) {
-        headlineEl.innerText = "your entire household database (all profiles, libraries, and watched logs)";
+        headlineEl.innerText = "ALL profiles, library items, and watched logs";
       }
-      const confirmBtn = document.getElementById("btnConfirmDeleteAction");
-      if (confirmBtn) {
-        confirmBtn.innerText = "Reset Database";
-        confirmBtn.onclick = executePendingDelete;
-      }
+      document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
       document.getElementById("confirmDeleteModal").classList.add("open");
     }
 
     async function initializeApp() {
-      initOpeningSplash();
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const inviteParam = urlParams.get("invite");
-      if (inviteParam) {
-        pendingUrlInviteCode = inviteParam.trim().toUpperCase();
-      }
-
-      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY) || createFreshAppState();
-      applySystemSettingsToInputs();
-      applySyncedStateToUI(false);
-
-      let signedInOnInit = false;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const inviteParam = params.get("invite");
+        if (inviteParam) {
+          pendingUrlInviteCode = inviteParam.trim().toUpperCase();
+        }
+      } catch (e) {}
 
       if (window.supabase && typeof window.supabase.createClient === "function") {
         try {
@@ -12713,44 +13279,41 @@
             }
           });
 
-          supabaseClient.auth.onAuthStateChange((event, session) => {
+          supabaseClient.auth.onAuthStateChange(async (event, session) => {
             if (event === "PASSWORD_RECOVERY") {
-              signedInOnInit = true;
               openSupabaseAuthOverlay();
               switchAuthTab("recovery");
-            } else if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session && session.user) {
-              signedInOnInit = true;
-              onCloudUserAuthenticated(session.user);
-            } else if (event === "SIGNED_OUT") {
-              signedInOnInit = false;
-              isCloudConnected = false;
-              currentCloudUser = null;
-              isCloudHydrated = false;
-              appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || createFreshAppState();
-              updateDbStatusBadge();
-              applySyncedStateToUI(false);
-              openSupabaseAuthOverlay();
+              return;
+            }
+            if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user) {
+              await onCloudUserAuthenticated(session.user);
             }
           });
 
           const { session, user } = await resolveActiveCloudSession(false);
           if (session && session.access_token && user) {
-            signedInOnInit = true;
             await onCloudUserAuthenticated(user);
+            return;
           }
         } catch (err) {
-          console.warn("Supabase initialization warning:", err);
+          console.warn("Supabase client initialization error:", err);
         }
       }
 
+      isCloudConnected = false;
+      currentCloudUser = null;
+      appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY) || createFreshAppState();
       updateDbStatusBadge();
-      if (!signedInOnInit) {
-        openSupabaseAuthOverlay();
-      }
-      refreshAllLibraryStreamingPlatforms(false);
+      applySystemSettingsToInputs();
+      applySyncedStateToUI(false);
+      openSupabaseAuthOverlay();
     }
 
-    window.addEventListener("DOMContentLoaded", initializeApp);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initializeApp);
+    } else {
+      initializeApp();
+    }
   </script>
 </body>
 </html>
