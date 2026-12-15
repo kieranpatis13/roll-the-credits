@@ -125,6 +125,55 @@
       flex-shrink: 0;
     }
 
+    .brand-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .brand-menu-trigger {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      flex-shrink: 0;
+    }
+
+    .brand-menu-trigger:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .top-left-nav-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+      width: 220px;
+      z-index: 1200;
+      overflow: hidden;
+      padding: 6px 0;
+      animation: slideDown var(--transition-fast);
+    }
+
+    .top-left-nav-dropdown.open {
+      display: block;
+    }
+
     .brand-logo-icon {
       font-size: 24px;
       color: var(--brand);
@@ -3201,10 +3250,43 @@
   <div class="app-shell">
     <!-- Navigation Bar -->
     <header class="app-header">
-      <a href="#" class="brand-logo-container" onclick="event.preventDefault(); switchView('randomizer')">
-        <i class="fa-solid fa-clapperboard brand-logo-icon"></i>
-        <span class="brand-title">Roll the Credits</span>
-      </a>
+      <div class="brand-header-left">
+        <button type="button" class="brand-menu-trigger" id="btnTopLeftNavDropdown" onclick="toggleTopLeftNavDropdown(event)" title="More Navigation &amp; Quick Actions" aria-label="More Navigation and Quick Actions" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <a href="#" class="brand-logo-container" onclick="event.preventDefault(); closeTopLeftNavDropdown(); switchView('randomizer')">
+          <i class="fa-solid fa-clapperboard brand-logo-icon"></i>
+          <span class="brand-title">Roll the Credits</span>
+        </a>
+
+        <div id="topLeftNavDropdown" class="top-left-nav-dropdown" onclick="event.stopPropagation()">
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('library');">
+            <i class="fa-solid fa-plus" style="font-size: 12px; color: var(--brand);"></i> Add Title to Library
+          </div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('upcoming');">
+            <i class="fa-solid fa-calendar-plus" style="font-size: 12px; color: var(--accent);"></i> Add Upcoming Release
+          </div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('randomizer'); setTimeout(() => triggerRandomization(), 60);">
+            <i class="fa-solid fa-shuffle" style="font-size: 12px; color: var(--accent);"></i> Quick Spin Randomizer
+          </div>
+          <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('suggested');">
+            <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: var(--accent);"></i> Suggested For You
+          </div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('upcoming');">
+            <i class="fa-solid fa-calendar-days" style="font-size: 12px; color: var(--text-muted);"></i> Upcoming Releases
+          </div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('insights');">
+            <i class="fa-solid fa-chart-pie" style="font-size: 12px; color: var(--text-muted);"></i> Household Insights
+          </div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('profile');">
+            <i class="fa-solid fa-user" style="font-size: 12px; color: var(--text-muted);"></i> Profiles &amp; Favourites
+          </div>
+          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('settings');">
+            <i class="fa-solid fa-gear" style="font-size: 12px; color: var(--text-muted);"></i> System Settings
+          </div>
+        </div>
+      </div>
 
       <nav class="nav-tabs">
         <button type="button" class="nav-tab active" onclick="switchView('randomizer')">
@@ -3216,20 +3298,11 @@
         <button type="button" class="nav-tab" onclick="switchView('watched')">
           <i class="fa-solid fa-circle-check"></i> Watched
         </button>
-        <button type="button" class="nav-tab" onclick="switchView('suggested')">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
-        </button>
         <button type="button" class="nav-tab" onclick="switchView('upcoming')">
           <i class="fa-solid fa-calendar-plus"></i> Upcoming
         </button>
-        <button type="button" class="nav-tab" onclick="switchView('insights')">
-          <i class="fa-solid fa-chart-pie"></i> Insights
-        </button>
-        <button type="button" class="nav-tab" onclick="switchView('profile')">
-          <i class="fa-solid fa-user"></i> Profile
-        </button>
-        <button type="button" class="nav-tab" onclick="switchView('settings')">
-          <i class="fa-solid fa-gear"></i> Settings
+        <button type="button" class="nav-tab" onclick="switchView('suggested')">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
         </button>
       </nav>
 
@@ -3576,39 +3649,67 @@
       <section id="view-upcoming" class="app-view">
         <div class="section-title-bar">
           <h2 class="section-headline">
-            <span style="display: inline-flex; align-items: center; gap: 8px;">
-              <i class="fa-solid fa-calendar-plus"></i> Upcoming Releases
-            </span>
+            <i class="fa-solid fa-calendar-plus"></i> Upcoming Releases
             <span id="upcomingCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
           </h2>
-          <button type="button" class="btn btn-primary" onclick="openAddMediaModal('upcoming')">
-            <i class="fa-solid fa-plus"></i> Add Upcoming Title
-          </button>
+          <div class="section-actions-group">
+            <button type="button" class="btn btn-primary" onclick="openAddMediaModal('upcoming')">
+              <i class="fa-solid fa-plus"></i> Add Title
+            </button>
+          </div>
         </div>
 
-        <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 2 1 360px; min-width: 240px; position: relative;">
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
-            <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films &amp; TV shows..." oninput="syncClearSearchBtn('upcomingSearch', 'btnClearUpcomingSearch'); renderUpcoming()">
+        <!-- Clean Unified Search, Sort & Filters Bar -->
+        <div class="unified-toolbar">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass" style="pointer-events: none;"></i>
+            <input type="text" id="upcomingSearch" class="form-input" placeholder="Search upcoming films, TV shows, genres..." oninput="syncClearSearchBtn('upcomingSearch', 'btnClearUpcomingSearch'); renderUpcoming()">
             <button type="button" id="btnClearUpcomingSearch" class="btn-clear-search" onclick="clearSearchInput('upcomingSearch', 'btnClearUpcomingSearch', renderUpcoming)" title="Clear search" aria-label="Clear upcoming search">&times;</button>
           </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Type</span>
-            <select id="upcomingFilterType" class="form-select" onchange="renderUpcoming()">
-              <option value="all">All Types</option>
-              <option value="Movie">Movies</option>
-              <option value="TV Show">TV Shows</option>
+          <div class="toolbar-controls-cluster">
+            <select id="upcomingSortBy" class="form-select" aria-label="Sort Upcoming Releases" onchange="renderUpcoming()">
+              <option value="release-asc">Sort: Release (Soonest)</option>
+              <option value="release-desc">Sort: Release (Furthest)</option>
+              <option value="title-asc">Sort: Title (A-Z)</option>
             </select>
+
+            <button type="button" class="btn btn-secondary" onclick="toggleUpcomingFiltersDrawer()" id="btnToggleUpcomingFilters">
+              <i class="fa-solid fa-sliders"></i> Filters
+              <span id="upcomingActiveFilterBadge" class="filter-count-pill" style="display: none;">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Filters Drawer for Upcoming -->
+        <div id="upcomingFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 18px; animation: slideDown var(--transition-fast); width: 100%;">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+            <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">
+              <i class="fa-solid fa-filter" style="color: var(--accent); margin-right: 4px;"></i> Filter Upcoming Releases
+            </span>
+            <button type="button" id="btnResetUpcomingFilters" onclick="resetUpcomingFilters()" style="display: none; background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">
+              Reset All
+            </button>
           </div>
 
-          <div class="filter-group">
-            <span class="filter-label">Sort By</span>
-            <select id="upcomingSortBy" class="form-select" onchange="renderUpcoming()">
-              <option value="release-asc">UK Release (Soonest)</option>
-              <option value="release-desc">UK Release (Furthest)</option>
-              <option value="title-asc">Title (A-Z)</option>
-            </select>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; width: 100%;">
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Media Type</span>
+              <select id="upcomingFilterType" class="form-select" onchange="renderUpcoming()" style="width: 100%;">
+                <option value="all">All Types</option>
+                <option value="Movie">Movies</option>
+                <option value="TV Show">TV Shows</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Availability</span>
+              <select id="upcomingFilterStatus" class="form-select" onchange="renderUpcoming()" style="width: 100%;">
+                <option value="all">All Upcoming &amp; Out Now</option>
+                <option value="countdown">Counting Down</option>
+                <option value="out-now">Out Now / Today</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -6300,6 +6401,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        closeTopLeftNavDropdown();
         closePosterLightbox();
         closeInfoModal();
         closeAddMediaModal();
@@ -6315,6 +6417,9 @@
     });
 
     document.addEventListener("click", (e) => {
+      if (!e.target.closest(".brand-header-left")) {
+        closeTopLeftNavDropdown();
+      }
       if (e.target && e.target.classList && e.target.classList.contains("modal-overlay") && e.target.id !== "supabaseAuthOverlay") {
         e.target.classList.remove("open");
         if (e.target.id === "addMediaModal") {
@@ -10253,8 +10358,32 @@
       scrollWindowToTop();
     }
 
+    function toggleTopLeftNavDropdown(event) {
+      if (event) event.stopPropagation();
+      const dd = document.getElementById("topLeftNavDropdown");
+      const btn = document.getElementById("btnTopLeftNavDropdown");
+      if (!dd) return;
+      const isOpen = dd.classList.contains("open");
+      if (isOpen) {
+        closeTopLeftNavDropdown();
+      } else {
+        const headerDd = document.getElementById("headerProfileDropdown");
+        if (headerDd) headerDd.style.display = "none";
+        dd.classList.add("open");
+        if (btn) btn.setAttribute("aria-expanded", "true");
+      }
+    }
+
+    function closeTopLeftNavDropdown() {
+      const dd = document.getElementById("topLeftNavDropdown");
+      const btn = document.getElementById("btnTopLeftNavDropdown");
+      if (dd) dd.classList.remove("open");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+
     function toggleProfileDropdown(event) {
       if (event) event.stopPropagation();
+      closeTopLeftNavDropdown();
       const dd = document.getElementById("headerProfileDropdown");
       const listEl = document.getElementById("headerDropdownProfilesList");
       if (!dd) return;
@@ -10282,6 +10411,7 @@
     }
 
     document.addEventListener("click", () => {
+      closeTopLeftNavDropdown();
       const dd = document.getElementById("headerProfileDropdown");
       if (dd) dd.style.display = "none";
     });
@@ -10298,9 +10428,10 @@
       drawer.style.display = drawer.style.display === "none" ? "block" : "none";
     }
 
-    function formatStarRatingValue(val) {
-      const num = Number(val) || 0;
-      return Number.isInteger(num) ? String(num) : num.toFixed(1);
+    function toggleUpcomingFiltersDrawer() {
+      const drawer = document.getElementById("upcomingFiltersDrawer");
+      if (!drawer) return;
+      drawer.style.display = drawer.style.display === "none" ? "block" : "none";
     }
 
     function buildInteractiveStarBarHTML(currentVal, clickExprBuilder, fontSize = "14px") {
@@ -12123,6 +12254,7 @@
           diffDays
         };
       }
+
       if (diffDays === 0) {
         return {
           label: "Out Today",
@@ -12132,15 +12264,17 @@
           diffDays
         };
       }
+
       if (diffDays === 1) {
         return {
-          label: "Out Tomorrow (1d)",
+          label: "Tomorrow",
           statusClass: "",
           icon: "fa-hourglass-half",
           formattedDate,
           diffDays
         };
       }
+
       if (diffDays < 14) {
         return {
           label: `In ${diffDays} days`,
@@ -12150,17 +12284,19 @@
           diffDays
         };
       }
+
       if (diffDays < 60) {
         const weeks = Math.round(diffDays / 7);
         return {
-          label: `In ${weeks} week${weeks === 1 ? "" : "s"} (${diffDays}d)`,
+          label: `In ${weeks} week${weeks === 1 ? "" : "s"}`,
           statusClass: "",
           icon: "fa-hourglass-half",
           formattedDate,
           diffDays
         };
       }
-      const months = Math.max(1, Math.round(diffDays / 30.4375));
+
+      const months = Math.max(1, Math.round(diffDays / 30));
       return {
         label: `In ${months} month${months === 1 ? "" : "s"}`,
         statusClass: "",
@@ -12170,13 +12306,47 @@
       };
     }
 
+    function updateUpcomingFilterIndicator() {
+      const activeCount = [
+        document.getElementById("upcomingFilterType")?.value || "all",
+        document.getElementById("upcomingFilterStatus")?.value || "all"
+      ].filter(v => v !== "all").length;
+
+      const badge = document.getElementById("upcomingActiveFilterBadge");
+      const btn = document.getElementById("btnToggleUpcomingFilters");
+      const resetBtn = document.getElementById("btnResetUpcomingFilters");
+
+      if (badge) {
+        badge.textContent = String(activeCount);
+        badge.style.display = activeCount > 0 ? "inline-flex" : "none";
+      }
+      if (btn) {
+        btn.classList.toggle("btn-filter-active", activeCount > 0);
+      }
+      if (resetBtn) {
+        resetBtn.style.display = activeCount > 0 ? "inline-block" : "none";
+      }
+    }
+
+    function resetUpcomingFilters() {
+      ["upcomingFilterType", "upcomingFilterStatus"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "all";
+      });
+      renderUpcoming();
+    }
+
     function renderUpcoming() {
       const container = document.getElementById("upcomingContainer");
       if (!container) return;
 
       const searchQuery = (document.getElementById("upcomingSearch")?.value || "").toLowerCase().trim();
       const typeFilter = document.getElementById("upcomingFilterType")?.value || "all";
+      const statusFilter = document.getElementById("upcomingFilterStatus")?.value || "all";
       const sortBy = document.getElementById("upcomingSortBy")?.value || "release-asc";
+
+      updateUpcomingFilterIndicator();
+      container.className = "cards-grid size-compact";
 
       const allUpcoming = getHouseholdUpcoming();
       const filtered = allUpcoming.filter(item => {
@@ -12185,7 +12355,18 @@
           (item.desc || "").toLowerCase().includes(searchQuery) ||
           (Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "")).toLowerCase().includes(searchQuery);
         const matchesType = typeFilter === "all" || item.type === typeFilter;
-        return matchesSearch && matchesType;
+
+        let matchesStatus = true;
+        if (statusFilter !== "all") {
+          const meta = item.ukReleaseDate ? getUpcomingCountdownMeta(item.ukReleaseDate) : null;
+          if (statusFilter === "out-now") {
+            matchesStatus = Boolean(meta && (meta.diffDays <= 0));
+          } else if (statusFilter === "countdown") {
+            matchesStatus = Boolean(meta && meta.diffDays > 0);
+          }
+        }
+
+        return matchesSearch && matchesType && matchesStatus;
       });
 
       filtered.sort((a, b) => {
@@ -12197,7 +12378,11 @@
 
       const countBadge = document.getElementById("upcomingCountBadge");
       if (countBadge) {
-        countBadge.innerText = `${filtered.length} Title${filtered.length === 1 ? "" : "s"}`;
+        const totalUpcomingCount = allUpcoming.length;
+        const shownUpcomingCount = filtered.length;
+        countBadge.innerText = (shownUpcomingCount === totalUpcomingCount)
+          ? `${shownUpcomingCount} Title${shownUpcomingCount === 1 ? "" : "s"}`
+          : `${shownUpcomingCount} of ${totalUpcomingCount} Title${totalUpcomingCount === 1 ? "" : "s"}`;
       }
 
       if (filtered.length === 0) {
@@ -12205,7 +12390,7 @@
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-calendar-plus empty-state-icon"></i>
             <h4 class="empty-state-title">No upcoming releases tracked</h4>
-            <p class="empty-state-text">Click 'Add Upcoming Title' above to track upcoming movies and new TV seasons.</p>
+            <p class="empty-state-text">Click 'Add Title' above to track upcoming movies and new TV seasons.</p>
           </div>
         `;
         return;
@@ -12235,8 +12420,9 @@
             <div>
               <div class="media-title-row"><h4 class="media-title">${escapeHTML(item.title)}</h4></div>
               ${countdownPillHTML}
-              <div class="upcoming-release-date-row" style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">
-                <i class="fa-solid fa-calendar-day"></i> ${escapeHTML(releaseLabel)}
+              <div class="media-meta-row">
+                <span><i class="fa-solid fa-calendar-day"></i> ${escapeHTML(releaseLabel)}</span>
+                <span><i class="fa-solid fa-tv"></i> ${escapeHTML(item.type || "Release")}</span>
               </div>
               <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || ""))}</div>
               ${getPlatformBadgesHTML(item.platforms)}
