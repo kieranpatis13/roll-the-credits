@@ -4925,15 +4925,426 @@
     }
 
     // In-memory recommendation pools & modal item registry (kept out of Supabase sync payload)
+    let isRenderingSuggested = false;
     let runtimeSuggestedCuratedPool = [];
     let runtimeSuggestedNewReleasesPool = [];
     const runtimeModalItemsRegistry = new Map();
     let runtimeModalItemSeq = 1;
 
-    function registerModalItem(item, isWatched = false) {
-      const key = `m_${runtimeModalItemSeq++}`;
-      runtimeModalItemsRegistry.set(key, { item, isWatched });
-      return key;
+    const TMDB_GENRE_NAME_TO_ID = {
+      movie: {
+        "Action": 28,
+        "Adventure": 12,
+        "Animation": 16,
+        "Comedy": 35,
+        "Crime": 80,
+        "Documentary": 99,
+        "Drama": 18,
+        "Family": 10751,
+        "Fantasy": 14,
+        "History": 36,
+        "Horror": 27,
+        "Music": 10402,
+        "Mystery": 9648,
+        "Romance": 10749,
+        "Sci-Fi": 878,
+        "Thriller": 53,
+        "War": 10752,
+        "Western": 37
+      },
+      tv: {
+        "Action": 10759,
+        "Adventure": 10759,
+        "Animation": 16,
+        "Comedy": 35,
+        "Crime": 80,
+        "Documentary": 99,
+        "Drama": 18,
+        "Family": 10751,
+        "Fantasy": 10765,
+        "History": 36,
+        "Mystery": 9648,
+        "Sci-Fi": 10765,
+        "War": 10768,
+        "Western": 37
+      }
+    };
+
+    const TMDB_ID_TO_GENRE_NAME = {
+      28: "Action",
+      12: "Adventure",
+      16: "Animation",
+      35: "Comedy",
+      80: "Crime",
+      99: "Documentary",
+      18: "Drama",
+      10751: "Family",
+      14: "Fantasy",
+      36: "History",
+      27: "Horror",
+      10402: "Music",
+      9648: "Mystery",
+      10749: "Romance",
+      878: "Sci-Fi",
+      10770: "TV Movie",
+      53: "Thriller",
+      10752: "War",
+      37: "Western",
+      10759: "Action & Adventure",
+      10762: "Kids",
+      10763: "News",
+      10764: "Reality",
+      10765: "Sci-Fi & Fantasy",
+      10766: "Soap",
+      10767: "Talk",
+      10768: "War & Politics"
+    };
+
+    function buildUserTasteProfile() {
+      const activeProfile = getActiveProfile();
+      const libraryItems = getHouseholdLibrary();
+      const watchedItems = getConsolidatedHouseholdWatched();
+      const upcomingItems = getHouseholdUpcoming();
+
+      const excludedKeys = new Set();
+      [...libraryItems, ...watchedItems, ...upcomingItems].forEach(item => {
+        if (item && item.title) {
+          excludedKeys.add(getCanonicalMediaKey(item.title, item.type));
+          excludedKeys.add(String(item.title).trim().toLowerCase());
+        }
+      });
+
+      const dismissedSet = new Set(
+        (appState.dismissedSuggestions || []).map(k => String(k).trim().toLowerCase())
+      );
+
+      const genreWeights = {};
+      const addGenreWeight = (genresVal, weight) => {
+        const list = Array.isArray(genresVal)
+          ? genresVal
+          : String(genresVal || "").split(",").map(s => s.trim());
+        list.forEach(rawG => {
+          const norm = normalizeGenreLabel(rawG);
+          if (norm) {
+            genreWeights[norm] = (genreWeights[norm] || 0) + weight;
+          }
+        });
+      };
+
+      const seedTitles = [];
+      const seenSeedKeys = new Set();
+      const addSeed = (title, mediaType, weight) => {
+        const clean = String(title || "").trim();
+        if (!clean) return;
+        const key = `${clean.toLowerCase()}::${mediaType}`;
+        if (seenSeedKeys.has(key)) return;
+        seenSeedKeys.add(key);
+        seedTitles.push({ title: clean, mediaType, weight });
+      };
+
+      if (activeProfile) {
+        [activeProfile.favMovie1, activeProfile.favMovie2, activeProfile.favMovie3].forEach(t => addSeed(t, "movie", 10));
+        [activeProfile.favShow1, activeProfile.favShow2, activeProfile.favShow3].forEach(t => addSeed(t, "tv", 10));
+      }
+
+      const sortedWatched = [...watchedItems].sort((a, b) => {
+        const scoreA = a._activeMemberEntry?.rating || a._avgRating || 0;
+        const scoreB = b._activeMemberEntry?.rating || b._avgRating || 0;
+        return scoreB - scoreA;
+      });
+
+      sortedWatched.forEach(item => {
+        const rating = Number(item._activeMemberEntry?.rating || item._avgRating || 0);
+        const mediaType = item.type === "TV Show" ? "tv" : "movie";
+        if (rating >= 7.5 || rating === 0) {
+          addSeed(item.title, mediaType, rating >= 7.5 ? rating : 6);
+          addGenreWeight(item.genres, rating >= 8 ? 3 : 1.5);
+        } else if (rating < 5) {
+          addGenreWeight(item.genres, -1);
+        }
+      });
+
+      libraryItems.slice(0, 20).forEach(item => {
+        const mediaType = item.type === "TV Show" ? "tv" : "movie";
+        addSeed(item.title, mediaType, 5);
+        addGenreWeight(item.genres, 1.2);
+      });
+
+      const topGenres = Object.entries(genreWeights)
+        .filter(([, w]) => w > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([g]) => g);
+
+      return {
+        excludedKeys,
+        dismissedSet,
+        genreWeights,
+        topGenres,
+        seedTitles
+      };
+    }
+
+    function normalizeTmdbCandidateToMediaItem(raw, mediaType, matchReason = "") {
+      if (!raw || !raw.id) return null;
+      const isTv = mediaType === "tv" || raw.media_type === "tv";
+      const type = isTv ? "TV Show" : "Movie";
+      const title = String(isTv ? (raw.name || raw.original_name || "") : (raw.title || raw.original_title || "")).trim();
+      if (!title) return null;
+
+      if (raw.adult) return null;
+      const voteAvg = Number(raw.vote_average || 0);
+      const voteCount = Number(raw.vote_count || 0);
+      if (voteCount < 25 || (voteAvg > 0 && voteAvg < 5.8)) return null;
+
+      const dateStr = String(isTv ? (raw.first_air_date || "") : (raw.release_date || "")).trim();
+      const year = dateStr.slice(0, 4) || String(new Date().getFullYear());
+      const poster = raw.poster_path ? `https://image.tmdb.org/t/p/w500${raw.poster_path}` : "";
+      const desc = String(raw.overview || "").trim() || `Recommended ${type.toLowerCase()} matching your watch profile.`;
+
+      const mappedGenres = [];
+      (Array.isArray(raw.genre_ids) ? raw.genre_ids : []).forEach(gid => {
+        const gName = TMDB_ID_TO_GENRE_NAME[gid];
+        if (!gName) return;
+        gName.split("&").forEach(part => {
+          const norm = normalizeGenreLabel(part.trim());
+          if (norm && !mappedGenres.includes(norm)) {
+            mappedGenres.push(norm);
+          }
+        });
+      });
+      if (mappedGenres.length === 0) {
+        mappedGenres.push("Drama");
+      }
+
+      const cachedPlats = getVerifiedPlatformsForTitle("", title, type);
+
+      return {
+        id: Number(`${isTv ? 2 : 1}${raw.id}`),
+        tmdbId: raw.id,
+        tmdbMediaType: isTv ? "tv" : "movie",
+        title,
+        type,
+        year,
+        length: isTv ? "TV Series" : "Feature Film",
+        age: isTv ? "15" : "12A",
+        genres: mappedGenres,
+        desc,
+        poster,
+        platforms: Array.isArray(cachedPlats) ? cachedPlats : [],
+        voteAverage: voteAvg,
+        popularity: Number(raw.popularity || 0),
+        releaseDateFull: dateStr,
+        matchReason
+      };
+    }
+
+    function isItemAllowedInSuggestions(item, taste, seenKeysSet) {
+      if (!item || !item.title) return false;
+      const canonKey = getCanonicalMediaKey(item.title, item.type);
+      const lowerTitle = item.title.trim().toLowerCase();
+
+      if (taste.excludedKeys.has(canonKey) || taste.excludedKeys.has(lowerTitle)) {
+        return false;
+      }
+      if (taste.dismissedSet.has(canonKey) || taste.dismissedSet.has(lowerTitle)) {
+        return false;
+      }
+      if (seenKeysSet && seenKeysSet.has(canonKey)) {
+        return false;
+      }
+      return true;
+    }
+
+    function scoreCandidateByTaste(item, taste) {
+      let score = (Number(item.voteAverage || 0) * 1.6) + Math.min(Number(item.popularity || 0) / 40, 4);
+      (item.genres || []).forEach(g => {
+        const w = taste.genreWeights[g] || 0;
+        score += w * 1.4;
+      });
+      if (item.matchReason && item.matchReason.startsWith("Because you like")) {
+        score += 3.5;
+      }
+      if (item.poster) {
+        score += 1.5;
+      }
+      return score;
+    }
+
+    function pickBalancedQuartet(candidatesList) {
+      const tvShows = (candidatesList || []).filter(i => i.type === "TV Show");
+      const movies = (candidatesList || []).filter(i => i.type === "Movie");
+
+      const chosen = [
+        ...tvShows.slice(0, 2),
+        ...movies.slice(0, 2)
+      ];
+
+      if (chosen.length < 4) {
+        const chosenKeys = new Set(chosen.map(i => getCanonicalMediaKey(i.title, i.type)));
+        for (const candidate of (candidatesList || [])) {
+          if (chosen.length >= 4) break;
+          const k = getCanonicalMediaKey(candidate.title, candidate.type);
+          if (!chosenKeys.has(k)) {
+            chosenKeys.add(k);
+            chosen.push(candidate);
+          }
+        }
+      }
+
+      return chosen;
+    }
+
+    async function enrichSuggestedItemsWithPlatforms(itemsList) {
+      const region = getRegionConfigForCountry().tmdbRegion;
+      const tmdbKey = getEffectiveTmdbApiKey();
+      if (!tmdbKey || !Array.isArray(itemsList) || itemsList.length === 0) return;
+
+      const isBearerToken = tmdbKey.length > 40 || tmdbKey.startsWith("eyJ");
+      const headers = isBearerToken
+        ? { Authorization: `Bearer ${tmdbKey}`, Accept: "application/json" }
+        : { Accept: "application/json" };
+      const authParam = isBearerToken ? "" : `?api_key=${encodeURIComponent(tmdbKey)}`;
+
+      await Promise.all(itemsList.map(async item => {
+        if (!item) return;
+        const cached = getVerifiedPlatformsForTitle(item.imdb || "", item.title, item.type);
+        if (Array.isArray(cached)) {
+          item.platforms = cached;
+          return;
+        }
+        if (!item.tmdbId || !item.tmdbMediaType) return;
+
+        try {
+          const url = `https://api.themoviedb.org/3/${item.tmdbMediaType}/${item.tmdbId}/watch/providers${authParam}`;
+          const res = await fetch(url, { headers });
+          if (!res.ok) return;
+          const data = await res.json();
+          const flatrate = data?.results?.[region]?.flatrate;
+          const mapped = [];
+          if (Array.isArray(flatrate)) {
+            flatrate.forEach(p => {
+              const appPlat = mapTmdbProviderNameToAppPlatform(p.provider_name);
+              if (appPlat && !mapped.includes(appPlat)) {
+                mapped.push(appPlat);
+              }
+            });
+          }
+          item.platforms = mapped;
+          saveVerifiedPlatformsForTitle(item.imdb || "", item.title, item.type, mapped, region);
+        } catch (e) {}
+      }));
+    }
+
+    function renderSuggestedCardGrid(items, containerEl, poolSourceName) {
+      if (!containerEl) return;
+      if (!Array.isArray(items) || items.length === 0) {
+        containerEl.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1; padding: 32px;">
+            <i class="fa-solid fa-wand-magic-sparkles empty-state-icon" style="font-size: 28px;"></i>
+            <h4 class="empty-state-title">No fresh recommendations right now</h4>
+            <p class="empty-state-text">Add a few favourite movies or TV shows to your Profile, or click Refresh Recommendations above.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      items.forEach(item => {
+        const modalKey = registerModalItem(item, false);
+        const card = document.createElement("div");
+        card.className = "media-card";
+        card.onclick = () => showInfoModal(item, false);
+
+        const tmdbScoreBadge = item.voteAverage > 0
+          ? `<div class="media-rating-overlay">${item.voteAverage.toFixed(1)} <i class="fa-solid fa-star"></i></div>`
+          : "";
+
+        const reasonPill = item.matchReason
+          ? `<div style="font-size: 10.5px; color: var(--accent); font-weight: 700; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHTML(item.matchReason)}"><i class="fa-solid fa-sparkles" style="font-size: 9.5px;"></i> ${escapeHTML(item.matchReason)}</div>`
+          : "";
+
+        card.innerHTML = `
+          <div class="media-poster-wrapper">
+            <span class="media-badge-type">${escapeHTML(item.type)}</span>
+            <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
+            ${tmdbScoreBadge}
+            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+          </div>
+          <div class="media-card-info">
+            <div>
+              <div class="media-title-row">
+                <h4 class="media-title">${escapeHTML(item.title)}</h4>
+              </div>
+              ${reasonPill}
+              <div class="media-meta-row">
+                <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
+                <span><i class="fa-solid fa-tv"></i> ${escapeHTML(item.type)}</span>
+              </div>
+              <div class="media-genres">
+                ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
+              </div>
+              ${getPlatformBadgesHTML(item.platforms)}
+            </div>
+            <div class="card-actions-overlay" onclick="event.stopPropagation()">
+              <button type="button" class="btn-card-action btn-mark-watched" onclick="quickAddSuggestedToLibraryByModalKey('${modalKey}', '${poolSourceName}')" title="Add to Library">
+                <i class="fa-solid fa-plus"></i> Add to Library
+              </button>
+              <button type="button" class="btn-card-action btn-dismiss-suggested" onclick="dismissSuggestedTitle('${modalKey}', '${poolSourceName}')" title="Dismiss and load replacement" aria-label="Dismiss suggestion">
+                &times;
+              </button>
+            </div>
+          </div>
+        `;
+        fragment.appendChild(card);
+      });
+      containerEl.replaceChildren(fragment);
+    }
+
+    async function dismissSuggestedTitle(modalKey, poolSourceName) {
+      const entry = runtimeModalItemsRegistry.get(modalKey);
+      const targetItem = entry?.item;
+      if (!targetItem) return;
+
+      const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+      if (!Array.isArray(appState.dismissedSuggestions)) {
+        appState.dismissedSuggestions = [];
+      }
+      if (!appState.dismissedSuggestions.includes(canonKey)) {
+        appState.dismissedSuggestions.push(canonKey);
+      }
+      saveStateToLocalStorage(false, true);
+
+      const isCurated = poolSourceName === "curated";
+      const currentList = isCurated ? (appState.suggestedCurated || []) : (appState.suggestedNewReleases || []);
+      const backupPool = isCurated ? runtimeSuggestedCuratedPool : runtimeSuggestedNewReleasesPool;
+      const containerEl = document.getElementById(isCurated ? "suggestedContainer" : "newReleasesContainer");
+
+      const remaining = currentList.filter(i => getCanonicalMediaKey(i.title, i.type) !== canonKey);
+      const activeKeys = new Set([
+        ...remaining.map(i => getCanonicalMediaKey(i.title, i.type)),
+        ...(appState.suggestedCurated || []).map(i => getCanonicalMediaKey(i.title, i.type)),
+        ...(appState.suggestedNewReleases || []).map(i => getCanonicalMediaKey(i.title, i.type))
+      ]);
+      const taste = buildUserTasteProfile();
+
+      const sameTypeReplacement = backupPool.find(
+        cand => cand.type === targetItem.type && isItemAllowedInSuggestions(cand, taste, activeKeys)
+      ) || backupPool.find(
+        cand => isItemAllowedInSuggestions(cand, taste, activeKeys)
+      );
+
+      if (sameTypeReplacement) {
+        await enrichSuggestedItemsWithPlatforms([sameTypeReplacement]);
+        remaining.push(sameTypeReplacement);
+      }
+
+      if (isCurated) {
+        appState.suggestedCurated = remaining;
+      } else {
+        appState.suggestedNewReleases = remaining;
+      }
+
+      renderSuggestedCardGrid(remaining, containerEl, poolSourceName);
     }
 
     function openRegisteredModalItem(key) {
@@ -9450,25 +9861,65 @@
             return Math.min(Math.max(parseInt(seasonCountMatch?.[1] || "1", 10) || 1, 1), 40);
           };
 
+          const getExpectedEpisodeCountForSeason = (sNum) => {
+            const cachedList = item._tmdbSeasonsMeta?.[sNum];
+            if (Array.isArray(cachedList) && cachedList.length > 0) return cachedList.length;
+            const summaryCount = Number(item._tmdbSeasonsSummary?.[sNum] || 0);
+            if (summaryCount > 0) return summaryCount;
+            return null;
+          };
+
           const getEpisodesForSeason = (sNum) => {
             const cachedList = item._tmdbSeasonsMeta?.[sNum];
             if (Array.isArray(cachedList) && cachedList.length > 0) {
               return cachedList;
             }
-            return Array.from({ length: 10 }, (_, idx) => ({
-              episode_number: idx + 1,
-              name: `Episode ${idx + 1}`,
-              runtime: null,
-              air_date: ""
-            }));
+            const summaryCount = Number(item._tmdbSeasonsSummary?.[sNum] || 0);
+            if (summaryCount > 0) {
+              return Array.from({ length: summaryCount }, (_, idx) => ({
+                episode_number: idx + 1,
+                name: `Episode ${idx + 1}`,
+                runtime: null,
+                air_date: ""
+              }));
+            }
+            return [];
+          };
+
+          const getTotalEpisodesStats = () => {
+            const totalSeasons = getParsedSeasonTotal();
+            let watchedEpisodesTotal = 0;
+            let knownEpisodesTotal = 0;
+            let hasUnknownSeasonTotal = false;
+
+            for (let s = 1; s <= totalSeasons; s++) {
+              const watchedSet = new Set(item.watchedEpisodes[s] || []);
+              watchedEpisodesTotal += watchedSet.size;
+              const expectedCount = getExpectedEpisodeCountForSeason(s);
+              if (expectedCount && expectedCount > 0) {
+                knownEpisodesTotal += expectedCount;
+              } else {
+                hasUnknownSeasonTotal = true;
+              }
+            }
+
+            return {
+              watchedEpisodesTotal,
+              knownEpisodesTotal,
+              hasUnknownSeasonTotal
+            };
           };
 
           const updateProgressIndicators = () => {
             const totalSeasons = getParsedSeasonTotal();
             const watchedSeasonsSet = new Set(item.watchedSeasons || []);
+            const epStats = getTotalEpisodesStats();
             const badge = document.getElementById("infoEpisodeProgressBadge");
             if (badge) {
-              badge.textContent = `${watchedSeasonsSet.size} / ${totalSeasons} Seasons Watched`;
+              const epCounterText = epStats.knownEpisodesTotal > 0
+                ? `${epStats.watchedEpisodesTotal} / ${epStats.knownEpisodesTotal}${epStats.hasUnknownSeasonTotal ? "+" : ""} Episodes`
+                : `${epStats.watchedEpisodesTotal} Episodes Watched`;
+              badge.textContent = `${watchedSeasonsSet.size} / ${totalSeasons} Seasons • ${epCounterText}`;
             }
 
             if (nextUpBadge) {
@@ -9531,7 +9982,7 @@
               const sNum = parseInt(seasonSel.value || "1", 10) || 1;
               const epList = document.getElementById("infoEpisodesList");
 
-              if (!item._tmdbSeasonsMeta?.[sNum] && !item._tmdbFetchFailed) {
+              if (!item._tmdbSeasonsMeta?.[sNum]) {
                 if (epList) {
                   epList.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading Season ${sNum} episodes &amp; titles...</div>`;
                 }
@@ -9544,8 +9995,18 @@
 
               const episodes = getEpisodesForSeason(sNum);
               const watchedEps = new Set(item.watchedEpisodes[sNum] || []);
+              const expectedSeasonEps = getExpectedEpisodeCountForSeason(sNum);
               if (seasonEpCountLabel) {
-                seasonEpCountLabel.textContent = `(${watchedEps.size}/${episodes.length})`;
+                if (expectedSeasonEps && expectedSeasonEps > 0) {
+                  seasonEpCountLabel.textContent = `(${watchedEps.size}/${expectedSeasonEps} eps)`;
+                } else {
+                  seasonEpCountLabel.textContent = `(${watchedEps.size} watched)`;
+                }
+              }
+              if (episodes.length === 0) {
+                epList.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;">Episode list unavailable for Season ${sNum}.</div>`;
+                updateProgressIndicators();
+                return;
               }
 
               epList.innerHTML = episodes.map(ep => {
@@ -9711,6 +10172,54 @@
       } catch (e) {}
     }
 
+    async function fetchTmdbJson(endpointPath) {
+      const tmdbKey = getEffectiveTmdbApiKey();
+      if (!tmdbKey || !endpointPath) return null;
+
+      const cleanPath = endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`;
+      const isBearerToken = tmdbKey.length > 40 || tmdbKey.startsWith("eyJ");
+      const headers = isBearerToken
+        ? { Authorization: `Bearer ${tmdbKey}`, Accept: "application/json" }
+        : { Accept: "application/json" };
+      const sep = cleanPath.includes("?") ? "&" : "?";
+      const authQuery = isBearerToken ? "" : `${sep}api_key=${encodeURIComponent(tmdbKey)}`;
+      const url = `https://api.themoviedb.org/3${cleanPath}${authQuery}`;
+
+      try {
+        const res = await fetch(url, { headers });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        console.warn("TMDB JSON request failed:", cleanPath, e);
+        return null;
+      }
+    }
+
+    async function fetchOmdbSeasonEpisodesFallback(item, seasonNum) {
+      try {
+        const imdbId = extractImdbIdFromInput(item?.imdb || "");
+        const query = imdbId
+          ? `i=${encodeURIComponent(imdbId)}&Season=${encodeURIComponent(seasonNum)}`
+          : `t=${encodeURIComponent(item?.title || "")}&type=series&Season=${encodeURIComponent(seasonNum)}`;
+        const data = await fetchOmdbCached(query);
+        if (data && data.Response === "True" && Array.isArray(data.Episodes) && data.Episodes.length > 0) {
+          return data.Episodes.map((ep, idx) => {
+            const epNum = parseInt(ep.Episode, 10) || (idx + 1);
+            const rawTitle = String(ep.Title || "").trim();
+            return {
+              episode_number: epNum,
+              name: (rawTitle && rawTitle !== "N/A") ? rawTitle : `Episode ${epNum}`,
+              runtime: null,
+              air_date: (ep.Released && ep.Released !== "N/A") ? ep.Released : ""
+            };
+          });
+        }
+      } catch (e) {
+        console.warn("OMDb season fallback failed:", e);
+      }
+      return [];
+    }
+
     async function ensureTvSeasonMetadataLoaded(item, seasonNum) {
       if (!item || item.type !== "TV Show") return;
       if (!item._tmdbSeasonsMeta) item._tmdbSeasonsMeta = {};
@@ -9722,11 +10231,20 @@
       if (tvSeasonsMemoryCache[cacheKey]) {
         const cached = tvSeasonsMemoryCache[cacheKey];
         if (cached.totalSeasons) item._tmdbTotalSeasons = cached.totalSeasons;
-        if (Array.isArray(cached.episodes)) item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
-        return;
+        if (cached.seasonsSummary && typeof cached.seasonsSummary === "object") {
+          item._tmdbSeasonsSummary = { ...(item._tmdbSeasonsSummary || {}), ...cached.seasonsSummary };
+        }
+        if (Array.isArray(cached.episodes) && cached.episodes.length > 0) {
+          item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
+          return;
+        }
       }
 
       try {
+        if (!item._tmdbSeasonsSummary || typeof item._tmdbSeasonsSummary !== "object") {
+          item._tmdbSeasonsSummary = {};
+        }
+
         let tmdbTvId = item._tmdbTvId || null;
         if (!tmdbTvId) {
           const imdbId = extractImdbIdFromInput(item.imdb || "");
@@ -9746,18 +10264,38 @@
           }
         }
 
-        if (!tmdbTvId) {
-          item._tmdbFetchFailed = true;
-          return;
+        let tvDetails = null;
+        let seasonDetails = null;
+
+        if (tmdbTvId) {
+          item._tmdbTvId = tmdbTvId;
+          [tvDetails, seasonDetails] = await Promise.all([
+            !item._tmdbTotalSeasons ? fetchTmdbJson(`/tv/${tmdbTvId}`) : Promise.resolve(null),
+            fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
+          ]);
         }
-        item._tmdbTvId = tmdbTvId;
 
-        const [tvDetails, seasonDetails] = await Promise.all([
-          item._tmdbTotalSeasons ? Promise.resolve(null) : fetchTmdbJson(`/tv/${tmdbTvId}`),
-          fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
-        ]);
-
-        if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
+        if (tvDetails && Array.isArray(tvDetails.seasons)) {
+          const regularSeasons = tvDetails.seasons.filter(s => Number(s.season_number) > 0);
+          regularSeasons.forEach(s => {
+            const sIndex = Number(s.season_number);
+            const epCount = Number(s.episode_count);
+            if (sIndex > 0 && epCount > 0) {
+              item._tmdbSeasonsSummary[sIndex] = epCount;
+            }
+          });
+          const countFromSeasons = regularSeasons.length;
+          const totalSeasonsVal = countFromSeasons > 0 ? countFromSeasons : Number(tvDetails.number_of_seasons || 0);
+          if (totalSeasonsVal > 0) {
+            item._tmdbTotalSeasons = totalSeasonsVal;
+            const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
+            if (!item.length || /^\d+\s*Season/i.test(item.length)) {
+              item.length = formattedLen;
+              const lenEl = document.getElementById("infoLength");
+              if (lenEl) lenEl.textContent = formattedLen;
+            }
+          }
+        } else if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
           item._tmdbTotalSeasons = Number(tvDetails.number_of_seasons);
           const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
           if (!item.length || /^\d+\s*Season/i.test(item.length)) {
@@ -9767,25 +10305,30 @@
           }
         }
 
+        let mappedEps = [];
         if (Array.isArray(seasonDetails?.episodes) && seasonDetails.episodes.length > 0) {
-          const mappedEps = seasonDetails.episodes.map(ep => ({
-            episode_number: Number(ep.episode_number) || 1,
-            name: (ep.name || "").trim() || `Episode ${ep.episode_number}`,
+          mappedEps = seasonDetails.episodes.map((ep, idx) => ({
+            episode_number: Number(ep.episode_number) || (idx + 1),
+            name: (ep.name || "").trim() || `Episode ${Number(ep.episode_number) || (idx + 1)}`,
             runtime: ep.runtime || null,
             air_date: ep.air_date || ""
           }));
+        } else {
+          mappedEps = await fetchOmdbSeasonEpisodesFallback(item, seasonNum);
+        }
+
+        if (mappedEps.length > 0) {
           item._tmdbSeasonsMeta[seasonNum] = mappedEps;
+          item._tmdbSeasonsSummary[seasonNum] = mappedEps.length;
           tvSeasonsMemoryCache[cacheKey] = {
             totalSeasons: item._tmdbTotalSeasons || null,
+            seasonsSummary: item._tmdbSeasonsSummary,
             episodes: mappedEps
           };
           persistTvSeasonsCache();
-        } else {
-          item._tmdbFetchFailed = true;
         }
       } catch (e) {
-        console.warn("Failed to load TMDB season episodes:", e);
-        item._tmdbFetchFailed = true;
+        console.warn("Failed to load TV season episodes:", e);
       }
     }
 
