@@ -5894,6 +5894,38 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closePosterLightbox();
+        closeInfoModal();
+        closeAddMediaModal();
+        closeRateModal();
+        closeEditPlatformsModal();
+        closeProfileInfoModal();
+        closeDeleteConfirmModal();
+        setImdbDropdownExpanded(false);
+        document.querySelectorAll(".fav-suggestions").forEach(el => {
+          el.style.display = "none";
+        });
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains("modal-overlay") && e.target.id !== "supabaseAuthOverlay") {
+        e.target.classList.remove("open");
+        if (e.target.id === "addMediaModal") {
+          appState.editingMediaId = null;
+          setImdbDropdownExpanded(false);
+        } else if (e.target.id === "rateMediaModal") {
+          appState.pendingWatchedId = null;
+        } else if (e.target.id === "editPlatformsModal") {
+          quickPlatformsTargetId = null;
+        } else if (e.target.id === "confirmDeleteModal") {
+          pendingDeleteTarget = null;
+        }
+      }
+
+      if (!e.target.closest(".fav-suggestions") && !e.target.matches("[id^='profileFav']")) {
+        document.querySelectorAll(".fav-suggestions").forEach(el => {
+          el.style.display = "none";
+        });
       }
     });
 
@@ -10051,6 +10083,29 @@
       }
 
       document.getElementById("infoTitle").textContent = item.title;
+      const kickerEl = document.getElementById("infoPrimeKicker");
+      if (kickerEl) {
+        if (item.isCollection && Array.isArray(item.items)) {
+          kickerEl.innerHTML = `<i class="fa-solid fa-layer-group"></i> Collection (${item.items.length} Title${item.items.length === 1 ? "" : "s"})`;
+        } else if (isWatched) {
+          kickerEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> In Watched Vault`;
+        } else {
+          kickerEl.innerHTML = `<i class="fa-solid fa-bookmark"></i> Included with Watchlist`;
+        }
+      }
+
+      const imdbScorePill = document.getElementById("infoImdbScorePill");
+      if (imdbScorePill) {
+        const rawScore = Number(item.imdbRating || item.voteAverage || 0);
+        if (rawScore > 0) {
+          const scorePrefix = item.imdbRating ? "IMDb" : "TMDB";
+          imdbScorePill.textContent = `${scorePrefix} ${rawScore.toFixed(1)}`;
+          imdbScorePill.style.display = "inline-flex";
+        } else {
+          imdbScorePill.style.display = "none";
+        }
+      }
+
       document.getElementById("infoLength").textContent = item.length || "";
       document.getElementById("infoYear").textContent = item.year || "";
       document.getElementById("infoAge").textContent = item.age || "12A";
@@ -11071,6 +11126,59 @@
       if (debateGridEl) {
         const libCount = getHouseholdLibrary().length;
         const members = getHouseholdMemberProfiles();
+
+        let biggestSplitItem = null;
+        let biggestSpread = 0;
+        let splitDetailNote = "";
+
+        const memberRatingStats = new Map();
+        members.forEach(m => {
+          memberRatingStats.set(String(m.id), { name: m.name, sum: 0, count: 0 });
+        });
+
+        consolidated.forEach(entry => {
+          const ratedMembers = (entry._memberRatings || []).filter(mr => Number(mr.rating) > 0);
+          ratedMembers.forEach(mr => {
+            const key = String(mr.profileId);
+            if (!memberRatingStats.has(key)) {
+              memberRatingStats.set(key, { name: mr.name, sum: 0, count: 0 });
+            }
+            const stat = memberRatingStats.get(key);
+            stat.sum += Number(mr.rating);
+            stat.count += 1;
+          });
+
+          if (ratedMembers.length >= 2) {
+            const sortedByScore = [...ratedMembers].sort((a, b) => b.rating - a.rating);
+            const highest = sortedByScore[0];
+            const lowest = sortedByScore[sortedByScore.length - 1];
+            const spread = highest.rating - lowest.rating;
+            if (spread > biggestSpread) {
+              biggestSpread = spread;
+              biggestSplitItem = entry;
+              splitDetailNote = `${highest.name} gave ${formatStarRatingValue(highest.rating)}★ vs ${lowest.name}'s ${formatStarRatingValue(lowest.rating)}★ (${spread.toFixed(1)}★ gap).`;
+            }
+          }
+        });
+
+        const activeCritics = Array.from(memberRatingStats.values())
+          .filter(s => s.count > 0)
+          .map(s => ({ name: s.name, avg: s.sum / s.count, count: s.count }))
+          .sort((a, b) => b.avg - a.avg);
+
+        let criticCardTitle = "Awaiting Ratings";
+        let criticCardNote = "Rate watched titles across profiles to compare household tastes.";
+        if (activeCritics.length >= 2) {
+          const generous = activeCritics[0];
+          const tough = activeCritics[activeCritics.length - 1];
+          criticCardTitle = `${escapeHTML(generous.name)} (${generous.avg.toFixed(1)}★)`;
+          criticCardNote = `Most generous rater vs ${escapeHTML(tough.name)} averaging ${tough.avg.toFixed(1)}★ across ${tough.count} title${tough.count === 1 ? "" : "s"}.`;
+        } else if (activeCritics.length === 1) {
+          const solo = activeCritics[0];
+          criticCardTitle = `${escapeHTML(solo.name)} (${solo.avg.toFixed(1)}★)`;
+          criticCardNote = `Rated ${solo.count} watched title${solo.count === 1 ? "" : "s"} so far.`;
+        }
+
         debateGridEl.innerHTML = `
           <div class="debate-card">
             <div class="debate-card-label"><i class="fa-solid fa-layer-group"></i> Watchlist Backlog</div>
@@ -11081,6 +11189,16 @@
             <div class="debate-card-label"><i class="fa-solid fa-trophy"></i> Highest Rated Pick</div>
             <div class="debate-card-value">${topPick ? escapeHTML(topPick.item.title) : "No Ratings Yet"}</div>
             <div class="debate-card-note">${topPick ? `Rated ${topPick.score.toFixed(1)} / 10 stars.` : "Rate watched movies and TV shows to crown a household winner."}</div>
+          </div>
+          <div class="debate-card">
+            <div class="debate-card-label"><i class="fa-solid fa-bolt"></i> Biggest Household Split</div>
+            <div class="debate-card-value">${biggestSplitItem ? escapeHTML(biggestSplitItem.title) : "All In Agreement"}</div>
+            <div class="debate-card-note">${biggestSplitItem ? escapeHTML(splitDetailNote) : "Rate the same titles on 2+ profiles to spot your biggest household debate."}</div>
+          </div>
+          <div class="debate-card">
+            <div class="debate-card-label"><i class="fa-solid fa-scale-balanced"></i> Generous vs Toughest Critic</div>
+            <div class="debate-card-value">${criticCardTitle}</div>
+            <div class="debate-card-note">${criticCardNote}</div>
           </div>
         `;
       }
