@@ -6092,6 +6092,199 @@
       }
     }
 
+    let isRandomizingSpin = false;
+    let randomizerSpinInterval = null;
+    let randomizerSpinTimeout = null;
+
+    function selectRandomType(typeVal) {
+      const allowed = ["all", "Movie", "TV Show", "Collection"];
+      appState.randomType = allowed.includes(typeVal) ? typeVal : "all";
+
+      document.querySelectorAll(".randomizer-selector .selector-option").forEach(opt => {
+        opt.classList.toggle("active", opt.id === `option-random-${appState.randomType}`);
+      });
+    }
+
+    function selectRandomScope(scopeVal) {
+      const normalized = (scopeVal === "household" || scopeVal === "private") ? scopeVal : "all";
+      appState.randomScope = normalized;
+      const sel = document.getElementById("randomizerScopeSelect");
+      if (sel && sel.value !== normalized) {
+        sel.value = normalized;
+      }
+    }
+
+    function buildRandomizerCandidatePool() {
+      const libraryItems = getHouseholdLibrary();
+      const selectedType = appState.randomType || "all";
+      const selectedScope = document.getElementById("randomizerScopeSelect")?.value || appState.randomScope || "all";
+      const selectedGenre = document.getElementById("randomizerGenreSelect")?.value || "all";
+
+      const filtered = libraryItems.filter(item => {
+        const itemScope = item.scope || "household";
+        if (selectedScope !== "all" && itemScope !== selectedScope) return false;
+
+        if (selectedGenre !== "all") {
+          const itemGenres = Array.isArray(item.genres)
+            ? item.genres
+            : String(item.genres || "").split(",").map(g => g.trim());
+          if (!itemGenres.includes(selectedGenre)) return false;
+        }
+
+        if (selectedType === "Movie" && item.type !== "Movie") return false;
+        if (selectedType === "TV Show" && item.type !== "TV Show") return false;
+        if (selectedType === "Collection" && !normalizeCollectionKey(item.collection)) return false;
+
+        return true;
+      });
+
+      const standaloneEntries = [];
+      const collectionsMap = new Map();
+
+      filtered.forEach(item => {
+        const colKey = normalizeCollectionKey(item.collection);
+        if (colKey) {
+          if (!collectionsMap.has(colKey)) {
+            collectionsMap.set(colKey, {
+              colKey,
+              colName: formatCollectionDisplayName(item.collection),
+              items: []
+            });
+          }
+          collectionsMap.get(colKey).items.push(item);
+        } else {
+          standaloneEntries.push({
+            pick: item,
+            collectionLabel: ""
+          });
+        }
+      });
+
+      const collectionEntries = Array.from(collectionsMap.values()).map(group => {
+        group.items.sort(compareMediaChronologically);
+        const nextItem = group.items[0];
+        return {
+          pick: nextItem,
+          collectionLabel: `${group.colName} Collection (#1 of ${group.items.length})`
+        };
+      });
+
+      if (selectedType === "Collection") {
+        return collectionEntries;
+      }
+
+      return [...standaloneEntries, ...collectionEntries];
+    }
+
+    function displayRandomizerWinner(winnerEntry) {
+      const placeholder = document.getElementById("roulettePlaceholder");
+      const spinning = document.getElementById("rouletteSpinning");
+      const resultCard = document.getElementById("rouletteResult");
+      const resultPoster = document.getElementById("resultPoster");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultType = document.getElementById("resultType");
+      const resultColBadge = document.getElementById("resultCollectionBadge");
+      const resultDuration = document.getElementById("resultDuration");
+      const resultGenre = document.getElementById("resultGenre");
+      const markWatchedBtn = document.getElementById("btnRouletteMarkWatched");
+
+      if (!winnerEntry || !winnerEntry.pick || !resultCard) return;
+      const item = winnerEntry.pick;
+
+      if (placeholder) placeholder.style.display = "none";
+      if (spinning) spinning.style.display = "none";
+
+      if (resultPoster) {
+        resultPoster.dataset.fallbackApplied = "";
+        resultPoster.src = getPoster(item.poster, item.title);
+        resultPoster.onclick = (e) => {
+          e.stopPropagation();
+          openPosterLightbox(resultPoster.src, item.title);
+        };
+      }
+      if (resultTitle) resultTitle.textContent = item.title;
+      if (resultType) resultType.textContent = item.type || "Movie";
+
+      if (resultColBadge) {
+        if (winnerEntry.collectionLabel) {
+          resultColBadge.textContent = winnerEntry.collectionLabel;
+          resultColBadge.style.display = "inline-block";
+        } else {
+          resultColBadge.style.display = "none";
+        }
+      }
+
+      if (resultDuration) resultDuration.textContent = item.length || (item.type === "TV Show" ? "TV Series" : "Movie");
+      if (resultGenre) {
+        const gList = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
+        resultGenre.textContent = gList.slice(0, 2).join(", ") || "Drama";
+      }
+
+      resultCard.onclick = () => showInfoModal(item, false);
+      if (markWatchedBtn) {
+        markWatchedBtn.onclick = (e) => {
+          e.stopPropagation();
+          openRateModal(item.id);
+        };
+      }
+
+      resultCard.style.display = "flex";
+    }
+
+    function triggerRandomization() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile) {
+        showToast("Please select or create a profile first!", "error");
+        switchView("profile");
+        return;
+      }
+
+      const pool = buildRandomizerCandidatePool();
+      if (pool.length === 0) {
+        showToast("No matching unwatched titles in your Library for those filters!", "info");
+        return;
+      }
+
+      clearInterval(randomizerSpinInterval);
+      clearTimeout(randomizerSpinTimeout);
+
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+      const speedMode = appState.settingsRollSpeed || "cinematic";
+
+      if (speedMode === "instant" || pool.length === 1) {
+        isRandomizingSpin = false;
+        displayRandomizerWinner(winner);
+        return;
+      }
+
+      const placeholder = document.getElementById("roulettePlaceholder");
+      const spinning = document.getElementById("rouletteSpinning");
+      const resultCard = document.getElementById("rouletteResult");
+
+      if (placeholder) placeholder.style.display = "none";
+      if (resultCard) resultCard.style.display = "none";
+      if (spinning) {
+        spinning.style.display = "block";
+        spinning.textContent = pool[0].pick.title;
+      }
+
+      isRandomizingSpin = true;
+      let tick = 0;
+      randomizerSpinInterval = setInterval(() => {
+        const sample = pool[tick % pool.length];
+        if (spinning && sample?.pick) {
+          spinning.textContent = sample.pick.title;
+        }
+        tick++;
+      }, 95);
+
+      randomizerSpinTimeout = setTimeout(() => {
+        clearInterval(randomizerSpinInterval);
+        isRandomizingSpin = false;
+        displayRandomizerWinner(winner);
+      }, 2000);
+    }
+
     function getHouseholdWatched() {
       try {
         const activeProfile = getActiveProfile();
@@ -6211,6 +6404,58 @@
           _ratedCount: ratedList.length,
           _activeMemberEntry: activeMemberEntry
         };
+      });
+    }
+
+    function hydrateStoredTvProgress(targetItem) {
+      if (!targetItem || targetItem.type !== "TV Show") return;
+      const activeProfile = getActiveProfile();
+      const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+
+      if (!Array.isArray(targetItem.watchedSeasons)) targetItem.watchedSeasons = [];
+      if (!targetItem.watchedEpisodes || typeof targetItem.watchedEpisodes !== "object") {
+        targetItem.watchedEpisodes = {};
+      }
+
+      (appState.profiles || []).forEach(prof => {
+        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
+        ["library", "watched"].forEach(listName => {
+          (prof[listName] || []).forEach(entry => {
+            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
+              if (Array.isArray(entry.watchedSeasons)) {
+                entry.watchedSeasons.forEach(sNum => {
+                  const n = Number(sNum);
+                  if (n > 0 && !targetItem.watchedSeasons.includes(n)) {
+                    targetItem.watchedSeasons.push(n);
+                  }
+                });
+              }
+              if (entry.watchedEpisodes && typeof entry.watchedEpisodes === "object") {
+                Object.entries(entry.watchedEpisodes).forEach(([sKey, epArr]) => {
+                  if (!Array.isArray(epArr)) return;
+                  if (!Array.isArray(targetItem.watchedEpisodes[sKey])) {
+                    targetItem.watchedEpisodes[sKey] = [];
+                  }
+                  epArr.forEach(epNum => {
+                    const eNum = Number(epNum);
+                    if (eNum > 0 && !targetItem.watchedEpisodes[sKey].includes(eNum)) {
+                      targetItem.watchedEpisodes[sKey].push(eNum);
+                    }
+                  });
+                });
+              }
+              if (entry._tmdbSeasonsSummary && typeof entry._tmdbSeasonsSummary === "object") {
+                targetItem._tmdbSeasonsSummary = {
+                  ...(targetItem._tmdbSeasonsSummary || {}),
+                  ...entry._tmdbSeasonsSummary
+                };
+              }
+              if (entry._tmdbTotalSeasons && !targetItem._tmdbTotalSeasons) {
+                targetItem._tmdbTotalSeasons = entry._tmdbTotalSeasons;
+              }
+            }
+          });
+        });
       });
     }
 
@@ -9659,6 +9904,15 @@
         return;
       }
 
+      if (source === "reset-household") {
+        appState = createFreshAppState();
+        closeDeleteConfirmModal();
+        saveStateToLocalStorage(false, true);
+        applySyncedStateToUI(false);
+        showToast("Household database reset.", "info");
+        return;
+      }
+
       const item = findMediaItemById(id);
       const activeProfile = getActiveProfile();
       if (item && activeProfile) {
@@ -9852,8 +10106,7 @@
           if (epControls) epControls.style.display = "flex";
           if (nextUpBadge) nextUpBadge.style.display = "none";
 
-          if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
-          if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+          hydrateStoredTvProgress(item);
 
           const getParsedSeasonTotal = () => {
             if (item._tmdbTotalSeasons && item._tmdbTotalSeasons > 0) return item._tmdbTotalSeasons;
@@ -10326,6 +10579,7 @@
             episodes: mappedEps
           };
           persistTvSeasonsCache();
+          syncTvProgressAcrossHousehold(item);
         }
       } catch (e) {
         console.warn("Failed to load TV season episodes:", e);
@@ -10336,6 +10590,10 @@
       const cachedList = item?._tmdbSeasonsMeta?.[seasonNum];
       if (Array.isArray(cachedList) && cachedList.length > 0) {
         return cachedList.map(ep => ep.episode_number);
+      }
+      const summaryCount = Number(item?._tmdbSeasonsSummary?.[seasonNum] || 0);
+      if (summaryCount > 0) {
+        return Array.from({ length: summaryCount }, (_, idx) => idx + 1);
       }
       return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     }
@@ -10353,6 +10611,10 @@
             if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
               entry.watchedSeasons = [...(sourceItem.watchedSeasons || [])];
               entry.watchedEpisodes = JSON.parse(JSON.stringify(sourceItem.watchedEpisodes || {}));
+              if (sourceItem._tmdbTotalSeasons) entry._tmdbTotalSeasons = sourceItem._tmdbTotalSeasons;
+              if (sourceItem._tmdbSeasonsSummary && typeof sourceItem._tmdbSeasonsSummary === "object") {
+                entry._tmdbSeasonsSummary = { ...(entry._tmdbSeasonsSummary || {}), ...sourceItem._tmdbSeasonsSummary };
+              }
               if (sourceItem.length) entry.length = sourceItem.length;
               entry.updatedAt = nowIso;
             }
@@ -10364,8 +10626,7 @@
     function toggleTvSeasonWatched(itemId, seasonNum, isChecked) {
       const item = findMediaItemById(itemId);
       if (!item) return;
-      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
-      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+      hydrateStoredTvProgress(item);
 
       const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
       if (isChecked) {
@@ -10386,8 +10647,7 @@
     function toggleTvEpisodeWatched(itemId, seasonNum, episodeNum, isChecked) {
       const item = findMediaItemById(itemId);
       if (!item) return;
-      if (!Array.isArray(item.watchedSeasons)) item.watchedSeasons = [];
-      if (!item.watchedEpisodes || typeof item.watchedEpisodes !== "object") item.watchedEpisodes = {};
+      hydrateStoredTvProgress(item);
       if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
 
       const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
@@ -10430,6 +10690,20 @@
         const region = getRegionConfigForCountry().tmdbRegion;
         const curatedCandidates = [];
         const seenCurated = new Set();
+
+        // Fallback seeds for brand-new profiles with no favourites or watch history yet
+        if (taste.seedTitles.length === 0) {
+          const [seedMoviesRes, seedTvRes] = await Promise.all([
+            fetchTmdbJson(`/trending/movie/week`),
+            fetchTmdbJson(`/trending/tv/week`)
+          ]);
+          (seedMoviesRes?.results || []).slice(0, 2).forEach(m => {
+            if (m?.title) taste.seedTitles.push({ title: m.title, mediaType: "movie", weight: 5 });
+          });
+          (seedTvRes?.results || []).slice(0, 2).forEach(t => {
+            if (t?.name) taste.seedTitles.push({ title: t.name, mediaType: "tv", weight: 5 });
+          });
+        }
 
         // 1. Seed TMDB recommendations directly from user's profile favourites & top-rated watched titles
         const shuffledSeeds = [...taste.seedTitles].sort(() => Math.random() - 0.5).slice(0, 4);
@@ -10865,10 +11139,17 @@
     }
 
     function triggerResetHousehold() {
-      appState = createFreshAppState();
-      saveStateToLocalStorage(false, true);
-      applySyncedStateToUI(false);
-      showToast("Household database reset.", "info");
+      pendingDeleteTarget = { id: "all", source: "reset-household" };
+      const headlineEl = document.getElementById("deleteConfirmTitleName");
+      if (headlineEl) {
+        headlineEl.innerText = "your entire household database (all profiles, libraries, and watched logs)";
+      }
+      const confirmBtn = document.getElementById("btnConfirmDeleteAction");
+      if (confirmBtn) {
+        confirmBtn.innerText = "Reset Database";
+        confirmBtn.onclick = executePendingDelete;
+      }
+      document.getElementById("confirmDeleteModal").classList.add("open");
     }
 
     async function initializeApp() {
