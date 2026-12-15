@@ -1439,6 +1439,187 @@
       font-size: 13px;
       font-weight: 600;
       color: #d6deeb;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pv-genre-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      letter-spacing: 0.2px;
+    }
+
+    .pv-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .pv-primary-cta {
+      background-color: #ffffff;
+      color: #0b0e14;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: var(--transition-fast);
+    }
+
+    .pv-primary-cta:hover {
+      background-color: #e6eef8;
+      transform: translateY(-1px);
+    }
+
+    .pv-primary-cta.danger {
+      background-color: var(--brand);
+      color: #ffffff;
+    }
+
+    .pv-primary-cta.danger:hover {
+      background-color: var(--brand-hover);
+    }
+
+    .pv-circle-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .pv-circle-btn:hover {
+      background-color: rgba(255, 255, 255, 0.24);
+      border-color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .pv-detail-body {
+      padding: 22px 28px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background-color: #0b0e14;
+    }
+
+    .pv-section-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .pv-synopsis {
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: #e2e8f0;
+      background-color: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .pv-facts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .pv-fact-tile {
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pv-fact-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+
+    .pv-fact-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pv-streaming-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background-color: rgba(0, 168, 225, 0.06);
+      border: 1px solid rgba(0, 168, 225, 0.22);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+
+    .pv-streaming-bar .platforms-container {
+      margin-top: 0;
+    }
+
+    .pv-panel-card {
+      background-color: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 15px 16px;
+    }
+
+    .pv-rating-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pv-rating-score-chip {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffd700;
+      background-color: rgba(255, 215, 0, 0.12);
+      border: 1px solid rgba(255, 215, 0, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     .pv-action-row {
@@ -3099,6 +3280,13 @@
             </div>
 
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Collections</span>
+              <select id="watchedFilterCollection" class="form-select" onchange="renderWatched()" style="width: 100%;">
+                <option value="all">All Titles &amp; Collections</option>
+              </select>
+            </div>
+
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Genre</span>
               <select id="watchedFilterGenre" class="form-select" onchange="renderWatched()" style="width: 100%;">
               </select>
@@ -4042,12 +4230,6 @@
                 <span class="pv-type-pill" id="infoType">Movie</span>
               </div>
               <div class="pv-genres-line" id="infoGenres">Action, Drama</div>
-              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                <div id="infoPlatformsList"></div>
-                <a id="infoJustWatchLink" href="https://www.justwatch.com/uk" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #5cd6ff; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: rgba(0, 168, 225, 0.14); border: 1px solid rgba(0, 168, 225, 0.35); padding: 3px 8px; border-radius: 5px;">
-                  <i class="fa-solid fa-tv"></i> Where to Watch (JustWatch)
-                </a>
-              </div>
 
               <!-- Prime Video Action Bar -->
               <div class="pv-action-row">
@@ -4070,15 +4252,55 @@
 
         <!-- Prime Video Lower Details & Interactive Trackers -->
         <div class="pv-detail-body">
-          <div id="infoDesc" class="pv-synopsis"></div>
+          <!-- Where to Watch Streaming Strip -->
+          <div class="pv-streaming-bar" id="infoStreamingBar">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #5cd6ff;">
+                <i class="fa-solid fa-tv"></i> Where to Watch
+              </span>
+              <div id="infoPlatformsList"></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="infoQuickPlatformsBtn" class="btn btn-secondary" style="font-size: 11px; padding: 5px 10px;">
+                <i class="fa-solid fa-pen-to-square"></i> Edit Platforms
+              </button>
+              <a id="infoJustWatchLink" href="https://www.justwatch.com/uk" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: #5cd6ff; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; background: rgba(0, 168, 225, 0.14); border: 1px solid rgba(0, 168, 225, 0.35); padding: 5px 10px; border-radius: 6px;">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> JustWatch
+              </a>
+            </div>
+          </div>
 
-          <div class="pv-subinfo-row">
-            <span><strong id="infoLengthLabel" style="color: var(--text-main);">Duration</strong> &bull; <span id="infoAddedBy">Profile Owner</span></span>
+          <!-- Storyline / Overview -->
+          <div>
+            <div class="pv-section-label"><i class="fa-solid fa-align-left" style="color: var(--accent);"></i> Storyline</div>
+            <div id="infoDesc" class="pv-synopsis"></div>
+          </div>
+
+          <!-- Key Metadata Facts Grid -->
+          <div class="pv-facts-grid">
+            <div class="pv-fact-tile">
+              <span class="pv-fact-title" id="infoLengthLabel">Runtime</span>
+              <span class="pv-fact-value" id="infoFactDuration">120 mins</span>
+            </div>
+            <div class="pv-fact-tile">
+              <span class="pv-fact-title">Added By</span>
+              <span class="pv-fact-value" id="infoAddedBy">Profile Owner</span>
+            </div>
+            <div class="pv-fact-tile" id="infoFactVisibilityTile">
+              <span class="pv-fact-title">Visibility</span>
+              <span class="pv-fact-value" id="infoFactVisibility">Household Shared</span>
+            </div>
+            <div class="pv-fact-tile" id="infoFactCollectionTile" style="display: none;">
+              <span class="pv-fact-title">Collection</span>
+              <span class="pv-fact-value" id="infoFactCollection">-</span>
+            </div>
           </div>
 
           <div id="infoSeasonsTrackerSection" class="pv-panel-card" style="display: none;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-              <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 0;">Season &amp; Episode Tracker</label>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+              <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; margin: 0;">
+                <i class="fa-solid fa-list-check" style="color: var(--accent); margin-right: 4px;"></i> Season &amp; Episode Tracker
+              </label>
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span id="infoNextUpEpisodeBadge" style="display: none; font-size: 11px; font-weight: 700; color: #00e676; background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.35); padding: 2px 8px; border-radius: var(--radius-full);"></span>
                 <span id="infoEpisodeProgressBadge" style="font-size: 11px; font-weight: 700; color: var(--accent);"></span>
@@ -4101,14 +4323,19 @@
           </div>
 
           <div id="infoRatingSection" class="pv-panel-card" style="display: none;">
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px;">Your Rating</label>
-            <div id="infoRatingStars" style="font-size: 18px; color: #ffd700;"></div>
+            <div class="pv-rating-row">
+              <div>
+                <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; display: block; margin-bottom: 6px;">Your Rating</label>
+                <div id="infoRatingStars" style="font-size: 18px; color: #ffd700;"></div>
+              </div>
+              <span id="infoMyRatingNumericBadge" class="pv-rating-score-chip">Unrated</span>
+            </div>
           </div>
 
           <div id="infoWatchedScopeSection" class="pv-panel-card" style="display: none;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
               <div>
-                <label for="infoWatchedScopeSelect" style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 2px;">Watched Log Visibility</label>
+                <label for="infoWatchedScopeSelect" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; display: block; margin-bottom: 2px;">Watched Log Visibility</label>
                 <span id="infoWatchedScopeHint" style="font-size: 12px; color: var(--text-muted);">Choose whether this watched entry is shared with your household or kept private to your profile.</span>
               </div>
               <select id="infoWatchedScopeSelect" class="form-select" style="min-width: 210px;">
@@ -4119,7 +4346,9 @@
           </div>
 
           <div id="infoHouseholdRatingSection" class="pv-panel-card">
-            <label style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">Household Ratings</label>
+            <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; display: block; margin-bottom: 4px;">
+              <i class="fa-solid fa-users" style="color: var(--accent); margin-right: 4px;"></i> Household Ratings
+            </label>
             <div id="infoHouseholdRatingsList" style="margin-top: 6px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; background-color: rgba(0,0,0,0.2); padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 120px; overflow-y: auto;"></div>
             <div id="infoHouseholdRatingValue" style="font-size: 13px; color: #ffd700; display: flex; align-items: center; gap: 6px;"></div>
           </div>
@@ -7030,6 +7259,7 @@
       const combined = [...libraryItems, ...watchedItems];
       const uniqueGenres = extractUniqueGenres(combined);
       const uniqueCollections = extractUniqueCollections(libraryItems);
+      const uniqueWatchedCollections = extractUniqueCollections(watchedItems);
       const allKnownCollections = extractUniqueCollections(combined);
 
       const libDropdown = document.getElementById("libraryFilterGenre");
@@ -7078,6 +7308,23 @@
         libColDropdown.innerHTML = colOptions;
         if (Array.from(libColDropdown.options).some(opt => opt.value === prevVal)) {
           libColDropdown.value = prevVal;
+        }
+      }
+
+      const watchedColDropdown = document.getElementById("watchedFilterCollection");
+      if (watchedColDropdown) {
+        const prevWatchedColVal = watchedColDropdown.value || "all";
+        let watchedColOptions = `
+          <option value="all">All Titles &amp; Collections</option>
+          <option value="collections-only">All Collections (${uniqueWatchedCollections.length})</option>
+          <option value="standalone-only">Standalone Titles Only</option>
+        `;
+        uniqueWatchedCollections.forEach(col => {
+          watchedColOptions += `<option value="col:${escapeHTML(col.key)}">${escapeHTML(col.label)} Collection</option>`;
+        });
+        watchedColDropdown.innerHTML = watchedColOptions;
+        if (Array.from(watchedColDropdown.options).some(opt => opt.value === prevWatchedColVal)) {
+          watchedColDropdown.value = prevWatchedColVal;
         }
       }
 
@@ -7579,8 +7826,9 @@
 
       const container = document.getElementById("watchedContainer");
       if (!container) return;
-      const searchQuery = (document.getElementById("watchedSearch")?.value || "").toLowerCase();
+      const searchQuery = (document.getElementById("watchedSearch")?.value || "").toLowerCase().trim();
       const typeFilter = document.getElementById("watchedFilterType")?.value || "all";
+      const collectionFilter = document.getElementById("watchedFilterCollection")?.value || "all";
       const genreFilter = document.getElementById("watchedFilterGenre")?.value || "all";
       const scopeFilter = document.getElementById("watchedFilterScope")?.value || "all";
 
@@ -7588,11 +7836,24 @@
 
       const consolidatedAll = getConsolidatedHouseholdWatched();
       const filteredList = consolidatedAll.filter(item => {
-        const matchesSearch = item.title.toLowerCase().includes(searchQuery) ||
+        const colName = formatCollectionDisplayName(item.collection);
+        const colKey = normalizeCollectionKey(item.collection);
+        const matchesSearch = !searchQuery ||
+                              item.title.toLowerCase().includes(searchQuery) ||
+                              (colName && colName.toLowerCase().includes(searchQuery)) ||
                               (item.desc || "").toLowerCase().includes(searchQuery) ||
                               (Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "")).toLowerCase().includes(searchQuery);
 
         const matchesType = (typeFilter === "all" || item.type === typeFilter);
+
+        let matchesCollection = true;
+        if (collectionFilter === "collections-only") {
+          matchesCollection = Boolean(colKey);
+        } else if (collectionFilter === "standalone-only") {
+          matchesCollection = !colKey;
+        } else if (collectionFilter && collectionFilter.startsWith("col:")) {
+          matchesCollection = colKey === collectionFilter.slice(4);
+        }
 
         let itemGenresList = Array.isArray(item.genres) ? item.genres : (item.genres || "").split(",").map(g => g.trim());
         const matchesGenre = (genreFilter === "all" || itemGenresList.includes(genreFilter));
@@ -7602,7 +7863,7 @@
           ? true
           : (scopeFilter === "household" ? isSharedItem : !isSharedItem);
 
-        return matchesSearch && matchesType && matchesGenre && matchesScope;
+        return matchesSearch && matchesType && matchesCollection && matchesGenre && matchesScope;
       });
 
       const watchedCountBadge = document.getElementById("watchedFilteredCountBadge");
@@ -7634,7 +7895,87 @@
         return 0;
       });
 
-      if (filteredList.length === 0) {
+      const groupedWatchedList = [];
+      const watchedCollectionsMap = {};
+
+      filteredList.forEach(item => {
+        const colKey = normalizeCollectionKey(item.collection);
+        if (colKey) {
+          const displayColName = formatCollectionDisplayName(item.collection);
+          if (!watchedCollectionsMap[colKey]) {
+            watchedCollectionsMap[colKey] = {
+              id: `watched-collection-${colKey.replace(/\s+/g, '-')}`,
+              title: `${displayColName} Collection`,
+              isCollection: true,
+              isWatchedCollection: true,
+              collectionName: displayColName,
+              collectionKey: colKey,
+              items: [],
+              poster: item.poster,
+              type: item.type,
+              year: item.year,
+              length: "Multiple Titles",
+              age: item.age,
+              genres: Array.isArray(item.genres) ? [...item.genres] : (item.genres || "").split(",").map(g => g.trim()).filter(Boolean),
+              platforms: [...(item.platforms || [])],
+              addedByProfileName: item.addedByProfileName || item.watchedByProfileName,
+              scope: item.scope || "household",
+              _avgRating: 0,
+              _ratedCount: 0
+            };
+            groupedWatchedList.push(watchedCollectionsMap[colKey]);
+          }
+
+          const colGroup = watchedCollectionsMap[colKey];
+          colGroup.items.push(item);
+          colGroup.items.sort(compareMediaChronologically);
+
+          if (colGroup.items[0] && colGroup.items[0].poster) {
+            colGroup.poster = colGroup.items[0].poster;
+          }
+          const years = colGroup.items.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
+          if (years.length > 0) {
+            const minYear = Math.min(...years);
+            const maxYear = Math.max(...years);
+            colGroup.year = (minYear === maxYear) ? `${minYear}` : `${minYear} - ${maxYear}`;
+          }
+          if (item.platforms) {
+            item.platforms.forEach(plat => {
+              if (!colGroup.platforms.includes(plat)) {
+                colGroup.platforms.push(plat);
+              }
+            });
+          }
+          const ratedItems = colGroup.items.filter(i => (i._avgRating || 0) > 0);
+          colGroup._ratedCount = ratedItems.length;
+          colGroup._avgRating = ratedItems.length > 0
+            ? ratedItems.reduce((sum, i) => sum + (i._avgRating || 0), 0) / ratedItems.length
+            : 0;
+        } else {
+          groupedWatchedList.push(item);
+        }
+      });
+
+      groupedWatchedList.sort((a, b) => {
+        const scoreA = a._avgRating || 0;
+        const scoreB = b._avgRating || 0;
+        if (sortBy === "rating-desc") {
+          return scoreB - scoreA;
+        } else if (sortBy === "rating-asc") {
+          return scoreA - scoreB;
+        } else if (sortBy === "title-asc") {
+          return a.title.localeCompare(b.title);
+        } else if (sortBy === "title-desc") {
+          return b.title.localeCompare(a.title);
+        } else if (sortBy === "year-desc") {
+          return (parseInt(String(b.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(a.year || "0").slice(0, 4), 10) || 0);
+        } else if (sortBy === "year-asc") {
+          return (parseInt(String(a.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(b.year || "0").slice(0, 4), 10) || 0);
+        }
+        return 0;
+      });
+
+      if (groupedWatchedList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-film empty-state-icon"></i>
@@ -7647,15 +7988,58 @@
 
       const activeProfile = getActiveProfile();
       const fragment = document.createDocumentFragment();
-      filteredList.forEach(item => {
+      groupedWatchedList.forEach(item => {
         const card = document.createElement("div");
         card.className = "media-card";
-        card.style.height = "auto";
-        card.style.minHeight = "390px";
         card.onclick = () => showInfoModal(item, true);
 
         const avgRating = item._avgRating || 0;
         const formattedAvg = formatStarRatingValue(avgRating);
+
+        if (item.isCollection) {
+          const colRatingOverlay = avgRating > 0
+            ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>`
+            : `${item.items.length} Watched`;
+          const latestWatchedTitle = item.items[item.items.length - 1]?.title || "";
+
+          card.innerHTML = `
+            <div class="media-poster-wrapper">
+              <span class="media-badge-type">Collection</span>
+              <span class="media-badge-age">${escapeHTML(item.age)}</span>
+              <div class="media-rating-overlay">${colRatingOverlay}</div>
+              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            </div>
+            <div class="media-card-info">
+              <div>
+                <div class="media-title-row">
+                  <h4 class="media-title">${escapeHTML(item.title)}</h4>
+                </div>
+                <div class="media-meta-row">
+                  <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
+                  <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Watched</span>
+                </div>
+                ${latestWatchedTitle ? `
+                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Latest in chronological order: ${escapeHTML(latestWatchedTitle)}">
+                    <i class="fa-solid fa-circle-check" style="font-size: 10px;"></i> Latest: ${escapeHTML(latestWatchedTitle)}
+                  </div>
+                ` : ""}
+                <div class="media-genres">
+                  ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
+                </div>
+                ${getPlatformBadgesHTML(item.platforms)}
+              </div>
+              <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
+                <i class="fa-solid fa-list-ol"></i> View Watched Collection
+              </div>
+            </div>
+          `;
+          fragment.appendChild(card);
+          return;
+        }
+
+        card.style.height = "auto";
+        card.style.minHeight = "390px";
+
         const posterBadgeText = item._ratedCount > 1
           ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>`
           : (avgRating > 0 ? `${formattedAvg}/10 <i class="fa-solid fa-star"></i>` : "Unrated");
@@ -10089,6 +10473,8 @@
           kickerEl.innerHTML = `<i class="fa-solid fa-layer-group"></i> Collection (${item.items.length} Title${item.items.length === 1 ? "" : "s"})`;
         } else if (isWatched) {
           kickerEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> In Watched Vault`;
+        } else if (item.ukReleaseDate) {
+          kickerEl.innerHTML = `<i class="fa-solid fa-calendar-plus"></i> Upcoming Release`;
         } else {
           kickerEl.innerHTML = `<i class="fa-solid fa-bookmark"></i> Included with Watchlist`;
         }
@@ -10106,15 +10492,76 @@
         }
       }
 
-      document.getElementById("infoLength").textContent = item.length || "";
+      const durationText = item.length || (item.type === "TV Show" ? "TV Series" : "Movie");
+      document.getElementById("infoLength").textContent = durationText;
       document.getElementById("infoYear").textContent = item.year || "";
       document.getElementById("infoAge").textContent = item.age || "12A";
       document.getElementById("infoType").textContent = item.isCollection ? "Collection" : (item.type || "Movie");
-      document.getElementById("infoGenres").textContent = Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || "");
+
+      const genresList = Array.isArray(item.genres)
+        ? item.genres
+        : String(item.genres || "").split(",").map(g => g.trim()).filter(Boolean);
+      const genresEl = document.getElementById("infoGenres");
+      if (genresEl) {
+        genresEl.innerHTML = genresList.length > 0
+          ? genresList.map(g => `<span class="pv-genre-pill">${escapeHTML(g)}</span>`).join("")
+          : `<span class="pv-genre-pill">General</span>`;
+      }
+
       document.getElementById("infoDesc").textContent = item.desc || (item.isCollection ? `${item.items?.length || 0} titles in chronological order.` : "No description available.");
-      document.getElementById("infoPlatformsList").innerHTML = getPlatformBadgesHTML(item.platforms);
+
+      const platformsListEl = document.getElementById("infoPlatformsList");
+      const platBadgesHtml = getPlatformBadgesHTML(item.platforms);
+      if (platformsListEl) {
+        platformsListEl.innerHTML = platBadgesHtml || `<span style="font-size: 12px; color: var(--text-muted); font-style: italic;">No platforms tagged yet</span>`;
+      }
       document.getElementById("infoJustWatchLink").href = buildJustWatchSearchUrl(item.title);
-      document.getElementById("infoAddedBy").textContent = `Added by ${item.addedByProfileName || "Profile Owner"}`;
+
+      const quickPlatBtn = document.getElementById("infoQuickPlatformsBtn");
+      if (quickPlatBtn) {
+        if (item.isCollection || !findMediaItemById(item.id)) {
+          quickPlatBtn.style.display = "none";
+        } else {
+          quickPlatBtn.style.display = "inline-flex";
+          quickPlatBtn.onclick = () => {
+            closeInfoModal();
+            openEditPlatformsModal(item.id);
+          };
+        }
+      }
+
+      const lengthLabelEl = document.getElementById("infoLengthLabel");
+      const factDurationEl = document.getElementById("infoFactDuration");
+      if (lengthLabelEl) {
+        lengthLabelEl.textContent = item.type === "TV Show" ? "Seasons" : (item.isCollection ? "Collection Size" : "Runtime");
+      }
+      if (factDurationEl) {
+        factDurationEl.textContent = item.isCollection && Array.isArray(item.items)
+          ? `${item.items.length} Title${item.items.length === 1 ? "" : "s"}`
+          : durationText;
+      }
+
+      document.getElementById("infoAddedBy").textContent = item.addedByProfileName || "Profile Owner";
+
+      const factVisibilityEl = document.getElementById("infoFactVisibility");
+      if (factVisibilityEl) {
+        const isSharedVis = Boolean(item.hasHouseholdScope) || (item.scope || "household") === "household";
+        factVisibilityEl.innerHTML = isSharedVis
+          ? `<i class="fa-solid fa-users" style="color: var(--accent); margin-right: 4px;"></i> Household Shared`
+          : `<i class="fa-solid fa-lock" style="color: var(--accent); margin-right: 4px;"></i> Private`;
+      }
+
+      const factCollectionTile = document.getElementById("infoFactCollectionTile");
+      const factCollectionEl = document.getElementById("infoFactCollection");
+      if (factCollectionTile && factCollectionEl) {
+        const colLabel = formatCollectionDisplayName(item.collectionName || item.collection || "");
+        if (colLabel) {
+          factCollectionTile.style.display = "flex";
+          factCollectionEl.textContent = colLabel;
+        } else {
+          factCollectionTile.style.display = "none";
+        }
+      }
 
       const seriesDatesEl = document.getElementById("infoSeriesDates");
       const seriesDatesDot = document.getElementById("infoSeriesDatesDot");
@@ -10134,18 +10581,24 @@
       if (seasonsSection) {
         if (item.isCollection && Array.isArray(item.items)) {
           seasonsSection.style.display = "block";
-          document.getElementById("infoEpisodeProgressBadge").textContent = `${item.items.length} Titles in Order`;
+          const isWatchedCol = Boolean(item.isWatchedCollection || isWatched);
+          document.getElementById("infoEpisodeProgressBadge").textContent = isWatchedCol
+            ? `${item.items.length} Watched Title${item.items.length === 1 ? "" : "s"} in Order`
+            : `${item.items.length} Title${item.items.length === 1 ? "" : "s"} in Order`;
           document.getElementById("infoSeasonsChecklist").style.display = "none";
           const epControls = document.getElementById("infoEpisodeSeasonSelect")?.parentElement?.parentElement;
           if (epControls) epControls.style.display = "none";
           const epList = document.getElementById("infoEpisodesList");
           if (epList) {
             epList.innerHTML = item.items.map((sub, idx) => {
-              const subKey = registerModalItem(sub, false);
+              const subKey = registerModalItem(sub, isWatchedCol);
+              const subScore = isWatchedCol && (sub._avgRating || 0) > 0
+                ? `<span style="color: #ffd700; font-weight: 700; margin-right: 6px;">${formatStarRatingValue(sub._avgRating)}★</span>`
+                : "";
               return `
                 <div onclick="openRegisteredModalItem('${subKey}')" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer;">
                   <span style="font-size: 12px; font-weight: 700; color: var(--text-main);"><span style="color: var(--accent); margin-right: 6px;">#${idx + 1}</span>${escapeHTML(sub.title)}</span>
-                  <span style="font-size: 11px; color: var(--text-muted);">${escapeHTML(sub.year || "")}</span>
+                  <span style="font-size: 11px; color: var(--text-muted);">${subScore}${escapeHTML(sub.year || "")}</span>
                 </div>
               `;
             }).join("");
@@ -10430,6 +10883,10 @@
           (val) => `rateWatchedTitleForActiveProfile(${item.id}, ${val})`,
           "20px"
         );
+        const myRatingNumericBadge = document.getElementById("infoMyRatingNumericBadge");
+        if (myRatingNumericBadge) {
+          myRatingNumericBadge.textContent = myRating > 0 ? `${formatStarRatingValue(myRating)} / 10 ★` : "Tap stars to rate";
+        }
 
         watchedScopeSection.style.display = "block";
         const scopeSel = document.getElementById("infoWatchedScopeSelect");
