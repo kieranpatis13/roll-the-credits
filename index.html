@@ -791,6 +791,34 @@
       min-width: 0;
     }
 
+    .upcoming-countdown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      margin-bottom: 6px;
+      background-color: rgba(0, 176, 255, 0.14);
+      border: 1px solid rgba(0, 176, 255, 0.35);
+      color: var(--accent);
+      letter-spacing: 0.2px;
+      max-width: 100%;
+    }
+
+    .upcoming-countdown-badge.out-now {
+      background-color: rgba(35, 226, 116, 0.16);
+      border-color: rgba(35, 226, 116, 0.45);
+      color: #23e274;
+    }
+
+    .upcoming-countdown-badge.releasing-today {
+      background-color: rgba(255, 213, 79, 0.18);
+      border-color: rgba(255, 213, 79, 0.5);
+      color: #ffd54f;
+    }
+
     .btn-library-scope-toggle {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border-color);
@@ -10754,6 +10782,13 @@
         }
       }
 
+      if (item.ukReleaseDate && !item.isCollection) {
+        const countdownMeta = getUpcomingCountdownMeta(item.ukReleaseDate);
+        if (countdownMeta && kickerEl) {
+          kickerEl.innerHTML = `<i class="fa-solid ${countdownMeta.isOutNow ? "fa-circle-check" : "fa-hourglass-half"}"></i> ${escapeHTML(countdownMeta.label)} &bull; ${escapeHTML(countdownMeta.formattedDate)}`;
+        }
+      }
+
       const seriesDatesEl = document.getElementById("infoSeriesDates");
       const seriesDatesDot = document.getElementById("infoSeriesDatesDot");
       if (seriesDatesEl && seriesDatesDot) {
@@ -12048,6 +12083,93 @@
       showToast(`Moved "${item.title}" to your Library!`, "success");
     }
 
+    function getUpcomingCountdownMeta(ukReleaseDateStr) {
+      const raw = String(ukReleaseDateStr || "").trim();
+      if (!raw) return null;
+
+      let targetDayMs = NaN;
+      const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        targetDayMs = Date.UTC(
+          parseInt(isoMatch[1], 10),
+          parseInt(isoMatch[2], 10) - 1,
+          parseInt(isoMatch[3], 10)
+        );
+      } else {
+        const parsed = new Date(raw);
+        if (!isNaN(parsed.getTime())) {
+          targetDayMs = Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate());
+        }
+      }
+
+      if (isNaN(targetDayMs)) return null;
+
+      const now = new Date();
+      const todayDayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((targetDayMs - todayDayMs) / 86400000);
+      const formattedDate = new Date(targetDayMs).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC"
+      });
+
+      if (diffDays < 0) {
+        return {
+          label: "Out Now",
+          statusClass: "out-now",
+          icon: "fa-circle-check",
+          formattedDate,
+          diffDays
+        };
+      }
+      if (diffDays === 0) {
+        return {
+          label: "Out Today",
+          statusClass: "releasing-today",
+          icon: "fa-bolt",
+          formattedDate,
+          diffDays
+        };
+      }
+      if (diffDays === 1) {
+        return {
+          label: "Out Tomorrow (1d)",
+          statusClass: "",
+          icon: "fa-hourglass-half",
+          formattedDate,
+          diffDays
+        };
+      }
+      if (diffDays < 14) {
+        return {
+          label: `In ${diffDays} days`,
+          statusClass: "",
+          icon: "fa-hourglass-half",
+          formattedDate,
+          diffDays
+        };
+      }
+      if (diffDays < 60) {
+        const weeks = Math.round(diffDays / 7);
+        return {
+          label: `In ${weeks} week${weeks === 1 ? "" : "s"} (${diffDays}d)`,
+          statusClass: "",
+          icon: "fa-hourglass-half",
+          formattedDate,
+          diffDays
+        };
+      }
+      const months = Math.max(1, Math.round(diffDays / 30.4375));
+      return {
+        label: `In ${months} month${months === 1 ? "" : "s"}`,
+        statusClass: "",
+        icon: "fa-hourglass-half",
+        formattedDate,
+        diffDays
+      };
+    }
+
     function renderUpcoming() {
       const container = document.getElementById("upcomingContainer");
       if (!container) return;
@@ -12095,9 +12217,13 @@
         card.className = "media-card";
         card.onclick = () => showInfoModal(item, false);
 
-        const releaseLabel = item.ukReleaseDate
-          ? new Date(item.ukReleaseDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+        const countdownMeta = item.ukReleaseDate ? getUpcomingCountdownMeta(item.ukReleaseDate) : null;
+        const releaseLabel = countdownMeta
+          ? countdownMeta.formattedDate
           : (item.year || "TBA");
+        const countdownPillHTML = countdownMeta
+          ? `<div class="upcoming-countdown-badge ${countdownMeta.statusClass}"><i class="fa-solid ${countdownMeta.icon}"></i><span>${escapeHTML(countdownMeta.label)}</span></div>`
+          : "";
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
@@ -12108,8 +12234,9 @@
           <div class="media-card-info">
             <div>
               <div class="media-title-row"><h4 class="media-title">${escapeHTML(item.title)}</h4></div>
-              <div class="upcoming-release-date-row" style="font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 4px;">
-                <i class="fa-solid fa-calendar-day"></i> Release: ${escapeHTML(releaseLabel)}
+              ${countdownPillHTML}
+              <div class="upcoming-release-date-row" style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px;">
+                <i class="fa-solid fa-calendar-day"></i> ${escapeHTML(releaseLabel)}
               </div>
               <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || ""))}</div>
               ${getPlatformBadgesHTML(item.platforms)}
