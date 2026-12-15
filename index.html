@@ -4349,7 +4349,7 @@
 
           <div id="infoSeasonsTrackerSection" class="pv-panel-card" style="display: none;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-              <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; margin: 0;">
+              <label id="infoTrackerSectionTitle" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; margin: 0;">
                 <i class="fa-solid fa-list-check" style="color: var(--accent); margin-right: 4px;"></i> Season &amp; Episode Tracker
               </label>
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -5210,6 +5210,7 @@
     let runtimeSuggestedNewReleasesPool = [];
     const runtimeModalItemsRegistry = new Map();
     let runtimeModalItemSeq = 1;
+    let activeCollectionModalContext = null;
 
     const TMDB_GENRE_NAME_TO_ID = {
       movie: {
@@ -5632,6 +5633,14 @@
       if (!entry) return;
       closeInfoModal();
       showInfoModal(entry.item, entry.isWatched);
+    }
+
+    function reopenActiveCollectionModal() {
+      if (!activeCollectionModalContext) return;
+      const { collectionItem, isWatched } = activeCollectionModalContext;
+      activeCollectionModalContext = null;
+      closeInfoModal();
+      showInfoModal(collectionItem, isWatched);
     }
 
     // --- STRICTLY ISOLATED STORAGE KEYS (LOCAL GUEST VS PER-EMAIL CLOUD ACCOUNT) ---
@@ -7634,7 +7643,7 @@
             <div class="media-poster-wrapper">
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
-              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -7658,8 +7667,10 @@
                   <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
                 </div>
               </div>
-              <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
-                <i class="fa-solid fa-list-ol"></i> View Chronological Order
+              <div class="card-actions-overlay">
+                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeHTML(item.collectionKey)}', false), false)">
+                  <i class="fa-solid fa-list-ol"></i> Open Collection (${item.items.length})
+                </button>
               </div>
             </div>
           `;
@@ -8058,7 +8069,7 @@
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               <div class="media-rating-overlay">${colRatingOverlay}</div>
-              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -8079,8 +8090,10 @@
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
               </div>
-              <div style="font-size: 11px; color: var(--accent); font-weight: bold; margin-top: 10px; text-transform: uppercase; text-align: center;">
-                <i class="fa-solid fa-list-ol"></i> View Watched Collection
+              <div class="card-actions-overlay">
+                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeHTML(item.collectionKey)}', true), true)">
+                  <i class="fa-solid fa-list-ol"></i> Open Collection (${item.items.length})
+                </button>
               </div>
             </div>
           `;
@@ -10231,6 +10244,54 @@
       return null;
     }
 
+    function findCollectionGroupByKey(colKey, isWatched = false) {
+      const normalizedKey = normalizeCollectionKey(colKey);
+      if (!normalizedKey) return null;
+      const sourceItems = isWatched ? getConsolidatedHouseholdWatched() : getHouseholdLibrary();
+      const matchingItems = sourceItems
+        .filter(i => normalizeCollectionKey(i.collection) === normalizedKey)
+        .sort(compareMediaChronologically);
+      if (matchingItems.length === 0) return null;
+
+      const first = matchingItems[0];
+      const displayColName = formatCollectionDisplayName(first.collection);
+      const years = matchingItems.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
+      const minYear = years.length ? Math.min(...years) : "";
+      const maxYear = years.length ? Math.max(...years) : "";
+      const platforms = [];
+      matchingItems.forEach(i => {
+        (i.platforms || []).forEach(p => {
+          if (p && p !== "NOW" && !platforms.includes(p)) platforms.push(p);
+        });
+      });
+
+      const ratedItems = matchingItems.filter(i => (i._avgRating || 0) > 0);
+      const avgRating = ratedItems.length > 0
+        ? ratedItems.reduce((sum, i) => sum + (i._avgRating || 0), 0) / ratedItems.length
+        : 0;
+
+      return {
+        id: `${isWatched ? "watched-" : ""}collection-${normalizedKey.replace(/\s+/g, "-")}`,
+        title: `${displayColName} Collection`,
+        isCollection: true,
+        isWatchedCollection: isWatched,
+        collectionName: displayColName,
+        collectionKey: normalizedKey,
+        items: matchingItems,
+        poster: first.poster,
+        type: first.type,
+        year: years.length ? (minYear === maxYear ? `${minYear}` : `${minYear} - ${maxYear}`) : (first.year || ""),
+        length: "Multiple Titles",
+        age: first.age || "12A",
+        genres: Array.isArray(first.genres) ? [...first.genres] : String(first.genres || "").split(",").map(g => g.trim()).filter(Boolean),
+        platforms,
+        addedByProfileName: first.addedByProfileName || first.watchedByProfileName || "Profile Owner",
+        scope: first.scope || "household",
+        _avgRating: avgRating,
+        _ratedCount: ratedItems.length
+      };
+    }
+
     function openRateModal(itemId) {
       const item = findMediaItemById(itemId);
       if (!item) return;
@@ -10629,10 +10690,15 @@
       }
 
       const seasonsSection = document.getElementById("infoSeasonsTrackerSection");
+      const trackerSectionTitle = document.getElementById("infoTrackerSectionTitle");
       if (seasonsSection) {
         if (item.isCollection && Array.isArray(item.items)) {
           seasonsSection.style.display = "block";
           const isWatchedCol = Boolean(item.isWatchedCollection || isWatched);
+          activeCollectionModalContext = { collectionItem: item, isWatched: isWatchedCol };
+          if (trackerSectionTitle) {
+            trackerSectionTitle.innerHTML = `<i class="fa-solid fa-list-ol" style="color: var(--accent); margin-right: 4px;"></i> Chronological Collection Order`;
+          }
           document.getElementById("infoEpisodeProgressBadge").textContent = isWatchedCol
             ? `${item.items.length} Watched Title${item.items.length === 1 ? "" : "s"} in Order`
             : `${item.items.length} Title${item.items.length === 1 ? "" : "s"} in Order`;
@@ -10641,26 +10707,43 @@
           if (epControls) epControls.style.display = "none";
           const epList = document.getElementById("infoEpisodesList");
           if (epList) {
+            epList.style.maxHeight = "320px";
             epList.innerHTML = item.items.map((sub, idx) => {
               const subKey = registerModalItem(sub, isWatchedCol);
               const subScore = isWatchedCol && (sub._avgRating || 0) > 0
-                ? `<span style="color: #ffd700; font-weight: 700; margin-right: 6px;">${formatStarRatingValue(sub._avgRating)}★</span>`
+                ? `<span style="color: #ffd700; font-weight: 700;">${formatStarRatingValue(sub._avgRating)}★</span>`
                 : "";
+              const subMeta = [sub.year, sub.length].filter(Boolean).join(" • ");
               return `
-                <div onclick="openRegisteredModalItem('${subKey}')" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer;">
-                  <span style="font-size: 12px; font-weight: 700; color: var(--text-main);"><span style="color: var(--accent); margin-right: 6px;">#${idx + 1}</span>${escapeHTML(sub.title)}</span>
-                  <span style="font-size: 11px; color: var(--text-muted);">${subScore}${escapeHTML(sub.year || "")}</span>
+                <div onclick="openRegisteredModalItem('${subKey}')" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; transition: var(--transition-fast);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                  <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                    <span style="font-size: 11px; font-weight: 800; color: var(--accent); background: rgba(0, 176, 255, 0.14); border: 1px solid rgba(0, 176, 255, 0.35); padding: 2px 7px; border-radius: 4px; flex-shrink: 0;">#${idx + 1}</span>
+                    <img src="${getPoster(sub.poster, sub.title)}" alt="${escapeHTML(sub.title)}" onerror="handlePosterError(this)" style="width: 30px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #0b0c10;">
+                    <div style="min-width: 0; flex: 1;">
+                      <div style="font-size: 13px; font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(sub.title)}</div>
+                      <div style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(subMeta)}</div>
+                    </div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 11px; color: var(--text-muted);">
+                    ${subScore}
+                    <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i>
+                  </div>
                 </div>
               `;
             }).join("");
           }
         } else if (item.type === "TV Show" && !item.isCollection) {
           seasonsSection.style.display = "block";
+          if (trackerSectionTitle) {
+            trackerSectionTitle.innerHTML = `<i class="fa-solid fa-list-check" style="color: var(--accent); margin-right: 4px;"></i> Season &amp; Episode Tracker`;
+          }
           const checklistEl = document.getElementById("infoSeasonsChecklist");
           const seasonSel = document.getElementById("infoEpisodeSeasonSelect");
           const epControls = seasonSel?.parentElement?.parentElement;
           const nextUpBadge = document.getElementById("infoNextUpEpisodeBadge");
           const seasonEpCountLabel = document.getElementById("infoSeasonEpisodeCountLabel");
+          const epList = document.getElementById("infoEpisodesList");
+          if (epList) epList.style.maxHeight = "210px";
           if (checklistEl) checklistEl.style.display = "grid";
           if (epControls) epControls.style.display = "flex";
           if (nextUpBadge) nextUpBadge.style.display = "none";
@@ -10895,11 +10978,22 @@
           closeInfoModal();
           requestDeleteFromWatched(item.id);
         };
-        moveBackBtn.style.display = "inline-flex";
-        moveBackBtn.onclick = () => {
-          closeInfoModal();
-          moveWatchedBackToLibrary(item.id);
-        };
+        if (activeCollectionModalContext && normalizeCollectionKey(item.collection) === activeCollectionModalContext.collectionKey) {
+          moveBackBtn.style.display = "inline-flex";
+          moveBackBtn.title = "Back to Collection";
+          moveBackBtn.setAttribute("aria-label", "Back to Collection");
+          moveBackBtn.innerHTML = `<i class="fa-solid fa-layer-group"></i>`;
+          moveBackBtn.onclick = () => reopenActiveCollectionModal();
+        } else {
+          moveBackBtn.style.display = "inline-flex";
+          moveBackBtn.title = "Move Back to Library";
+          moveBackBtn.setAttribute("aria-label", "Move Back to Library");
+          moveBackBtn.innerHTML = `<i class="fa-solid fa-rotate-left"></i>`;
+          moveBackBtn.onclick = () => {
+            closeInfoModal();
+            moveWatchedBackToLibrary(item.id);
+          };
+        }
         editBtn.style.display = "inline-flex";
         editBtn.onclick = () => {
           closeInfoModal();
@@ -10913,7 +11007,15 @@
           closeInfoModal();
           openRateModal(item.id);
         };
-        moveBackBtn.style.display = "none";
+        if (activeCollectionModalContext && normalizeCollectionKey(item.collection) === activeCollectionModalContext.collectionKey) {
+          moveBackBtn.style.display = "inline-flex";
+          moveBackBtn.title = "Back to Collection";
+          moveBackBtn.setAttribute("aria-label", "Back to Collection");
+          moveBackBtn.innerHTML = `<i class="fa-solid fa-layer-group"></i>`;
+          moveBackBtn.onclick = () => reopenActiveCollectionModal();
+        } else {
+          moveBackBtn.style.display = "none";
+        }
         editBtn.style.display = "inline-flex";
         editBtn.onclick = () => {
           closeInfoModal();
