@@ -384,19 +384,19 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px 28px;
+      gap: 10px 18px;
       flex-wrap: wrap;
-      background: linear-gradient(135deg, rgba(0, 176, 255, 0.08) 0%, rgba(229, 9, 20, 0.06) 100%);
-      border: 1px solid rgba(0, 176, 255, 0.25);
+      background-color: rgba(24, 28, 36, 0.72);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
-      padding: 12px 16px;
-      margin-bottom: 14px;
+      padding: 8px 14px;
+      margin-bottom: 12px;
     }
 
     .household-collab-members {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -411,6 +411,101 @@
       background-color: rgba(15, 17, 21, 0.65);
       border: 1px solid var(--border-color);
       color: var(--text-main);
+    }
+
+    /* Clean Unified Toolbar */
+    .unified-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .unified-toolbar .search-input-wrapper {
+      flex: 1 1 280px;
+      min-width: 220px;
+    }
+
+    .toolbar-controls-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .filter-count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      color: #000;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .btn-filter-active {
+      border-color: rgba(0, 176, 255, 0.45) !important;
+      background-color: rgba(0, 176, 255, 0.1) !important;
+      color: var(--text-main) !important;
+    }
+
+    .header-scope-pill-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 24px 4px 10px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      outline: none;
+      transition: var(--transition-fast);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='%238e9aaf'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' stroke='%238e9aaf' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 10px 10px;
+    }
+
+    .header-scope-pill-select:hover,
+    .header-scope-pill-select:focus {
+      border-color: var(--accent);
+      background-color: rgba(0, 176, 255, 0.1);
+    }
+
+    .card-private-lock {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background-color: rgba(15, 17, 21, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--accent);
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      z-index: 2;
+    }
+
+    .watched-compact-rating-bar {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     /* Buttons */
@@ -485,7 +580,7 @@
       display: flex;
       flex-direction: column;
       height: 100%;
-      min-height: 365px;
+      min-height: 330px;
       min-width: 0;
     }
 
@@ -496,7 +591,7 @@
 
     .cards-grid.size-compact .media-card {
       height: 100%;
-      min-height: 365px;
+      min-height: 330px;
     }
 
     .cards-grid.size-compact .media-poster-wrapper {
@@ -2474,41 +2569,34 @@
         padding: 8px 10px;
       }
       .household-collab-bar {
-        padding: 10px 12px;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .unified-toolbar {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .unified-toolbar .search-input-wrapper {
+        width: 100%;
+        min-width: 0;
+      }
+      .toolbar-controls-cluster {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto;
         gap: 8px;
       }
-      .filters-bar-main {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px !important;
-        margin-bottom: 12px !important;
-      }
-      .filters-bar-main .search-input-wrapper {
-        grid-column: 1 / -1;
-        width: 100%;
-        min-width: 0 !important;
-      }
-      .filters-bar-main > div[role="group"] {
-        grid-column: 1 / -1;
-        width: 100%;
-        display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      .filters-bar-main > div[role="group"] .btn {
-        width: 100%;
-        justify-content: center;
-        padding: 7px 6px;
-        font-size: 11px;
-      }
-      .filters-bar-main .filter-group {
-        min-width: 0;
-        flex: 1;
-      }
-      .filters-bar-main .filter-group .form-select {
+      .toolbar-controls-cluster .form-select {
         width: 100%;
         min-width: 0;
         font-size: 14px;
-        padding: 7px 8px;
+        padding: 8px 10px;
+      }
+      .toolbar-controls-cluster .btn {
+        min-height: 36px;
+        padding: 8px 12px;
       }
       .cards-grid,
       .cards-grid.size-compact {
@@ -2517,7 +2605,7 @@
         margin-top: 10px;
       }
       .cards-grid.size-compact .media-card {
-        min-height: 325px;
+        min-height: 295px;
       }
       .cards-grid.size-compact .media-poster-wrapper {
         height: 160px;
@@ -2804,7 +2892,7 @@
         flex: 0 0 145px;
       }
       .cards-grid.size-compact .media-card {
-        min-height: 300px;
+        min-height: 275px;
       }
       .section-actions-group {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3150,6 +3238,11 @@
           <h2 class="section-headline">
             <i class="fa-solid fa-folder-open"></i> Digital Library
             <span id="libraryFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
+            <select id="libraryFilterScope" class="header-scope-pill-select" aria-label="Library visibility scope" onchange="renderLibrary()">
+              <option value="all">All Watchlists</option>
+              <option value="household">Household</option>
+              <option value="private">Private</option>
+            </select>
           </h2>
           <div class="section-actions-group">
             <button type="button" class="btn btn-secondary" id="btnRefreshPlatforms" onclick="refreshAllLibraryStreamingPlatforms(true)" title="Sync streaming platforms via TMDB for all existing titles">
@@ -3161,45 +3254,41 @@
           </div>
         </div>
 
-        <!-- Main Search & Quick Controls Bar -->
-        <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
+        <!-- Clean Unified Search, Sort & Filters Bar -->
+        <div class="unified-toolbar">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass" style="pointer-events: none;"></i>
             <input type="text" id="librarySearch" class="form-input" placeholder="Search titles, collections, genres..." oninput="syncClearSearchBtn('librarySearch', 'btnClearLibrarySearch'); renderLibrary()">
             <button type="button" id="btnClearLibrarySearch" class="btn-clear-search" onclick="clearSearchInput('librarySearch', 'btnClearLibrarySearch', renderLibrary)" title="Clear search" aria-label="Clear library search">&times;</button>
           </div>
 
-          <!-- Quick Household / Private Scope Segmented Switcher -->
-          <div role="group" aria-label="Library visibility filter" style="display: inline-flex; background-color: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 3px; gap: 2px;">
-            <button type="button" id="btnLibraryScopeAll" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: var(--accent); color: #000;" onclick="setLibraryScopeFilter('all')">
-              All
-            </button>
-            <button type="button" id="btnLibraryScopeHousehold" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setLibraryScopeFilter('household')">
-              <i class="fa-solid fa-users"></i> Household
-            </button>
-            <button type="button" id="btnLibraryScopePrivate" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setLibraryScopeFilter('private')">
-              <i class="fa-solid fa-lock"></i> Private
-            </button>
-          </div>
-          
-          <div class="filter-group">
-            <span class="filter-label">Sort By</span>
-            <select id="librarySortBy" class="form-select" onchange="renderLibrary()">
-              <option value="title-asc">Title (A-Z)</option>
-              <option value="title-desc">Title (Z-A)</option>
-              <option value="year-desc">Year (Newest)</option>
-              <option value="year-asc">Year (Oldest)</option>
+          <div class="toolbar-controls-cluster">
+            <select id="librarySortBy" class="form-select" aria-label="Sort Library" onchange="renderLibrary()">
+              <option value="title-asc">Sort: Title (A-Z)</option>
+              <option value="title-desc">Sort: Title (Z-A)</option>
+              <option value="year-desc">Sort: Year (Newest)</option>
+              <option value="year-asc">Sort: Year (Oldest)</option>
             </select>
-          </div>
 
-          <button type="button" class="btn btn-secondary" onclick="toggleLibraryFiltersDrawer()" id="btnToggleLibraryFilters">
-            <i class="fa-solid fa-sliders"></i> Filters
-          </button>
+            <button type="button" class="btn btn-secondary" onclick="toggleLibraryFiltersDrawer()" id="btnToggleLibraryFilters">
+              <i class="fa-solid fa-sliders"></i> Filters
+              <span id="libraryActiveFilterBadge" class="filter-count-pill" style="display: none;">0</span>
+            </button>
+          </div>
         </div>
 
         <!-- Collapsible Advanced Settings Drawer for Library -->
-        <div id="libraryFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 24px; animation: slideDown var(--transition-fast); width: 100%;">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; width: 100%;">
+        <div id="libraryFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 18px; animation: slideDown var(--transition-fast); width: 100%;">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+            <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">
+              <i class="fa-solid fa-filter" style="color: var(--accent); margin-right: 4px;"></i> Filter Library
+            </span>
+            <button type="button" id="btnResetLibraryFilters" onclick="resetLibraryFilters()" style="display: none; background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">
+              Reset All
+            </button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; width: 100%;">
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Media Type</span>
               <select id="libraryFilterType" class="form-select" onchange="renderLibrary()" style="width: 100%;">
@@ -3242,15 +3331,6 @@
                 <option value="Crunchyroll">Crunchyroll</option>
               </select>
             </div>
-
-            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-              <span class="filter-label">Watchlist Scope</span>
-              <select id="libraryFilterScope" class="form-select" onchange="setLibraryScopeFilter(this.value)" style="width: 100%;">
-                <option value="all">All Watchlists</option>
-                <option value="household">Household (Shared)</option>
-                <option value="private">Private (Just Me)</option>
-              </select>
-            </div>
           </div>
         </div>
 
@@ -3264,6 +3344,11 @@
           <h2 class="section-headline">
             <i class="fa-solid fa-circle-check"></i> Watched Vault
             <span id="watchedFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
+            <select id="watchedFilterScope" class="header-scope-pill-select" aria-label="Watched visibility scope" onchange="renderWatched()">
+              <option value="all">All Watched</option>
+              <option value="household">Household</option>
+              <option value="private">Private</option>
+            </select>
           </h2>
         </div>
 
@@ -3279,48 +3364,43 @@
           <div id="watchedCollabMembersList" class="household-collab-members"></div>
         </div>
 
-        <!-- Main Search & Quick Controls Bar -->
-        <div class="filters-bar-main" style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
-          <div class="search-input-wrapper" style="flex: 1; min-width: 250px; position: relative;">
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"></i>
-            <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles, genres..." oninput="syncClearSearchBtn('watchedSearch', 'btnClearWatchedSearch'); renderWatched()">
+        <!-- Clean Unified Search, Sort & Filters Bar -->
+        <div class="unified-toolbar">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass" style="pointer-events: none;"></i>
+            <input type="text" id="watchedSearch" class="form-input" placeholder="Search watched titles, collections, genres..." oninput="syncClearSearchBtn('watchedSearch', 'btnClearWatchedSearch'); renderWatched()">
             <button type="button" id="btnClearWatchedSearch" class="btn-clear-search" onclick="clearSearchInput('watchedSearch', 'btnClearWatchedSearch', renderWatched)" title="Clear search" aria-label="Clear watched search">&times;</button>
           </div>
 
-          <!-- Quick Household / Private Scope Segmented Switcher -->
-          <div role="group" aria-label="Watched visibility filter" style="display: inline-flex; background-color: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 3px; gap: 2px;">
-            <button type="button" id="btnWatchedScopeAll" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: var(--accent); color: #000;" onclick="setWatchedScopeFilter('all')">
-              All
-            </button>
-            <button type="button" id="btnWatchedScopeHousehold" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setWatchedScopeFilter('household')">
-              <i class="fa-solid fa-users"></i> Household
-            </button>
-            <button type="button" id="btnWatchedScopePrivate" class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px; border-radius: 16px; border: none; font-weight: 700; background-color: transparent; color: var(--text-muted);" onclick="setWatchedScopeFilter('private')">
-              <i class="fa-solid fa-lock"></i> Private
-            </button>
-          </div>
-
-          <div class="filter-group">
-            <span class="filter-label">Sort By</span>
-            <select id="watchedSortBy" class="form-select" onchange="renderWatched()">
-              <option value="rating-desc">Rating (Highest)</option>
-              <option value="rating-asc">Rating (Lowest)</option>
-              <option value="title-asc">Title (A-Z)</option>
-              <option value="title-desc">Title (Z-A)</option>
-              <option value="year-desc">Year (Newest)</option>
-              <option value="year-asc">Year (Oldest)</option>
+          <div class="toolbar-controls-cluster">
+            <select id="watchedSortBy" class="form-select" aria-label="Sort Watched" onchange="renderWatched()">
+              <option value="rating-desc">Sort: Rating (High)</option>
+              <option value="rating-asc">Sort: Rating (Low)</option>
+              <option value="title-asc">Sort: Title (A-Z)</option>
+              <option value="title-desc">Sort: Title (Z-A)</option>
+              <option value="year-desc">Sort: Year (Newest)</option>
+              <option value="year-asc">Sort: Year (Oldest)</option>
             </select>
-          </div>
 
-          <button type="button" class="btn btn-secondary" onclick="toggleWatchedFiltersDrawer()" id="btnToggleWatchedFilters">
-            <i class="fa-solid fa-sliders"></i> Filters
-          </button>
+            <button type="button" class="btn btn-secondary" onclick="toggleWatchedFiltersDrawer()" id="btnToggleWatchedFilters">
+              <i class="fa-solid fa-sliders"></i> Filters
+              <span id="watchedActiveFilterBadge" class="filter-count-pill" style="display: none;">0</span>
+            </button>
+          </div>
         </div>
 
         <!-- Collapsible Advanced Settings Drawer for Watched -->
-        <div id="watchedFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 24px; animation: slideDown var(--transition-fast); width: 100%;">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; width: 100%;">
-            
+        <div id="watchedFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 18px; animation: slideDown var(--transition-fast); width: 100%;">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+            <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">
+              <i class="fa-solid fa-filter" style="color: var(--accent); margin-right: 4px;"></i> Filter Watched Vault
+            </span>
+            <button type="button" id="btnResetWatchedFilters" onclick="resetWatchedFilters()" style="display: none; background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">
+              Reset All
+            </button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; width: 100%;">
             <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
               <span class="filter-label">Media Type</span>
               <select id="watchedFilterType" class="form-select" onchange="renderWatched()" style="width: 100%;">
@@ -3342,16 +3422,6 @@
               <select id="watchedFilterGenre" class="form-select" onchange="renderWatched()" style="width: 100%;">
               </select>
             </div>
-
-            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-              <span class="filter-label">Watched Scope</span>
-              <select id="watchedFilterScope" class="form-select" onchange="setWatchedScopeFilter(this.value)" style="width: 100%;">
-                <option value="all">All Watched</option>
-                <option value="household">Household (Shared)</option>
-                <option value="private">Private (Just Me)</option>
-              </select>
-            </div>
-
           </div>
         </div>
 
@@ -4339,7 +4409,10 @@
             </div>
             <div class="pv-fact-tile" id="infoFactVisibilityTile">
               <span class="pv-fact-title">Visibility</span>
-              <span class="pv-fact-value" id="infoFactVisibility">Household Shared</span>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0;">
+                <span class="pv-fact-value" id="infoFactVisibility">Household Shared</span>
+                <button type="button" id="infoToggleLibraryScopeBtn" class="btn-library-scope-toggle" style="display: none;">Make Private</button>
+              </div>
             </div>
             <div class="pv-fact-tile" id="infoFactCollectionTile" style="display: none;">
               <span class="pv-fact-title">Collection</span>
@@ -7396,30 +7469,44 @@
       }
     }
 
+    function updateLibraryFilterIndicator() {
+      const activeCount = [
+        document.getElementById("libraryFilterType")?.value || "all",
+        document.getElementById("libraryFilterCollection")?.value || "all",
+        document.getElementById("libraryFilterGenre")?.value || "all",
+        document.getElementById("libraryFilterPlatform")?.value || "all"
+      ].filter(v => v !== "all").length;
+
+      const badge = document.getElementById("libraryActiveFilterBadge");
+      const btn = document.getElementById("btnToggleLibraryFilters");
+      const resetBtn = document.getElementById("btnResetLibraryFilters");
+
+      if (badge) {
+        badge.textContent = String(activeCount);
+        badge.style.display = activeCount > 0 ? "inline-flex" : "none";
+      }
+      if (btn) {
+        btn.classList.toggle("btn-filter-active", activeCount > 0);
+      }
+      if (resetBtn) {
+        resetBtn.style.display = activeCount > 0 ? "inline-block" : "none";
+      }
+    }
+
+    function resetLibraryFilters() {
+      ["libraryFilterType", "libraryFilterCollection", "libraryFilterGenre", "libraryFilterPlatform"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "all";
+      });
+      renderLibrary();
+    }
+
     function setLibraryScopeFilter(scopeValue) {
       const normalized = (scopeValue === "household" || scopeValue === "private") ? scopeValue : "all";
       const selectEl = document.getElementById("libraryFilterScope");
       if (selectEl && selectEl.value !== normalized) {
         selectEl.value = normalized;
       }
-
-      const btnMap = {
-        all: document.getElementById("btnLibraryScopeAll"),
-        household: document.getElementById("btnLibraryScopeHousehold"),
-        private: document.getElementById("btnLibraryScopePrivate")
-      };
-
-      Object.entries(btnMap).forEach(([key, btn]) => {
-        if (!btn) return;
-        if (key === normalized) {
-          btn.style.backgroundColor = "var(--accent)";
-          btn.style.color = "#000";
-        } else {
-          btn.style.backgroundColor = "transparent";
-          btn.style.color = "var(--text-muted)";
-        }
-      });
-
       renderLibrary();
     }
 
@@ -7481,6 +7568,11 @@
       renderLibrary();
       updateGlobalStats();
 
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        showInfoModal(activeEntry, false, true);
+      }
+
       showToast(
         chosenScope === "private"
           ? `"${refItem.title}" is now Private (Just Me).`
@@ -7499,6 +7591,7 @@
       const platformFilter = document.getElementById("libraryFilterPlatform")?.value || "all";
       const scopeFilter = document.getElementById("libraryFilterScope")?.value || "all";
 
+      updateLibraryFilterIndicator();
       container.className = "cards-grid size-compact";
 
       const allLibraryItems = getHouseholdLibrary();
@@ -7663,9 +7756,6 @@
                   ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
-                </div>
               </div>
               <div class="card-actions-overlay">
                 <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeHTML(item.collectionKey)}', false), false)">
@@ -7675,10 +7765,12 @@
             </div>
           `;
         } else {
+          const isPrivate = (item.scope || "household") === "private";
           card.innerHTML = `
             <div class="media-poster-wrapper">
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
+              ${isPrivate ? `<span class="card-private-lock" title="Private Watchlist"><i class="fa-solid fa-lock"></i></span>` : ""}
               <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
@@ -7694,24 +7786,6 @@
                   ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
                 </div>
                 ${getPlatformBadgesHTML(item.platforms)}
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px;">
-                  <i class="fa-solid fa-user-tag" style="font-size: 10px; color: var(--accent);"></i> Added by ${escapeHTML(item.addedByProfileName || 'Profile Owner')}
-                </div>
-                <div onclick="event.stopPropagation()" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                  <span class="library-scope-pill">
-                    ${(item.scope || 'household') === 'private'
-                      ? `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watchlist`
-                      : `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`}
-                  </span>
-                  <button
-                    type="button"
-                    class="btn-library-scope-toggle"
-                    onclick="updateLibraryItemVisibilityScope(${item.id}, '${(item.scope || 'household') === 'private' ? 'household' : 'private'}')"
-                    title="Switch between Household and Private"
-                  >
-                    ${(item.scope || 'household') === 'private' ? 'Share' : 'Make Private'}
-                  </button>
-                </div>
               </div>
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
                 <button type="button" class="btn-card-action btn-mark-watched" onclick="openRateModal(${item.id})">
@@ -7769,30 +7843,43 @@
       }).join("");
     }
 
+    function updateWatchedFilterIndicator() {
+      const activeCount = [
+        document.getElementById("watchedFilterType")?.value || "all",
+        document.getElementById("watchedFilterCollection")?.value || "all",
+        document.getElementById("watchedFilterGenre")?.value || "all"
+      ].filter(v => v !== "all").length;
+
+      const badge = document.getElementById("watchedActiveFilterBadge");
+      const btn = document.getElementById("btnToggleWatchedFilters");
+      const resetBtn = document.getElementById("btnResetWatchedFilters");
+
+      if (badge) {
+        badge.textContent = String(activeCount);
+        badge.style.display = activeCount > 0 ? "inline-flex" : "none";
+      }
+      if (btn) {
+        btn.classList.toggle("btn-filter-active", activeCount > 0);
+      }
+      if (resetBtn) {
+        resetBtn.style.display = activeCount > 0 ? "inline-block" : "none";
+      }
+    }
+
+    function resetWatchedFilters() {
+      ["watchedFilterType", "watchedFilterCollection", "watchedFilterGenre"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "all";
+      });
+      renderWatched();
+    }
+
     function setWatchedScopeFilter(scopeValue) {
       const normalized = (scopeValue === "household" || scopeValue === "private") ? scopeValue : "all";
       const selectEl = document.getElementById("watchedFilterScope");
       if (selectEl && selectEl.value !== normalized) {
         selectEl.value = normalized;
       }
-
-      const btnMap = {
-        all: document.getElementById("btnWatchedScopeAll"),
-        household: document.getElementById("btnWatchedScopeHousehold"),
-        private: document.getElementById("btnWatchedScopePrivate")
-      };
-
-      Object.entries(btnMap).forEach(([key, btn]) => {
-        if (!btn) return;
-        if (key === normalized) {
-          btn.style.backgroundColor = "var(--accent)";
-          btn.style.color = "#000";
-        } else {
-          btn.style.backgroundColor = "transparent";
-          btn.style.color = "var(--text-muted)";
-        }
-      });
-
       renderWatched();
     }
 
@@ -7894,6 +7981,7 @@
       const genreFilter = document.getElementById("watchedFilterGenre")?.value || "all";
       const scopeFilter = document.getElementById("watchedFilterScope")?.value || "all";
 
+      updateWatchedFilterIndicator();
       container.className = "cards-grid size-compact";
 
       const consolidatedAll = getConsolidatedHouseholdWatched();
@@ -8101,55 +8189,23 @@
           return;
         }
 
-        card.style.height = "auto";
-        card.style.minHeight = "390px";
-
         const posterBadgeText = item._ratedCount > 1
           ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>`
           : (avgRating > 0 ? `${formattedAvg}/10 <i class="fa-solid fa-star"></i>` : "Unrated");
 
         const myRating = item._activeMemberEntry ? Number(item._activeMemberEntry.rating) || 0 : 0;
-        const memberPillsHTML = (item._memberRatings || []).map(mr => {
-          const isMe = activeProfile && mr.profileId === activeProfile.id;
-          const scoreLabel = mr.rating > 0 ? `${formatStarRatingValue(mr.rating)}/10 ★` : "Unrated";
-          return `
-            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid ${isMe ? mr.color : "var(--border-color)"}; color: var(--text-main);">
-              <span style="width: 6px; height: 6px; border-radius: 50%; background: ${mr.color};"></span>
-              ${escapeHTML(mr.name)}: <span style="color: ${mr.rating > 0 ? "#ffd700" : "var(--text-muted)"};">${scoreLabel}</span>
-            </span>
-          `;
-        }).join("");
-
         const inlineStarBar = buildInteractiveStarBarHTML(
           myRating,
           (val) => `rateWatchedTitleForActiveProfile(${item.id}, ${val})`,
-          "12px"
+          "11px"
         );
-
         const isItemHouseholdShared = Boolean(item.hasHouseholdScope) || (item._allEntries || [item]).some(e => (e.scope || "household") === "household");
-        const nextScopeToggle = isItemHouseholdShared ? "private" : "household";
-        const scopeRowHTML = `
-          <div onclick="event.stopPropagation()" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-muted);">
-            <span style="display: inline-flex; align-items: center; gap: 4px;">
-              ${isItemHouseholdShared
-                ? `<i class="fa-solid fa-users" style="font-size: 10px; color: var(--text-muted);"></i> Household Shared`
-                : `<i class="fa-solid fa-lock" style="font-size: 10px; color: var(--accent);"></i> Private Watched`}
-            </span>
-            <button
-              type="button"
-              onclick="updateWatchedItemVisibilityScope(${item.id}, '${nextScopeToggle}')"
-              style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-main); border-radius: var(--radius-sm); padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;"
-              title="Switch between Household and Private"
-            >
-              ${isItemHouseholdShared ? "Make Private" : "Share"}
-            </button>
-          </div>
-        `;
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
+            ${!isItemHouseholdShared ? `<span class="card-private-lock" title="Private Watched Log"><i class="fa-solid fa-lock"></i></span>` : ""}
             <div class="media-rating-overlay">${posterBadgeText}</div>
             <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
@@ -8166,18 +8222,13 @@
                 ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
               </div>
               ${getPlatformBadgesHTML(item.platforms)}
-              ${scopeRowHTML}
-              <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;">
-                ${memberPillsHTML}
-              </div>
-              <div onclick="event.stopPropagation()" style="margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border-color);">
-                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
-                  <span>${activeProfile ? `${escapeHTML(activeProfile.name)}'s Rating` : "Your Rating"}</span>
-                  <span style="color: #ffd700;">${myRating > 0 ? `${formatStarRatingValue(myRating)}/10` : "Tap stars to rate"}</span>
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 2px;">
+              <div class="watched-compact-rating-bar" onclick="event.stopPropagation()">
+                <div style="display: flex; align-items: center; gap: 1px;">
                   ${inlineStarBar}
                 </div>
+                <span style="font-size: 10px; font-weight: 800; color: ${myRating > 0 ? "#ffd700" : "var(--text-muted)"}; flex-shrink: 0;">
+                  ${myRating > 0 ? `${formatStarRatingValue(myRating)}/10` : "Rate"}
+                </span>
               </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
@@ -10656,11 +10707,22 @@
       document.getElementById("infoAddedBy").textContent = item.addedByProfileName || "Profile Owner";
 
       const factVisibilityEl = document.getElementById("infoFactVisibility");
+      const toggleLibScopeBtn = document.getElementById("infoToggleLibraryScopeBtn");
       if (factVisibilityEl) {
         const isSharedVis = Boolean(item.hasHouseholdScope) || (item.scope || "household") === "household";
         factVisibilityEl.innerHTML = isSharedVis
-          ? `<i class="fa-solid fa-users" style="color: var(--accent); margin-right: 4px;"></i> Household Shared`
+          ? `<i class="fa-solid fa-users" style="color: var(--accent); margin-right: 4px;"></i> Household`
           : `<i class="fa-solid fa-lock" style="color: var(--accent); margin-right: 4px;"></i> Private`;
+
+        if (toggleLibScopeBtn) {
+          if (!isWatched && !item.isCollection && findMediaItemById(item.id)) {
+            toggleLibScopeBtn.style.display = "inline-block";
+            toggleLibScopeBtn.textContent = isSharedVis ? "Private" : "Share";
+            toggleLibScopeBtn.onclick = () => updateLibraryItemVisibilityScope(item.id, isSharedVis ? "private" : "household");
+          } else {
+            toggleLibScopeBtn.style.display = "none";
+          }
+        }
       }
 
       const factCollectionTile = document.getElementById("infoFactCollectionTile");
@@ -11103,242 +11165,100 @@
       const authQuery = isBearerToken ? "" : `${sep}api_key=${encodeURIComponent(tmdbKey)}`;
       const url = `https://api.themoviedb.org/3${cleanPath}${authQuery}`;
 
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), 6500);
       try {
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, { headers, signal: controller.signal });
         if (!res.ok) return null;
         return await res.json();
       } catch (e) {
         console.warn("TMDB JSON request failed:", cleanPath, e);
         return null;
+      } finally {
+        clearTimeout(timerId);
       }
     }
 
-    async function fetchOmdbSeasonEpisodesFallback(item, seasonNum) {
-      try {
-        const imdbId = extractImdbIdFromInput(item?.imdb || "");
-        const query = imdbId
-          ? `i=${encodeURIComponent(imdbId)}&Season=${encodeURIComponent(seasonNum)}`
-          : `t=${encodeURIComponent(item?.title || "")}&type=series&Season=${encodeURIComponent(seasonNum)}`;
-        const data = await fetchOmdbCached(query);
-        if (data && data.Response === "True" && Array.isArray(data.Episodes) && data.Episodes.length > 0) {
-          return data.Episodes.map((ep, idx) => {
-            const epNum = parseInt(ep.Episode, 10) || (idx + 1);
-            const rawTitle = String(ep.Title || "").trim();
-            return {
-              episode_number: epNum,
-              name: (rawTitle && rawTitle !== "N/A") ? rawTitle : `Episode ${epNum}`,
-              runtime: null,
-              air_date: (ep.Released && ep.Released !== "N/A") ? ep.Released : ""
-            };
-          });
-        }
-      } catch (e) {
-        console.warn("OMDb season fallback failed:", e);
-      }
-      return [];
-    }
+    const FALLBACK_RECOMMENDATION_CATALOG = [
+      { title: "Severance", type: "TV Show", year: "2022", length: "2 Seasons", age: "15", genres: ["Sci-Fi", "Thriller", "Drama"], platforms: ["Apple TV+"], voteAverage: 8.4, matchReason: "Acclaimed Sci-Fi Thriller" },
+      { title: "The Bear", type: "TV Show", year: "2022", length: "3 Seasons", age: "15", genres: ["Drama", "Comedy"], platforms: ["Disney+"], voteAverage: 8.3, matchReason: "Critically Acclaimed Series" },
+      { title: "Shogun", type: "TV Show", year: "2024", length: "1 Season", age: "18", genres: ["Drama", "History", "Action"], platforms: ["Disney+"], voteAverage: 8.5, matchReason: "Award-Winning Drama" },
+      { title: "Slow Horses", type: "TV Show", year: "2022", length: "4 Seasons", age: "15", genres: ["Thriller", "Crime", "Drama"], platforms: ["Apple TV+"], voteAverage: 8.1, matchReason: "Top Rated Espionage" },
+      { title: "Andor", type: "TV Show", year: "2022", length: "2 Seasons", age: "12A", genres: ["Sci-Fi", "Action", "Adventure"], platforms: ["Disney+"], voteAverage: 8.2, matchReason: "Acclaimed Sci-Fi Series" },
+      { title: "The Penguin", type: "TV Show", year: "2024", length: "1 Season", age: "18", genres: ["Crime", "Drama"], platforms: ["Sky Go"], voteAverage: 8.5, matchReason: "Trending Crime Drama" },
+      { title: "Fallout", type: "TV Show", year: "2024", length: "1 Season", age: "18", genres: ["Sci-Fi", "Action", "Adventure"], platforms: ["Prime Video"], voteAverage: 8.3, matchReason: "Trending Sci-Fi Hit" },
+      { title: "Silo", type: "TV Show", year: "2023", length: "2 Seasons", age: "15", genres: ["Sci-Fi", "Drama", "Mystery"], platforms: ["Apple TV+"], voteAverage: 8.1, matchReason: "Gripping Mystery Series" },
+      { title: "Dune: Part Two", type: "Movie", year: "2024", length: "166 mins", age: "12A", genres: ["Sci-Fi", "Adventure", "Drama"], platforms: ["Prime Video"], voteAverage: 8.2, matchReason: "Epic Sci-Fi Blockbuster" },
+      { title: "Oppenheimer", type: "Movie", year: "2023", length: "180 mins", age: "15", genres: ["Biography", "Drama", "History"], platforms: ["Prime Video"], voteAverage: 8.1, matchReason: "Best Picture Winner" },
+      { title: "Past Lives", type: "Movie", year: "2023", length: "106 mins", age: "12A", genres: ["Drama", "Romance"], platforms: ["Netflix"], voteAverage: 7.8, matchReason: "Acclaimed Modern Drama" },
+      { title: "Poor Things", type: "Movie", year: "2023", length: "141 mins", age: "18", genres: ["Sci-Fi", "Romance", "Comedy"], platforms: ["Disney+"], voteAverage: 7.8, matchReason: "Oscar-Winning Feature" },
+      { title: "The Holdovers", type: "Movie", year: "2023", length: "133 mins", age: "15", genres: ["Comedy", "Drama"], platforms: ["Prime Video"], voteAverage: 7.9, matchReason: "Crowd-Pleasing Comedy Drama" },
+      { title: "Knives Out", type: "Movie", year: "2019", length: "130 mins", age: "12A", genres: ["Comedy", "Crime", "Mystery"], platforms: ["Netflix"], voteAverage: 7.9, matchReason: "Clever Whodunit Mystery" },
+      { title: "Arrival", type: "Movie", year: "2016", length: "116 mins", age: "12A", genres: ["Drama", "Mystery", "Sci-Fi"], platforms: ["Paramount+"], voteAverage: 7.9, matchReason: "Modern Sci-Fi Classic" },
+      { title: "Spider-Man: Across the Spider-Verse", type: "Movie", year: "2023", length: "140 mins", age: "PG", genres: ["Animation", "Action", "Adventure"], platforms: ["Netflix"], voteAverage: 8.4, matchReason: "Critically Acclaimed Animation" }
+    ];
 
-    async function ensureTvSeasonMetadataLoaded(item, seasonNum) {
-      if (!item || item.type !== "TV Show") return;
-      if (!item._tmdbSeasonsMeta) item._tmdbSeasonsMeta = {};
-      if (Array.isArray(item._tmdbSeasonsMeta[seasonNum]) && item._tmdbSeasonsMeta[seasonNum].length > 0) {
-        return;
-      }
+    async function buildOmdbCatalogSuggestions(taste, excludedKeysSet, limitPerType = 4) {
+      const results = [];
+      const localSeen = new Set(excludedKeysSet || []);
+      const shuffled = [...FALLBACK_RECOMMENDATION_CATALOG].sort(() => Math.random() - 0.5);
 
-      const cacheKey = `${getCanonicalMediaKey(item.title, "TV Show")}::s${seasonNum}`;
-      if (tvSeasonsMemoryCache[cacheKey]) {
-        const cached = tvSeasonsMemoryCache[cacheKey];
-        if (cached.totalSeasons) item._tmdbTotalSeasons = cached.totalSeasons;
-        if (cached.seasonsSummary && typeof cached.seasonsSummary === "object") {
-          item._tmdbSeasonsSummary = { ...(item._tmdbSeasonsSummary || {}), ...cached.seasonsSummary };
-        }
-        if (Array.isArray(cached.episodes) && cached.episodes.length > 0) {
-          item._tmdbSeasonsMeta[seasonNum] = cached.episodes;
-          return;
-        }
+      shuffled.sort((a, b) => scoreCandidateByTaste(b, taste) - scoreCandidateByTaste(a, taste));
+
+      let tvCount = 0;
+      let movieCount = 0;
+      const picked = [];
+
+      for (const entry of shuffled) {
+        const key = getCanonicalMediaKey(entry.title, entry.type);
+        if (localSeen.has(key) || taste.excludedKeys.has(key) || taste.dismissedSet.has(key)) continue;
+        if (entry.type === "TV Show" && tvCount >= limitPerType) continue;
+        if (entry.type === "Movie" && movieCount >= limitPerType) continue;
+
+        localSeen.add(key);
+        if (entry.type === "TV Show") tvCount++;
+        else movieCount++;
+        picked.push(entry);
+        if (tvCount >= limitPerType && movieCount >= limitPerType) break;
       }
 
-      try {
-        if (!item._tmdbSeasonsSummary || typeof item._tmdbSeasonsSummary !== "object") {
-          item._tmdbSeasonsSummary = {};
-        }
+      await Promise.all(picked.map(async (entry, idx) => {
+        let poster = "";
+        let desc = `${entry.matchReason} (${entry.genres.join(", ")}).`;
+        let imdbUrl = "";
+        let imdbRating = entry.voteAverage || 8.0;
 
-        let tmdbTvId = item._tmdbTvId || null;
-        if (!tmdbTvId) {
-          const imdbId = extractImdbIdFromInput(item.imdb || "");
-          if (imdbId) {
-            const findData = await fetchTmdbJson(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id`);
-            if (Array.isArray(findData?.tv_results) && findData.tv_results.length > 0) {
-              tmdbTvId = findData.tv_results[0].id;
+        try {
+          const omdbType = entry.type === "TV Show" ? "series" : "movie";
+          const data = await fetchOmdbCached(`t=${encodeURIComponent(entry.title)}&type=${omdbType}`);
+          if (data && data.Response === "True") {
+            if (data.Poster && data.Poster !== "N/A") poster = data.Poster;
+            if (data.Plot && data.Plot !== "N/A") desc = data.Plot;
+            if (data.imdbID) imdbUrl = `https://www.imdb.com/title/${data.imdbID}/`;
+            if (data.imdbRating && data.imdbRating !== "N/A") {
+              imdbRating = parseFloat(data.imdbRating) || imdbRating;
             }
           }
-        }
-        if (!tmdbTvId) {
-          const cleanYear = String(item.year || "").slice(0, 4);
-          const yearParam = /^\d{4}$/.test(cleanYear) ? `&first_air_date_year=${cleanYear}` : "";
-          const searchData = await fetchTmdbJson(`/search/tv?query=${encodeURIComponent(item.title)}${yearParam}`);
-          if (Array.isArray(searchData?.results) && searchData.results.length > 0) {
-            tmdbTvId = searchData.results[0].id;
-          }
-        }
+        } catch (e) {}
 
-        let tvDetails = null;
-        let seasonDetails = null;
-
-        if (tmdbTvId) {
-          item._tmdbTvId = tmdbTvId;
-          [tvDetails, seasonDetails] = await Promise.all([
-            !item._tmdbTotalSeasons ? fetchTmdbJson(`/tv/${tmdbTvId}`) : Promise.resolve(null),
-            fetchTmdbJson(`/tv/${tmdbTvId}/season/${seasonNum}`)
-          ]);
-        }
-
-        if (tvDetails && Array.isArray(tvDetails.seasons)) {
-          const regularSeasons = tvDetails.seasons.filter(s => Number(s.season_number) > 0);
-          regularSeasons.forEach(s => {
-            const sIndex = Number(s.season_number);
-            const epCount = Number(s.episode_count);
-            if (sIndex > 0 && epCount > 0) {
-              item._tmdbSeasonsSummary[sIndex] = epCount;
-            }
-          });
-          const countFromSeasons = regularSeasons.length;
-          const totalSeasonsVal = countFromSeasons > 0 ? countFromSeasons : Number(tvDetails.number_of_seasons || 0);
-          if (totalSeasonsVal > 0) {
-            item._tmdbTotalSeasons = totalSeasonsVal;
-            const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
-            if (!item.length || /^\d+\s*Season/i.test(item.length)) {
-              item.length = formattedLen;
-              const lenEl = document.getElementById("infoLength");
-              if (lenEl) lenEl.textContent = formattedLen;
-            }
-          }
-        } else if (tvDetails && Number(tvDetails.number_of_seasons) > 0) {
-          item._tmdbTotalSeasons = Number(tvDetails.number_of_seasons);
-          const formattedLen = `${item._tmdbTotalSeasons} ${item._tmdbTotalSeasons === 1 ? "Season" : "Seasons"}`;
-          if (!item.length || /^\d+\s*Season/i.test(item.length)) {
-            item.length = formattedLen;
-            const lenEl = document.getElementById("infoLength");
-            if (lenEl) lenEl.textContent = formattedLen;
-          }
-        }
-
-        let mappedEps = [];
-        if (Array.isArray(seasonDetails?.episodes) && seasonDetails.episodes.length > 0) {
-          mappedEps = seasonDetails.episodes.map((ep, idx) => ({
-            episode_number: Number(ep.episode_number) || (idx + 1),
-            name: (ep.name || "").trim() || `Episode ${Number(ep.episode_number) || (idx + 1)}`,
-            runtime: ep.runtime || null,
-            air_date: ep.air_date || ""
-          }));
-        } else {
-          mappedEps = await fetchOmdbSeasonEpisodesFallback(item, seasonNum);
-        }
-
-        if (mappedEps.length > 0) {
-          item._tmdbSeasonsMeta[seasonNum] = mappedEps;
-          item._tmdbSeasonsSummary[seasonNum] = mappedEps.length;
-          tvSeasonsMemoryCache[cacheKey] = {
-            totalSeasons: item._tmdbTotalSeasons || null,
-            seasonsSummary: item._tmdbSeasonsSummary,
-            episodes: mappedEps
-          };
-          persistTvSeasonsCache();
-          syncTvProgressAcrossHousehold(item);
-        }
-      } catch (e) {
-        console.warn("Failed to load TV season episodes:", e);
-      }
-    }
-
-    function getSeasonEpisodeNumbersList(item, seasonNum) {
-      const cachedList = item?._tmdbSeasonsMeta?.[seasonNum];
-      if (Array.isArray(cachedList) && cachedList.length > 0) {
-        return cachedList.map(ep => ep.episode_number);
-      }
-      const summaryCount = Number(item?._tmdbSeasonsSummary?.[seasonNum] || 0);
-      if (summaryCount > 0) {
-        return Array.from({ length: summaryCount }, (_, idx) => idx + 1);
-      }
-      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-    }
-
-    function syncTvProgressAcrossHousehold(sourceItem) {
-      if (!sourceItem) return;
-      const activeProfile = getActiveProfile();
-      const canonKey = getCanonicalMediaKey(sourceItem.title, sourceItem.type);
-      const nowIso = new Date().toISOString();
-
-      (appState.profiles || []).forEach(prof => {
-        if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
-        ["library", "watched"].forEach(listName => {
-          (prof[listName] || []).forEach(entry => {
-            if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
-              entry.watchedSeasons = [...(sourceItem.watchedSeasons || [])];
-              entry.watchedEpisodes = JSON.parse(JSON.stringify(sourceItem.watchedEpisodes || {}));
-              if (sourceItem._tmdbTotalSeasons) entry._tmdbTotalSeasons = sourceItem._tmdbTotalSeasons;
-              if (sourceItem._tmdbSeasonsSummary && typeof sourceItem._tmdbSeasonsSummary === "object") {
-                entry._tmdbSeasonsSummary = { ...(entry._tmdbSeasonsSummary || {}), ...sourceItem._tmdbSeasonsSummary };
-              }
-              if (sourceItem.length) entry.length = sourceItem.length;
-              entry.updatedAt = nowIso;
-            }
-          });
+        results.push({
+          id: Date.now() + idx + Math.floor(Math.random() * 10000),
+          title: entry.title,
+          type: entry.type,
+          year: entry.year,
+          length: entry.length,
+          age: entry.age,
+          genres: [...entry.genres],
+          desc,
+          poster,
+          imdb: imdbUrl,
+          platforms: [...entry.platforms],
+          voteAverage: imdbRating,
+          matchReason: entry.matchReason
         });
-      });
-    }
+      }));
 
-    function toggleTvSeasonWatched(itemId, seasonNum, isChecked) {
-      const item = findMediaItemById(itemId);
-      if (!item) return;
-      hydrateStoredTvProgress(item);
-
-      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
-      if (isChecked) {
-        if (!item.watchedSeasons.includes(seasonNum)) item.watchedSeasons.push(seasonNum);
-        item.watchedEpisodes[seasonNum] = [...epNums];
-      } else {
-        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
-        item.watchedEpisodes[seasonNum] = [];
-      }
-
-      syncTvProgressAcrossHousehold(item);
-      saveStateToLocalStorage(false, true);
-      if (typeof item._refreshSeasonTrackerUI === "function") {
-        item._refreshSeasonTrackerUI();
-      }
-    }
-
-    function toggleTvEpisodeWatched(itemId, seasonNum, episodeNum, isChecked) {
-      const item = findMediaItemById(itemId);
-      if (!item) return;
-      hydrateStoredTvProgress(item);
-      if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
-
-      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
-      if (isChecked) {
-        if (!item.watchedEpisodes[seasonNum].includes(episodeNum)) {
-          item.watchedEpisodes[seasonNum].push(episodeNum);
-        }
-        if (item.watchedEpisodes[seasonNum].length >= epNums.length && !item.watchedSeasons.includes(seasonNum)) {
-          item.watchedSeasons.push(seasonNum);
-        }
-      } else {
-        item.watchedEpisodes[seasonNum] = item.watchedEpisodes[seasonNum].filter(e => e !== episodeNum);
-        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
-      }
-
-      syncTvProgressAcrossHousehold(item);
-      saveStateToLocalStorage(false, true);
-      if (typeof item._refreshSeasonTrackerUI === "function") {
-        item._refreshSeasonTrackerUI();
-      }
-    }
-
-    function quickAddSuggestedToLibraryByModalKey(modalKey, poolSourceName) {
-      const entry = runtimeModalItemsRegistry.get(modalKey);
-      if (!entry || !entry.item) return;
-      quickAddSuggestedToLibrary(entry.item, poolSourceName);
+      return results;
     }
 
     async function renderSuggested() {
@@ -11417,6 +11337,18 @@
           }
         });
 
+        // Fallback via OMDb + acclaimed catalog if TMDB returned fewer than 4 items
+        if (curatedCandidates.length < 4) {
+          const omdbFallbackCurated = await buildOmdbCatalogSuggestions(taste, seenCurated, 3);
+          omdbFallbackCurated.forEach(item => {
+            const k = getCanonicalMediaKey(item.title, item.type);
+            if (!seenCurated.has(k)) {
+              seenCurated.add(k);
+              curatedCandidates.push(item);
+            }
+          });
+        }
+
         curatedCandidates.sort((a, b) => scoreCandidateByTaste(b, taste) - scoreCandidateByTaste(a, taste));
         runtimeSuggestedCuratedPool = curatedCandidates;
         const selectedCurated = pickBalancedQuartet(curatedCandidates);
@@ -11448,6 +11380,18 @@
             trendingCandidates.push(item);
           }
         });
+
+        // Fallback via OMDb + acclaimed catalog if TMDB trending returned fewer than 4 items
+        if (trendingCandidates.length < 4) {
+          const omdbFallbackTrending = await buildOmdbCatalogSuggestions(taste, seenTrending, 3);
+          omdbFallbackTrending.forEach(item => {
+            const k = getCanonicalMediaKey(item.title, item.type);
+            if (!seenTrending.has(k)) {
+              seenTrending.add(k);
+              trendingCandidates.push(item);
+            }
+          });
+        }
 
         trendingCandidates.sort((a, b) => scoreCandidateByTaste(b, taste) - scoreCandidateByTaste(a, taste));
         runtimeSuggestedNewReleasesPool = trendingCandidates;
