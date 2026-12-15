@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Roll the Credits — Your One-Stop Shop When You Don't Know What to Watch or Play</title>
-  <meta name="description" content="Roll the Credits is your one-stop entertainment companion — track movies, TV shows, and video games across platforms, sync with your household, and spin the randomizer to pick what's next.">
+  <title>Roll the Credits — Your One-Stop Shop When You Don't Know What to Watch</title>
+  <meta name="description" content="Roll the Credits is your one-stop shop when you don't know what to watch — track movies and TV shows across streaming platforms, sync watchlists with your household, and spin the randomizer to pick what's next.">
   <link rel="canonical" href="https://rollthecredits.co.uk/">
-  <meta property="og:title" content="Roll the Credits — Film, TV & Gaming Companion">
-  <meta property="og:description" content="Track movies, TV shows, and video games across platforms, sync with your household, and spin the randomizer to pick what's next.">
+  <meta property="og:title" content="Roll the Credits — Your One-Stop Shop When You Don't Know What to Watch">
+  <meta property="og:description" content="Roll the Credits is your one-stop shop when you don't know what to watch — track movies and TV shows across streaming platforms, sync watchlists with your household, and spin the randomizer to pick what's next.">
   <meta property="og:url" content="https://rollthecredits.co.uk/">
   <meta property="og:type" content="website">
 
@@ -15,12 +15,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1115'/%3E%3Cpath d='M12 28h40v22a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V28z' fill='%23e50914'/%3E%3Cpath d='M11 22l39-10 3 9-39 10-3-9z' fill='%23e50914'/%3E%3Cpath d='M18 20l5-1 3 8-5 1-3-8zm13-3l5-1 3 8-5 1-3-8zm13-3l5-1 3 8-5 1-3-8z' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1115'/%3E%3Cpath d='M12 28h40v22a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V28z' fill='%23e50914'/%3E%3Cpath d='M11 22l39-10 3 9-39 10-3-9z' fill='%23e50914'/%3E%3Cpath d='M18 20l5-1 3 8-5 1-3-8zm13-3l5-1 3 8-5 1-3-8zm13-3l5-1 3 8-5 1-3-8z' fill='%23ffffff'/%3E%3C/svg%3E">
   
-  <!-- FontAwesome for Premium Streaming & Gaming Icons -->
+  <!-- FontAwesome for Premium Streaming Site Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Distinct Gaming Display & Geometric Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Supabase JS Client Library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -63,107 +59,6 @@
       --transition-smooth: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
       
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    /* Distinct Gaming Mode Theme (Cyber-Console Emerald & Cyan Palette + Oxanium Display Typography) */
-    body.gaming-mode {
-      --bg-base: #090d12;
-      --bg-surface: #111822;
-      --bg-surface-hover: #182332;
-      --border-color: #223247;
-
-      --brand: #10b981; /* Electric console emerald */
-      --brand-hover: #059669;
-      --accent: #38bdf8; /* Cyber cyan */
-      --accent-hover: #0ea5e9;
-
-      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-display: "Oxanium", "Plus Jakarta Sans", sans-serif;
-      background-image:
-        radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 42%),
-        radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.07) 0%, transparent 40%);
-    }
-
-    body.gaming-mode .brand-title,
-    body.gaming-mode .section-headline,
-    body.gaming-mode .randomizer-title,
-    body.gaming-mode .pv-hero-title,
-    body.gaming-mode .stat-number,
-    body.gaming-mode .modal-title {
-      font-family: var(--font-display);
-      letter-spacing: 0.4px;
-    }
-
-    body.gaming-mode .brand-logo-icon {
-      color: var(--brand);
-      text-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
-      animation: gaming-pulse-glow 2s infinite alternate;
-    }
-
-    @keyframes gaming-pulse-glow {
-      from { text-shadow: 0 0 8px rgba(16, 185, 129, 0.45); }
-      to { text-shadow: 0 0 18px rgba(16, 185, 129, 0.9); }
-    }
-
-    body.gaming-mode .brand-title {
-      background: linear-gradient(135deg, #ffffff 35%, #34d399 75%, #38bdf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    /* Header Mode Switcher Pill (Watch vs Play / Gaming) */
-    .mode-switcher-pill {
-      display: inline-flex;
-      align-items: center;
-      background-color: rgba(0, 0, 0, 0.38);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-full);
-      padding: 3px;
-      gap: 3px;
-      flex-shrink: 0;
-    }
-
-    .mode-switch-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      padding: 5px 11px;
-      border-radius: var(--radius-full);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: var(--transition-fast);
-      white-space: nowrap;
-    }
-
-    .mode-switch-btn:hover {
-      color: var(--text-main);
-    }
-
-    .mode-switch-btn.active.watch {
-      background: linear-gradient(135deg, #e50914, #b80710);
-      color: #ffffff;
-      box-shadow: 0 2px 10px rgba(229, 9, 20, 0.4);
-    }
-
-    .mode-switch-btn.active.gaming {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #04130d;
-      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45);
-    }
-
-    .brand-left-cluster {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
     }
 
     * {
@@ -677,7 +572,7 @@
       margin-top: 15px;
     }
 
-    /* Movie / Show / Game Card (Compact Standard) */
+    /* Movie / Show Card (Compact Standard) */
     .media-card {
       background-color: var(--bg-surface);
       border-radius: var(--radius-md);
@@ -1182,10 +1077,6 @@
     .selector-option.active {
       border-color: var(--brand);
       background-color: rgba(229, 9, 20, 0.08);
-    }
-
-    body.gaming-mode .selector-option.active {
-      background-color: rgba(16, 185, 129, 0.12);
     }
 
     .selector-option.active i {
@@ -1830,6 +1721,100 @@
       border-radius: 999px;
     }
 
+    .pv-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pv-primary-cta {
+      background-color: #ffffff;
+      color: #0b0e14;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: var(--transition-fast);
+    }
+
+    .pv-primary-cta:hover {
+      background-color: #e6eef8;
+      transform: translateY(-1px);
+    }
+
+    .pv-primary-cta.danger {
+      background-color: var(--brand);
+      color: #ffffff;
+    }
+
+    .pv-primary-cta.danger:hover {
+      background-color: var(--brand-hover);
+    }
+
+    .pv-circle-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .pv-circle-btn:hover {
+      background-color: rgba(255, 255, 255, 0.24);
+      border-color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .pv-detail-body {
+      padding: 20px 28px 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background-color: #0b0e14;
+    }
+
+    .pv-synopsis {
+      font-size: 14px;
+      line-height: 1.62;
+      color: #d6deeb;
+    }
+
+    .pv-subinfo-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pv-panel-card {
+      background-color: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
     @media (max-width: 640px) {
       .pv-hero-banner {
         padding: 20px 16px 18px 16px;
@@ -2137,7 +2122,7 @@
       border-color: rgba(229, 9, 20, 0.45);
     }
 
-    /* Streaming & Gaming Platform Badges */
+    /* Streaming Platform Badges */
     .platform-badge {
       display: inline-flex;
       align-items: center;
@@ -2165,15 +2150,6 @@
     .platform-badge.skygo { background-color: rgba(56, 189, 248, 0.15); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); }
     .platform-badge.discoveryplus { background-color: rgba(37, 99, 235, 0.18); color: #60a5fa; border-color: rgba(37, 99, 235, 0.45); }
     .platform-badge.mubi { background-color: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
-    .platform-badge.ps5 { background-color: rgba(0, 112, 209, 0.18); color: #60a5fa; border-color: rgba(0, 112, 209, 0.45); }
-    .platform-badge.xbox { background-color: rgba(16, 124, 16, 0.2); color: #4ade80; border-color: rgba(16, 124, 16, 0.48); }
-    .platform-badge.switch { background-color: rgba(230, 0, 18, 0.18); color: #f87171; border-color: rgba(230, 0, 18, 0.45); }
-    .platform-badge.steam { background-color: rgba(102, 192, 244, 0.16); color: #7dd3fc; border-color: rgba(102, 192, 244, 0.42); }
-    .platform-badge.gamepass { background-color: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
-    .platform-badge.psplus { background-color: rgba(250, 204, 21, 0.16); color: #fde047; border-color: rgba(250, 204, 21, 0.42); }
-    .platform-badge.epic { background-color: rgba(255, 255, 255, 0.1); color: #e2e8f0; border-color: rgba(255, 255, 255, 0.24); }
-    .platform-badge.steamdeck { background-color: rgba(168, 85, 247, 0.18); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); }
-    .platform-badge.gog { background-color: rgba(192, 132, 252, 0.16); color: #e9d5ff; border-color: rgba(192, 132, 252, 0.4); }
 
     .platforms-container {
       display: flex;
@@ -2511,7 +2487,7 @@
         padding-top: calc(12px + env(safe-area-inset-top));
         gap: 10px;
       }
-      .brand-left-cluster {
+      .brand-logo-container {
         grid-column: 1;
         grid-row: 1;
       }
@@ -2535,146 +2511,17 @@
     }
 
     @media (max-width: 768px) {
-      body.gaming-mode .app-header {
-        padding: 10px 12px;
-        padding-top: calc(10px + env(safe-area-inset-top));
-        gap: 8px;
-      }
-      body.gaming-mode .brand-title {
-        font-size: 14px;
-        letter-spacing: 0.25px;
-      }
-      body.gaming-mode .mode-switcher-pill {
-        padding: 3px;
-        gap: 4px;
-      }
-      body.gaming-mode .mode-switch-btn {
-        font-size: 11px;
-        padding: 6px 8px;
-      }
-      body.gaming-mode .section-headline {
-        font-size: 17px;
-        gap: 8px;
-      }
-      body.gaming-mode .randomizer-card {
-        padding: 18px 14px;
-        border-radius: var(--radius-md);
-      }
-      body.gaming-mode .randomizer-title {
-        font-size: 21px;
-      }
-      body.gaming-mode .randomizer-selector {
-        gap: 8px;
-        margin-bottom: 14px;
-      }
-      body.gaming-mode .selector-option {
-        padding: 10px 8px;
-        gap: 6px;
-      }
-      body.gaming-mode .selector-option i {
-        font-size: 20px;
-      }
-      body.gaming-mode .cards-grid,
-      body.gaming-mode .cards-grid.size-compact {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-      }
-      body.gaming-mode .cards-grid.size-compact .media-poster-wrapper {
-        height: 152px;
-        flex: 0 0 152px;
-      }
-      body.gaming-mode .cards-grid.size-compact .media-card {
-        min-height: 280px;
-      }
-      body.gaming-mode .cards-grid.size-compact .media-card-info {
-        padding: 8px;
-      }
-      body.gaming-mode .cards-grid.size-compact .media-title {
-        font-size: 12.5px;
-      }
-      body.gaming-mode .cards-grid.size-compact .btn-card-action {
-        font-size: 10px;
-        padding: 6px 6px;
-        min-height: 32px;
-      }
-      body.gaming-mode .pv-hero-title {
-        font-size: 18px;
-      }
-      body.gaming-mode .pv-poster-thumb {
-        width: 90px;
-        height: 135px;
-      }
-    }
-
-    @media (max-width: 420px) {
-      body.gaming-mode .brand-title {
-        font-size: 12.5px;
-      }
-      body.gaming-mode .cards-grid,
-      body.gaming-mode .cards-grid.size-compact {
-        gap: 8px;
-      }
-      body.gaming-mode .cards-grid.size-compact .media-poster-wrapper {
-        height: 138px;
-        flex: 0 0 138px;
-      }
-      body.gaming-mode .cards-grid.size-compact .media-card {
-        min-height: 262px;
-      }
-      body.gaming-mode .randomizer-title {
-        font-size: 19px;
-      }
-      body.gaming-mode .pv-hero-title {
-        font-size: 16.5px;
-      }
-      body.gaming-mode .pv-poster-thumb {
-        width: 80px;
-        height: 120px;
-      }
-    }
-
-    @media (max-width: 768px) {
       .app-header {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: auto auto auto;
         padding: 10px 12px;
         padding-top: calc(10px + env(safe-area-inset-top));
         gap: 8px;
-      }
-      .brand-left-cluster {
-        display: contents;
-      }
-      .brand-logo-container {
-        grid-column: 1;
-        grid-row: 1;
-        min-width: 0;
-        overflow: hidden;
       }
       .brand-title {
-        font-size: 15px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-size: 16px;
       }
       .user-profile-badge {
-        grid-column: 2;
-        grid-row: 1;
         padding: 4px 10px;
         gap: 6px;
-        justify-self: end;
-      }
-      .mode-switcher-pill {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        width: 100%;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        padding: 3px;
-      }
-      .mode-switch-btn {
-        width: 100%;
-        justify-content: center;
-        padding: 6px 10px;
-        font-size: 11px;
       }
       .profile-avatar-circle {
         width: 24px;
@@ -2686,8 +2533,6 @@
         max-width: 78px;
       }
       .nav-tabs {
-        grid-column: 1 / -1;
-        grid-row: 3;
         width: 100%;
         gap: 4px;
         padding-bottom: 2px;
@@ -3033,14 +2878,10 @@
       .app-header {
         padding: 8px 10px;
         padding-top: calc(8px + env(safe-area-inset-top));
-        gap: 7px;
       }
       .brand-title {
-        font-size: 13.5px;
+        font-size: 14px;
         letter-spacing: 0.3px;
-      }
-      .profile-name-label {
-        max-width: 64px;
       }
       .nav-tab {
         padding: 7px 9px;
@@ -3332,30 +3173,19 @@
   <div class="app-shell">
     <!-- Navigation Bar -->
     <header class="app-header">
-      <div class="brand-left-cluster">
-        <a href="#" class="brand-logo-container" onclick="event.preventDefault(); switchView('randomizer')">
-          <i class="fa-solid fa-clapperboard brand-logo-icon" id="headerBrandIcon"></i>
-          <span class="brand-title" id="headerBrandTitle">Roll the Credits</span>
-        </a>
-
-        <div class="mode-switcher-pill" role="group" aria-label="Switch between Film & TV and Gaming">
-          <button type="button" id="btnModeWatch" class="mode-switch-btn active watch" onclick="setAppMode('watch')" title="Film & TV Mode">
-            <i class="fa-solid fa-film"></i> <span>Watch</span>
-          </button>
-          <button type="button" id="btnModeGaming" class="mode-switch-btn" onclick="setAppMode('gaming')" title="Roll the Credits — Gaming">
-            <i class="fa-solid fa-gamepad"></i> <span>Gaming</span>
-          </button>
-        </div>
-      </div>
+      <a href="#" class="brand-logo-container" onclick="event.preventDefault(); switchView('randomizer')">
+        <i class="fa-solid fa-clapperboard brand-logo-icon"></i>
+        <span class="brand-title">Roll the Credits</span>
+      </a>
 
       <nav class="nav-tabs">
         <button type="button" class="nav-tab active" onclick="switchView('randomizer')">
           <i class="fa-solid fa-shuffle"></i> Randomizer
         </button>
-        <button type="button" class="nav-tab" id="navTabLibrary" onclick="switchView('library')">
+        <button type="button" class="nav-tab" onclick="switchView('library')">
           <i class="fa-solid fa-list"></i> Library
         </button>
-        <button type="button" class="nav-tab" id="navTabWatched" onclick="switchView('watched')">
+        <button type="button" class="nav-tab" onclick="switchView('watched')">
           <i class="fa-solid fa-circle-check"></i> Watched
         </button>
         <button type="button" class="nav-tab" onclick="switchView('suggested')">
@@ -3406,11 +3236,11 @@
     <!-- Main Content Area -->
     <main class="app-main">
 
-      <!-- 1. LIBRARY / BACKLOG VIEW -->
+      <!-- 1. LIBRARY VIEW -->
       <section id="view-library" class="app-view">
         <div class="section-title-bar">
           <h2 class="section-headline">
-            <span id="librarySectionTitleText"><i class="fa-solid fa-folder-open"></i> Digital Library</span>
+            <i class="fa-solid fa-folder-open"></i> Digital Library
             <span id="libraryFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
             <span class="header-scope-pill" title="Switch watchlist scope">
               <i class="fa-solid fa-users" style="color: var(--accent);"></i>
@@ -3425,7 +3255,7 @@
             <button type="button" class="btn btn-secondary" id="btnRefreshPlatforms" onclick="refreshAllLibraryStreamingPlatforms(true)" title="Sync streaming platforms via TMDB for all existing titles">
               <i class="fa-solid fa-tv"></i> Refresh Platforms
             </button>
-            <button type="button" class="btn btn-primary" id="btnOpenAddMediaPrimary" onclick="openAddMediaModal()">
+            <button type="button" class="btn btn-primary" onclick="openAddMediaModal()">
               <i class="fa-solid fa-plus"></i> Add Title
             </button>
           </div>
@@ -3492,6 +3322,20 @@
               <span class="filter-label">Platform</span>
               <select id="libraryFilterPlatform" class="form-select" onchange="renderLibrary()" style="width: 100%;">
                 <option value="all">All Platforms</option>
+                <option value="Netflix">Netflix</option>
+                <option value="Disney+">Disney+</option>
+                <option value="Prime Video">Prime Video</option>
+                <option value="Apple TV+">Apple TV+</option>
+                <option value="HBO Max">HBO Max</option>
+                <option value="BBC iPlayer">BBC iPlayer</option>
+                <option value="ITVX">ITVX</option>
+                <option value="Channel 4">Channel 4</option>
+                <option value="My5">My5</option>
+                <option value="Sky Go">Sky Go</option>
+                <option value="Discovery+">Discovery+</option>
+                <option value="MUBI">MUBI</option>
+                <option value="Paramount+">Paramount+</option>
+                <option value="Crunchyroll">Crunchyroll</option>
               </select>
             </div>
           </div>
@@ -3501,11 +3345,11 @@
         <div id="libraryContainer" class="cards-grid size-compact"></div>
       </section>
 
-      <!-- 2. WATCHED / PLAYED VIEW -->
+      <!-- 2. WATCHED VIEW -->
       <section id="view-watched" class="app-view">
         <div class="section-title-bar">
           <h2 class="section-headline">
-            <span id="watchedSectionTitleText"><i class="fa-solid fa-circle-check"></i> Watched Vault</span>
+            <i class="fa-solid fa-circle-check"></i> Watched Vault
             <span id="watchedFilteredCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
             <span class="header-scope-pill" title="Switch watched log scope">
               <i class="fa-solid fa-users" style="color: var(--accent);"></i>
@@ -3600,10 +3444,10 @@
       <section id="view-randomizer" class="app-view active">
         <div class="randomizer-wrapper">
           <div class="randomizer-card">
-            <h2 class="randomizer-title" id="randomizerMainTitle">What to Watch?</h2>
-            <p class="randomizer-subtitle" id="randomizerMainSubtitle">Your one-stop shop when you don't know what to watch.</p>
+            <h2 class="randomizer-title">What to Watch?</h2>
+            <p class="randomizer-subtitle">Your one-stop shop when you don't know what to watch.</p>
 
-            <div class="randomizer-selector" id="randomizerSelectorGrid">
+            <div class="randomizer-selector">
               <div class="selector-option active" id="option-random-all" onclick="selectRandomType('all')">
                 <i class="fa-solid fa-clapperboard"></i>
                 <span class="selector-title">Anything</span>
@@ -3664,7 +3508,7 @@
               </div>
             </div>
 
-            <button type="button" class="btn btn-primary" id="btnTriggerRandomizer" style="width: 100%; font-size: 16px; padding: 14px 20px;" onclick="triggerRandomization()">
+            <button type="button" class="btn btn-primary" style="width: 100%; font-size: 16px; padding: 14px 20px;" onclick="triggerRandomization()">
               <i class="fa-solid fa-shuffle"></i> Roll the Credits!
             </button>
           </div>
@@ -3684,17 +3528,17 @@
           </div>
         </div>
 
-        <div id="suggestedIntroBanner" style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 24px; font-size: 13px; line-height: 1.5; color: var(--text-muted);">
+        <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 24px; font-size: 13px; line-height: 1.5; color: var(--text-muted);">
           <i class="fa-solid fa-circle-info" style="color: var(--accent); margin-right: 6px;"></i>
           Our personalized recommendation engine analyzes your profile favourites, watchlist, and highest-rated logs to surface acclaimed picks you haven't seen yet. Click <strong>&times;</strong> on any card to remove it and load a fresh pick.
         </div>
 
-        <h3 id="suggestedCuratedHeading" style="font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
           <i class="fa-solid fa-star-half-stroke" style="color: var(--accent);"></i> Curated For Your Taste (2 TV Shows &amp; 2 Movies)
         </h3>
         <div id="suggestedContainer" class="cards-grid size-compact" style="margin-bottom: 32px;"></div>
 
-        <h3 id="suggestedTrendingHeading" style="font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
           <i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular — Last 12 Months (2 TV Shows &amp; 2 Movies)
         </h3>
         <div id="newReleasesContainer" class="cards-grid size-compact"></div>
@@ -3709,7 +3553,7 @@
             </span>
             <span id="upcomingCountBadge" style="font-size: 12px; font-weight: 700; color: var(--accent); background-color: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.3); padding: 3px 10px; border-radius: var(--radius-full); margin-left: 4px;">0 Titles</span>
           </h2>
-          <button type="button" class="btn btn-primary" id="btnAddUpcomingTitle" onclick="openAddMediaModal('upcoming')">
+          <button type="button" class="btn btn-primary" onclick="openAddMediaModal('upcoming')">
             <i class="fa-solid fa-plus"></i> Add Upcoming Title
           </button>
         </div>
@@ -3760,7 +3604,7 @@
         <div class="stats-grid">
           <div class="stat-box">
             <div class="stat-number" id="insightsTotalWatched">0</div>
-            <div class="stat-label" id="insightsTotalWatchedLabel">Titles Watched</div>
+            <div class="stat-label">Titles Watched</div>
           </div>
           <div class="stat-box">
             <div class="stat-number" id="insightsAvgRating">0.0 ★</div>
@@ -3811,7 +3655,7 @@
             
             <div class="profiles-grid" id="profilesGrid"></div>
 
-            <!-- Favourite Movies, TV Shows & Games Display Area -->
+            <!-- Favourite Movies and TV Shows Display Area -->
             <div id="profileFavouritesDisplay" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: left; display: none; max-width: 560px; margin-left: auto; margin-right: auto;">
               <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--accent); text-align: center;">
                 <i class="fa-solid fa-heart"></i> Profile Favourites
@@ -3900,27 +3744,6 @@
                   <div style="position: relative; width: 100%;">
                     <input type="text" id="profileFavShow3" class="form-input" style="width: 100%;" placeholder="Favourite TV Show 3 (e.g. Breaking Bad)" oninput="searchProfileFav(this.value, 'profileFavShow3', 'series')">
                     <div id="profileFavShow3-suggestions" class="fav-suggestions" style="display: none; position: absolute; left: 0; right: 0; background: var(--bg-surface-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 180px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow);"></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 3 Favourite Video Games -->
-              <div class="form-field form-grid-full" style="border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 10px;">
-                <h4 style="font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px;">
-                  <i class="fa-solid fa-gamepad"></i> My 3 Favourite Video Games
-                </h4>
-                <div style="display: flex; flex-direction: column; gap: 8px; position: relative; width: 100%;">
-                  <div style="position: relative; width: 100%;">
-                    <input type="text" id="profileFavGame1" class="form-input" style="width: 100%;" placeholder="Favourite Game 1 (e.g. Elden Ring)" oninput="searchProfileFavGame(this.value, 'profileFavGame1')">
-                    <div id="profileFavGame1-suggestions" class="fav-suggestions" style="display: none; position: absolute; left: 0; right: 0; background: var(--bg-surface-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 180px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow);"></div>
-                  </div>
-                  <div style="position: relative; width: 100%;">
-                    <input type="text" id="profileFavGame2" class="form-input" style="width: 100%;" placeholder="Favourite Game 2 (e.g. The Witcher 3)" oninput="searchProfileFavGame(this.value, 'profileFavGame2')">
-                    <div id="profileFavGame2-suggestions" class="fav-suggestions" style="display: none; position: absolute; left: 0; right: 0; background: var(--bg-surface-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 180px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow);"></div>
-                  </div>
-                  <div style="position: relative; width: 100%;">
-                    <input type="text" id="profileFavGame3" class="form-input" style="width: 100%;" placeholder="Favourite Game 3 (e.g. Baldur's Gate 3)" oninput="searchProfileFavGame(this.value, 'profileFavGame3')">
-                    <div id="profileFavGame3-suggestions" class="fav-suggestions" style="display: none; position: absolute; left: 0; right: 0; background: var(--bg-surface-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 180px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow);"></div>
                   </div>
                 </div>
               </div>
@@ -4352,8 +4175,8 @@
               </div>
 
               <div class="form-field">
-                <label for="mediaInputImdb">IMDb / Store Page URL or ID (Optional)</label>
-                <input type="text" id="mediaInputImdb" class="form-input" placeholder="tt1375666 or full URL">
+                <label for="mediaInputImdb">IMDb Page URL or ID (Optional)</label>
+                <input type="text" id="mediaInputImdb" class="form-input" placeholder="tt1375666 or full IMDb URL">
               </div>
 
               <div class="form-field form-grid-full">
@@ -4364,10 +4187,10 @@
             </div>
           </div>
 
-          <!-- Section 4: Streaming / Gaming Platforms -->
+          <!-- Section 4: Streaming Platforms -->
           <div class="add-media-section-card">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-              <h4 class="add-media-section-heading" id="whereToPlayOrWatchHeading"><i class="fa-solid fa-tv"></i> 4. Where to Watch</h4>
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-tv"></i> 4. Where to Watch</h4>
               <a id="modalJustWatchVerifyLink" href="https://www.justwatch.com/uk" target="_blank" rel="noopener" style="font-size: 11px; font-weight: 700; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i> Verify on JustWatch
               </a>
@@ -4485,7 +4308,7 @@
       <div class="modal-body" style="text-align: center;">
         <h4 id="rateTitleHeadline" style="font-size: 18px; margin-bottom: 8px;">Title</h4>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-          Congratulations on finishing this! Give it a rating out of 10 stars (tap left/right of a star for half-stars) before cataloging it.
+          Congratulations on finishing this! Give it a rating out of 10 stars (tap left/right of a star for half-stars) before cataloging it as Watched.
         </p>
 
         <div id="rateNumericPreview" style="font-size: 18px; font-weight: 800; color: #ffd700; margin-bottom: 10px; letter-spacing: 0.5px;">
@@ -4495,7 +4318,7 @@
         <div class="rating-container" id="starContainer" style="display: flex; justify-content: center;"></div>
 
         <div class="form-field" style="margin-top: 20px; text-align: left; max-width: 320px; margin-left: auto; margin-right: auto; margin-bottom: 12px;">
-          <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: 0.5px;">Log Visibility</label>
+          <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: 0.5px;">Watched Log Visibility</label>
           <select id="rateInputScope" class="form-select" style="width: 100%;">
             <option value="household" selected>Share with Household</option>
             <option value="private">Private (My Profile Only)</option>
@@ -4560,10 +4383,10 @@
 
         <!-- Prime Video Lower Details & Interactive Trackers -->
         <div class="pv-detail-body">
-          <!-- Where to Watch / Play Strip -->
+          <!-- Where to Watch Streaming Strip -->
           <div class="pv-streaming-bar" id="infoStreamingBar">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span id="infoWhereToLabel" style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #5cd6ff;">
+              <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #5cd6ff;">
                 <i class="fa-solid fa-tv"></i> Where to Watch
               </span>
               <div id="infoPlatformsList"></div>
@@ -4647,7 +4470,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
               <div>
                 <label for="infoWatchedScopeSelect" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 800; display: block; margin-bottom: 2px;">Watched Log Visibility</label>
-                <span id="infoWatchedScopeHint" style="font-size: 12px; color: var(--text-muted);">Choose whether this entry is shared with your household or kept private to your profile.</span>
+                <span id="infoWatchedScopeHint" style="font-size: 12px; color: var(--text-muted);">Choose whether this watched entry is shared with your household or kept private to your profile.</span>
               </div>
               <select id="infoWatchedScopeSelect" class="form-select" style="min-width: 210px;">
                 <option value="household">Household (Shared)</option>
@@ -4672,7 +4495,7 @@
   <div class="modal-overlay" id="editPlatformsModal">
     <div class="modal-card" style="max-width: 480px;">
       <div class="modal-header">
-        <h3 class="modal-title"><i class="fa-solid fa-tv"></i> Edit Platforms</h3>
+        <h3 class="modal-title"><i class="fa-solid fa-tv"></i> Edit Streaming Platforms</h3>
         <button type="button" class="btn-close-modal" onclick="closeEditPlatformsModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -4683,7 +4506,7 @@
           </a>
         </div>
         <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.45;">
-          Select where this title is available. Custom selections are saved across your household.
+          Select where this title is available to stream. Custom selections are saved across your household and protected from automatic overwrites.
         </p>
 
         <div class="checkbox-grid" id="quickPlatformsCheckboxGrid">
@@ -4766,7 +4589,6 @@
 
     function createFreshAppState() {
       return {
-        appMode: "watch",
         profiles: [],
         activeProfileId: null,
         sharedHouseholdCode: null,
@@ -4795,416 +4617,6 @@
     let appState = createFreshAppState();
     let isRefreshingAllPlatforms = false;
     let quickPlatformsTargetId = null;
-
-    function isGamingMode() {
-      return appState?.appMode === "gaming";
-    }
-
-    function getActiveListKeys() {
-      return isGamingMode()
-        ? { library: "gameLibrary", watched: "gamePlayed", upcoming: "gameUpcoming" }
-        : { library: "library", watched: "watched", upcoming: "upcoming" };
-    }
-
-    const GAMING_PLATFORM_OPTIONS = [
-      "PS5", "Xbox Series X|S", "Nintendo Switch", "PC (Steam)",
-      "Game Pass", "PS Plus", "Steam Deck", "Epic Games", "GOG"
-    ];
-
-    const FILM_PLATFORM_OPTIONS = [
-      "Netflix", "Disney+", "Prime Video", "Apple TV+", "HBO Max",
-      "BBC iPlayer", "ITVX", "Channel 4", "My5", "Sky Go",
-      "Discovery+", "MUBI", "Paramount+", "Crunchyroll"
-    ];
-
-    const GAMING_GENRE_PRESETS = [
-      "Action", "Action-Adventure", "RPG", "Open World", "Shooter (FPS/TPS)",
-      "Indie", "Platformer", "Strategy", "Survival", "Horror",
-      "Racing", "Sports", "Fighting", "Simulation", "Puzzle",
-      "Roguelike", "Metroidvania", "JRPG", "Co-op / Multiplayer"
-    ];
-
-    const BUILTIN_GAMES_CATALOG = [
-      {
-        id: 880001,
-        title: "Elden Ring",
-        type: "Single-Player",
-        year: "2022",
-        length: "60 hrs",
-        age: "PEGI 16",
-        genres: ["Action-Adventure", "RPG", "Open World"],
-        desc: "Rise, Tarnished, and be guided by grace to brandish the power of the Elden Ring and become an Elden Lord in the Lands Between.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/1245620/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/1245620/",
-        imdbRating: 9.4,
-        voteAverage: 9.4,
-        platforms: ["PS5", "Xbox Series X|S", "PC (Steam)", "Steam Deck"],
-        matchReason: "Game of the Year Masterpiece",
-        bucket: "curated"
-      },
-      {
-        id: 880002,
-        title: "Baldur's Gate 3",
-        type: "Single-Player",
-        year: "2023",
-        length: "75 hrs",
-        age: "PEGI 18",
-        genres: ["RPG", "Strategy", "Open World"],
-        desc: "Gather your party and return to the Forgotten Realms in a tale of fellowship and betrayal, sacrifice and survival, and the lure of absolute power.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/1086940/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/1086940/",
-        imdbRating: 9.6,
-        voteAverage: 9.6,
-        platforms: ["PS5", "Xbox Series X|S", "PC (Steam)", "Steam Deck"],
-        matchReason: "Acclaimed Narrative RPG",
-        bucket: "curated"
-      },
-      {
-        id: 880003,
-        title: "Helldivers 2",
-        type: "Multiplayer",
-        year: "2024",
-        length: "40 hrs",
-        age: "PEGI 18",
-        genres: ["Shooter (FPS/TPS)", "Action", "Co-op / Multiplayer"],
-        desc: "The Galaxy's Last Line of Offence. Enlist in the Helldivers and join the fight for freedom across a hostile galaxy in a fast, frantic third-person shooter.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/553850/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/553850/",
-        imdbRating: 8.6,
-        voteAverage: 8.6,
-        platforms: ["PS5", "PC (Steam)"],
-        matchReason: "Top Co-op Squad Shooter",
-        bucket: "trending"
-      },
-      {
-        id: 880004,
-        title: "It Takes Two",
-        type: "Multiplayer",
-        year: "2021",
-        length: "14 hrs",
-        age: "PEGI 12",
-        genres: ["Platformer", "Action-Adventure", "Co-op / Multiplayer"],
-        desc: "Embark on the craziest journey of your life in It Takes Two, a genre-bending platform adventure created purely for co-op.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/1426210/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/1426210/",
-        imdbRating: 9.1,
-        voteAverage: 9.1,
-        platforms: ["PS5", "Xbox Series X|S", "Nintendo Switch", "PC (Steam)", "Game Pass"],
-        matchReason: "Best Couch Co-op Pick",
-        bucket: "curated"
-      },
-      {
-        id: 880005,
-        title: "Cyberpunk 2077",
-        type: "Single-Player",
-        year: "2020",
-        length: "45 hrs",
-        age: "PEGI 18",
-        genres: ["RPG", "Open World", "Shooter (FPS/TPS)"],
-        desc: "An open-world, action-adventure RPG set in the dark future of Night City — a dangerous megalopolis obsessed with power, glamor, and ceaseless body modification.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/1091500/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/1091500/",
-        imdbRating: 8.9,
-        voteAverage: 8.9,
-        platforms: ["PS5", "Xbox Series X|S", "PC (Steam)", "Steam Deck"],
-        matchReason: "Sci-Fi Open World",
-        bucket: "curated"
-      },
-      {
-        id: 880006,
-        title: "Hades II",
-        type: "Single-Player",
-        year: "2024",
-        length: "35 hrs",
-        age: "PEGI 12",
-        genres: ["Roguelike", "Action", "Indie"],
-        desc: "Battle beyond the Underworld using dark sorcery to take on the Titan of Time in this bewitching sequel to the award-winning rogue-like dungeon crawler.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/1145350/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/1145350/",
-        imdbRating: 9.3,
-        voteAverage: 9.3,
-        platforms: ["PC (Steam)", "Steam Deck"],
-        matchReason: "Trending Indie Hit",
-        bucket: "trending"
-      },
-      {
-        id: 880007,
-        title: "Black Myth: Wukong",
-        type: "Single-Player",
-        year: "2024",
-        length: "35 hrs",
-        age: "PEGI 16",
-        genres: ["Action-Adventure", "RPG"],
-        desc: "Rooted in Chinese mythology, set out as the Destined One to venture into the challenges and marvels ahead to uncover the obscured truth.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/2358720/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/2358720/",
-        imdbRating: 8.8,
-        voteAverage: 8.8,
-        platforms: ["PS5", "PC (Steam)"],
-        matchReason: "Trending Action Blockbuster",
-        bucket: "trending"
-      },
-      {
-        id: 880008,
-        title: "Split Fiction",
-        type: "Multiplayer",
-        year: "2025",
-        length: "15 hrs",
-        age: "PEGI 12",
-        genres: ["Action-Adventure", "Platformer", "Co-op / Multiplayer"],
-        desc: "Jump between sci-fi and fantasy worlds in a boundary-pushing co-op adventure built from the ground up for two players.",
-        poster: "https://cdn.akamai.steamstatic.com/steam/apps/2001120/library_600x900.jpg",
-        imdb: "https://store.steampowered.com/app/2001120/",
-        imdbRating: 9.2,
-        voteAverage: 9.2,
-        platforms: ["PS5", "Xbox Series X|S", "PC (Steam)"],
-        matchReason: "Trending Co-op Adventure",
-        bucket: "trending"
-      }
-    ];
-
-    function syncPlatformCheckboxesForCurrentMode() {
-      const gaming = isGamingMode();
-      const opts = gaming ? GAMING_PLATFORM_OPTIONS : FILM_PLATFORM_OPTIONS;
-
-      const buildCheckboxes = (inputName, includeCinema) => {
-        const cinemaHtml = includeCinema
-          ? `<label class="checkbox-label" id="${inputName === "platformOption" ? "cinemaPlatformOptionLabel" : "quickCinemaPlatformOptionLabel"}" style="display: none;"><input type="checkbox" value="Cinema" name="${inputName}"> Cinema</label>`
-          : "";
-        return cinemaHtml + opts.map(p => `<label class="checkbox-label"><input type="checkbox" value="${escapeHTML(p)}" name="${inputName}"> ${escapeHTML(p)}</label>`).join("");
-      };
-
-      const modalGrid = document.getElementById("modalPlatformsCheckboxGrid");
-      if (modalGrid) modalGrid.innerHTML = buildCheckboxes("platformOption", !gaming);
-
-      const quickGrid = document.getElementById("quickPlatformsCheckboxGrid");
-      if (quickGrid) quickGrid.innerHTML = buildCheckboxes("quickPlatformOption", !gaming);
-
-      const libPlatSelect = document.getElementById("libraryFilterPlatform");
-      if (libPlatSelect) {
-        const prev = libPlatSelect.value || "all";
-        libPlatSelect.innerHTML = `<option value="all">All Platforms</option>` +
-          opts.map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join("");
-        if (Array.from(libPlatSelect.options).some(o => o.value === prev)) {
-          libPlatSelect.value = prev;
-        }
-      }
-    }
-
-    function applyAppModeUI() {
-      const gaming = isGamingMode();
-      document.body.classList.toggle("gaming-mode", gaming);
-
-      const btnWatch = document.getElementById("btnModeWatch");
-      const btnGaming = document.getElementById("btnModeGaming");
-      if (btnWatch) {
-        btnWatch.classList.toggle("active", !gaming);
-        btnWatch.classList.toggle("watch", !gaming);
-      }
-      if (btnGaming) {
-        btnGaming.classList.toggle("active", gaming);
-        btnGaming.classList.toggle("gaming", gaming);
-      }
-
-      const brandIcon = document.getElementById("headerBrandIcon");
-      const brandTitle = document.getElementById("headerBrandTitle");
-      if (brandIcon) {
-        brandIcon.className = gaming
-          ? "fa-solid fa-gamepad brand-logo-icon"
-          : "fa-solid fa-clapperboard brand-logo-icon";
-      }
-      if (brandTitle) {
-        brandTitle.textContent = gaming ? "Roll the Credits — Gaming" : "Roll the Credits";
-      }
-
-      const navLib = document.getElementById("navTabLibrary");
-      const navWat = document.getElementById("navTabWatched");
-      if (navLib) navLib.innerHTML = gaming ? `<i class="fa-solid fa-gamepad"></i> Backlog` : `<i class="fa-solid fa-list"></i> Library`;
-      if (navWat) navWat.innerHTML = gaming ? `<i class="fa-solid fa-trophy"></i> Played` : `<i class="fa-solid fa-circle-check"></i> Watched`;
-
-      const libTitleEl = document.getElementById("librarySectionTitleText");
-      if (libTitleEl) {
-        libTitleEl.innerHTML = gaming
-          ? `<i class="fa-solid fa-gamepad"></i> Game Backlog`
-          : `<i class="fa-solid fa-folder-open"></i> Digital Library`;
-      }
-      const watTitleEl = document.getElementById("watchedSectionTitleText");
-      if (watTitleEl) {
-        watTitleEl.innerHTML = gaming
-          ? `<i class="fa-solid fa-trophy"></i> Played Vault`
-          : `<i class="fa-solid fa-circle-check"></i> Watched Vault`;
-      }
-
-      const btnRefreshPlat = document.getElementById("btnRefreshPlatforms");
-      if (btnRefreshPlat) {
-        btnRefreshPlat.style.display = gaming ? "none" : "inline-flex";
-      }
-      const btnAddPrimary = document.getElementById("btnOpenAddMediaPrimary");
-      if (btnAddPrimary) {
-        btnAddPrimary.innerHTML = gaming
-          ? `<i class="fa-solid fa-plus"></i> Add Game`
-          : `<i class="fa-solid fa-plus"></i> Add Title`;
-      }
-
-      const libSearch = document.getElementById("librarySearch");
-      if (libSearch) {
-        libSearch.placeholder = gaming
-          ? "Search games, franchises, genres..."
-          : "Search titles, collections, genres...";
-      }
-      const watSearch = document.getElementById("watchedSearch");
-      if (watSearch) {
-        watSearch.placeholder = gaming
-          ? "Search played games, franchises, genres..."
-          : "Search watched titles, collections, genres...";
-      }
-      const upSearch = document.getElementById("upcomingSearch");
-      if (upSearch) {
-        upSearch.placeholder = gaming
-          ? "Search upcoming video games..."
-          : "Search upcoming films & TV shows...";
-      }
-
-      const libTypeSel = document.getElementById("libraryFilterType");
-      const watTypeSel = document.getElementById("watchedFilterType");
-      const upTypeSel = document.getElementById("upcomingFilterType");
-      const typeOptionsHtml = gaming
-        ? `<option value="all">All Modes</option><option value="Single-Player">Single-Player</option><option value="Multiplayer">Multiplayer / Co-op</option>`
-        : `<option value="all">All Types</option><option value="Movie">Movies</option><option value="TV Show">TV Shows</option>`;
-      [libTypeSel, watTypeSel, upTypeSel].forEach(sel => {
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = typeOptionsHtml;
-        if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
-      });
-
-      const randTitle = document.getElementById("randomizerMainTitle");
-      const randSub = document.getElementById("randomizerMainSubtitle");
-      const randGrid = document.getElementById("randomizerSelectorGrid");
-      const randBtn = document.getElementById("btnTriggerRandomizer");
-      if (randTitle) randTitle.textContent = gaming ? "What to Play?" : "What to Watch?";
-      if (randSub) {
-        randSub.textContent = gaming
-          ? "Spin your gaming backlog when you don't know what to play next."
-          : "Your one-stop shop when you don't know what to watch.";
-      }
-      if (randBtn) {
-        randBtn.innerHTML = gaming
-          ? `<i class="fa-solid fa-gamepad"></i> Roll the Game!`
-          : `<i class="fa-solid fa-shuffle"></i> Roll the Credits!`;
-      }
-      if (randGrid) {
-        if (gaming) {
-          randGrid.innerHTML = `
-            <div class="selector-option active" id="option-random-all" onclick="selectRandomType('all')">
-              <i class="fa-solid fa-gamepad"></i>
-              <span class="selector-title">Any Game</span>
-            </div>
-            <div class="selector-option" id="option-random-Single-Player" onclick="selectRandomType('Single-Player')">
-              <i class="fa-solid fa-user-astronaut"></i>
-              <span class="selector-title">Single-Player</span>
-            </div>
-            <div class="selector-option" id="option-random-Multiplayer" onclick="selectRandomType('Multiplayer')">
-              <i class="fa-solid fa-users"></i>
-              <span class="selector-title">Multiplayer</span>
-            </div>
-            <div class="selector-option" id="option-random-Collection" onclick="selectRandomType('Collection')">
-              <i class="fa-solid fa-layer-group"></i>
-              <span class="selector-title">Franchises</span>
-            </div>
-          `;
-        } else {
-          randGrid.innerHTML = `
-            <div class="selector-option active" id="option-random-all" onclick="selectRandomType('all')">
-              <i class="fa-solid fa-clapperboard"></i>
-              <span class="selector-title">Anything</span>
-            </div>
-            <div class="selector-option" id="option-random-Movie" onclick="selectRandomType('Movie')">
-              <i class="fa-solid fa-film"></i>
-              <span class="selector-title">Movies Only</span>
-            </div>
-            <div class="selector-option" id="option-random-TV Show" onclick="selectRandomType('TV Show')">
-              <i class="fa-solid fa-tv"></i>
-              <span class="selector-title">TV Shows Only</span>
-            </div>
-            <div class="selector-option" id="option-random-Collection" onclick="selectRandomType('Collection')">
-              <i class="fa-solid fa-layer-group"></i>
-              <span class="selector-title">Collections</span>
-            </div>
-          `;
-        }
-        selectRandomType("all");
-      }
-
-      const curatedHeading = document.getElementById("suggestedCuratedHeading");
-      const trendingHeading = document.getElementById("suggestedTrendingHeading");
-      if (curatedHeading) {
-        curatedHeading.innerHTML = gaming
-          ? `<i class="fa-solid fa-star-half-stroke" style="color: var(--accent);"></i> Curated Games For Your Taste`
-          : `<i class="fa-solid fa-star-half-stroke" style="color: var(--accent);"></i> Curated For Your Taste (2 TV Shows &amp; 2 Movies)`;
-      }
-      if (trendingHeading) {
-        trendingHeading.innerHTML = gaming
-          ? `<i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular Games`
-          : `<i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular — Last 12 Months (2 TV Shows &amp; 2 Movies)`;
-      }
-
-      const insightsTotalLabel = document.getElementById("insightsTotalWatchedLabel");
-      if (insightsTotalLabel) {
-        insightsTotalLabel.textContent = gaming ? "Games Played" : "Titles Watched";
-      }
-
-      const whereToPlayHeading = document.getElementById("whereToPlayOrWatchHeading");
-      if (whereToPlayHeading) {
-        whereToPlayHeading.innerHTML = gaming
-          ? `<i class="fa-solid fa-gamepad"></i> 4. Platforms &amp; Storefronts`
-          : `<i class="fa-solid fa-tv"></i> 4. Where to Watch`;
-      }
-      const jwLink = document.getElementById("modalJustWatchVerifyLink");
-      if (jwLink) jwLink.style.display = gaming ? "none" : "inline-flex";
-
-      syncPlatformCheckboxesForCurrentMode();
-      updateAgeRatingOptions();
-    }
-
-    function setAppMode(newMode) {
-      const normalized = newMode === "gaming" ? "gaming" : "watch";
-      if (appState.appMode === normalized) return;
-      appState.appMode = normalized;
-
-      const rouletteResult = document.getElementById("rouletteResult");
-      const roulettePlaceholder = document.getElementById("roulettePlaceholder");
-      if (rouletteResult) rouletteResult.style.display = "none";
-      if (roulettePlaceholder) roulettePlaceholder.style.display = "block";
-
-      applyAppModeUI();
-      populateGenreDropdowns();
-      renderLibrary();
-      renderWatched();
-      renderUpcoming();
-      updateGlobalStats();
-
-      const suggestedView = document.getElementById("view-suggested");
-      if (suggestedView && suggestedView.classList.contains("active")) {
-        renderSuggested();
-      }
-      const insightsView = document.getElementById("view-insights");
-      if (insightsView && insightsView.classList.contains("active")) {
-        renderInsights();
-      }
-      const profileView = document.getElementById("view-profile");
-      if (profileView && profileView.classList.contains("active")) {
-        updateProfileUI(true);
-      }
-
-      saveStateToLocalStorage(false, true);
-      showToast(
-        normalized === "gaming"
-          ? "Switched to Roll the Credits — Gaming"
-          : "Switched to Roll the Credits (Film & TV)",
-        "info"
-      );
-    }
 
     function getEffectiveOmdbApiKey() {
       return DEFAULT_OMDB_API_KEY;
@@ -5496,16 +4908,7 @@
         "MUBI": { cls: "mubi", icon: "fa-solid fa-film" },
         "Paramount+": { cls: "paramount", icon: "fa-solid fa-mountain" },
         "Crunchyroll": { cls: "crunchyroll", icon: "fa-solid fa-dragon" },
-        "Cinema": { cls: "cinema", icon: "fa-solid fa-ticket" },
-        "PS5": { cls: "ps5", icon: "fa-brands fa-playstation" },
-        "Xbox Series X|S": { cls: "xbox", icon: "fa-brands fa-xbox" },
-        "Nintendo Switch": { cls: "switch", icon: "fa-solid fa-gamepad" },
-        "PC (Steam)": { cls: "steam", icon: "fa-brands fa-steam" },
-        "Game Pass": { cls: "gamepass", icon: "fa-brands fa-xbox" },
-        "PS Plus": { cls: "psplus", icon: "fa-brands fa-playstation" },
-        "Steam Deck": { cls: "steamdeck", icon: "fa-brands fa-steam-symbol" },
-        "Epic Games": { cls: "epic", icon: "fa-solid fa-bolt" },
-        "GOG": { cls: "gog", icon: "fa-solid fa-compact-disc" }
+        "Cinema": { cls: "cinema", icon: "fa-solid fa-ticket" }
       };
 
       const badges = cleanList.map(plat => {
@@ -5542,20 +4945,12 @@
       if (titleEl) titleEl.textContent = item.title;
 
       const jwLink = document.getElementById("quickPlatformsJustWatchLink");
-      if (jwLink) {
-        jwLink.href = buildJustWatchSearchUrl(item.title);
-        jwLink.style.display = isGamingMode() ? "none" : "inline-flex";
-      }
-
-      const autoDetectBtn = document.getElementById("btnAutoDetectQuickPlatforms");
-      if (autoDetectBtn) {
-        autoDetectBtn.style.display = isGamingMode() ? "none" : "inline-flex";
-      }
+      if (jwLink) jwLink.href = buildJustWatchSearchUrl(item.title);
 
       const isUpcomingItem = item.ukReleaseDate !== undefined || item.upcomingSeason !== undefined;
       const cinemaLabel = document.getElementById("quickCinemaPlatformOptionLabel");
       if (cinemaLabel) {
-        cinemaLabel.style.display = (!isGamingMode() && isUpcomingItem) ? "flex" : "none";
+        cinemaLabel.style.display = isUpcomingItem ? "flex" : "none";
       }
 
       const currentPlats = Array.isArray(item.platforms) ? item.platforms.filter(p => p !== "NOW") : [];
@@ -5642,7 +5037,7 @@
 
       appState.profiles.forEach(prof => {
         if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
-        ["library", "watched", "upcoming", "gameLibrary", "gamePlayed", "gameUpcoming"].forEach(listName => {
+        ["library", "watched", "upcoming"].forEach(listName => {
           (prof[listName] || []).forEach(entry => {
             if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonicalKey) {
               entry.platforms = [...selected];
@@ -5664,11 +5059,11 @@
       renderLibrary();
       renderWatched();
       renderUpcoming();
-      showToast(`Updated platforms for "${savedTitle}".`, "success");
+      showToast(`Updated streaming platforms for "${savedTitle}".`, "success");
     }
 
     async function refreshAllLibraryStreamingPlatforms(forceRefresh = false) {
-      if (isRefreshingAllPlatforms || isGamingMode()) return;
+      if (isRefreshingAllPlatforms) return;
       if (!appState || !Array.isArray(appState.profiles) || appState.profiles.length === 0) return;
 
       const region = getRegionConfigForCountry().tmdbRegion;
@@ -5791,16 +5186,11 @@
       const watchedCountEl = document.getElementById("statsWatchedCount");
       const libCount = getHouseholdLibrary().length;
       const watchedCount = getConsolidatedHouseholdWatched().length;
-      const gaming = isGamingMode();
       if (libCountEl) {
-        libCountEl.innerHTML = gaming
-          ? `<i class="fa-solid fa-gamepad"></i> ${libCount} Backlog Game${libCount === 1 ? "" : "s"}`
-          : `<i class="fa-solid fa-clapperboard"></i> ${libCount} Library Title${libCount === 1 ? "" : "s"}`;
+        libCountEl.innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${libCount} Library Title${libCount === 1 ? "" : "s"}`;
       }
       if (watchedCountEl) {
-        watchedCountEl.innerHTML = gaming
-          ? `<i class="fa-solid fa-trophy"></i> ${watchedCount} Played`
-          : `<i class="fa-solid fa-eye"></i> ${watchedCount} Watched`;
+        watchedCountEl.innerHTML = `<i class="fa-solid fa-eye"></i> ${watchedCount} Watched`;
       }
     }
 
@@ -5822,6 +5212,7 @@
     let cloudSyncDebounceTimer = null;
     let hasPendingCloudSync = false;
 
+    // Single-flight auth, initial cloud hydration & exponential backoff polling state
     let inFlightAuthUserId = null;
     let inFlightAuthPromise = null;
     let isCloudHydrated = false;
@@ -5845,6 +5236,7 @@
       nextAllowedSyncAt = Date.now() + syncBackoffMs;
     }
 
+    // Lightweight no-cors reachability probe to distinguish offline, extension/CORS origin blocks, and Supabase health
     async function diagnoseSupabaseReachability(err) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         return "Browser is offline. Changes are saved locally and will auto-sync when reconnected.";
@@ -5870,17 +5262,18 @@
         clearTimeout(probeTimer);
 
         if (isSandboxedPreviewOrigin) {
-          return "Preview sandbox origin blocked by Supabase CORS. Deploy to https://rollthecredits.co.uk to test live cloud sync.";
+          return "Preview sandbox origin blocked by Supabase CORS. Deploy to https://rollthecredits.co.uk (or add https://*.scf.usercontent.goog/** to Supabase Redirect URLs) to test live cloud sync.";
         }
         if (!isStandardProdOrigin && origin) {
-          return `Blocked by CORS/origin policy from "${origin}". Changes saved locally.`;
+          return `Blocked by CORS/origin policy from "${origin}". Add this origin to Supabase Auth URL Configuration or open https://rollthecredits.co.uk. Changes saved locally.`;
         }
-        return "Supabase reachable, but browser blocked the request. Changes saved locally.";
+        return "Supabase reachable, but desktop browser blocked the request (check Brave Shields / uBlock / AdGuard for rollthecredits.co.uk or try Sign Out & Sign In again).";
       } catch (probeErr) {
-        return "Cannot reach *.supabase.co (blocked by ad-blocker, firewall, or VPN). Changes saved locally.";
+        return "Cannot reach *.supabase.co (blocked by desktop ad-blocker/Brave shield, firewall, or VPN). Changes saved locally.";
       }
     }
 
+    // Timeout helper to prevent hung Supabase requests on PC/mobile from freezing sync state
     function withTimeout(promise, ms = 10000, label = "Cloud request") {
       let timeoutId = null;
       const timeoutPromise = new Promise((_, reject) => {
@@ -5894,6 +5287,7 @@
       ]);
     }
 
+    // In-memory recommendation pools & modal item registry (kept out of Supabase sync payload)
     let isRenderingSuggested = false;
     let runtimeSuggestedCuratedPool = [];
     let runtimeSuggestedNewReleasesPool = [];
@@ -5903,25 +5297,71 @@
 
     const TMDB_GENRE_NAME_TO_ID = {
       movie: {
-        "Action": 28, "Adventure": 12, "Animation": 16, "Comedy": 35, "Crime": 80,
-        "Documentary": 99, "Drama": 18, "Family": 10751, "Fantasy": 14, "History": 36,
-        "Horror": 27, "Music": 10402, "Mystery": 9648, "Romance": 10749, "Sci-Fi": 878,
-        "Thriller": 53, "War": 10752, "Western": 37
+        "Action": 28,
+        "Adventure": 12,
+        "Animation": 16,
+        "Comedy": 35,
+        "Crime": 80,
+        "Documentary": 99,
+        "Drama": 18,
+        "Family": 10751,
+        "Fantasy": 14,
+        "History": 36,
+        "Horror": 27,
+        "Music": 10402,
+        "Mystery": 9648,
+        "Romance": 10749,
+        "Sci-Fi": 878,
+        "Thriller": 53,
+        "War": 10752,
+        "Western": 37
       },
       tv: {
-        "Action": 10759, "Adventure": 10759, "Animation": 16, "Comedy": 35, "Crime": 80,
-        "Documentary": 99, "Drama": 18, "Family": 10751, "Fantasy": 10765, "History": 36,
-        "Mystery": 9648, "Sci-Fi": 10765, "War": 10768, "Western": 37
+        "Action": 10759,
+        "Adventure": 10759,
+        "Animation": 16,
+        "Comedy": 35,
+        "Crime": 80,
+        "Documentary": 99,
+        "Drama": 18,
+        "Family": 10751,
+        "Fantasy": 10765,
+        "History": 36,
+        "Mystery": 9648,
+        "Sci-Fi": 10765,
+        "War": 10768,
+        "Western": 37
       }
     };
 
     const TMDB_ID_TO_GENRE_NAME = {
-      28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
-      99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
-      27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
-      10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western",
-      10759: "Action & Adventure", 10762: "Kids", 10763: "News", 10764: "Reality",
-      10765: "Sci-Fi & Fantasy", 10766: "Soap", 10767: "Talk", 10768: "War & Politics"
+      28: "Action",
+      12: "Adventure",
+      16: "Animation",
+      35: "Comedy",
+      80: "Crime",
+      99: "Documentary",
+      18: "Drama",
+      10751: "Family",
+      14: "Fantasy",
+      36: "History",
+      27: "Horror",
+      10402: "Music",
+      9648: "Mystery",
+      10749: "Romance",
+      878: "Sci-Fi",
+      10770: "TV Movie",
+      53: "Thriller",
+      10752: "War",
+      37: "Western",
+      10759: "Action & Adventure",
+      10762: "Kids",
+      10763: "News",
+      10764: "Reality",
+      10765: "Sci-Fi & Fantasy",
+      10766: "Soap",
+      10767: "Talk",
+      10768: "War & Politics"
     };
 
     function buildUserTasteProfile() {
@@ -5929,39 +5369,6 @@
       const libraryItems = getHouseholdLibrary();
       const watchedItems = getConsolidatedHouseholdWatched();
       const upcomingItems = getHouseholdUpcoming();
-
-      if (isGamingMode()) {
-        const excludedKeys = new Set();
-        [...libraryItems, ...watchedItems, ...upcomingItems].forEach(item => {
-          if (item && item.title) {
-            excludedKeys.add(getCanonicalMediaKey(item.title, item.type));
-            excludedKeys.add(String(item.title).trim().toLowerCase());
-          }
-        });
-        const dismissedSet = new Set(
-          (appState.dismissedSuggestions || []).map(k => String(k).trim().toLowerCase())
-        );
-        const genreWeights = {};
-        [...libraryItems, ...watchedItems].forEach(item => {
-          const list = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(s => s.trim());
-          list.forEach(g => {
-            if (g) genreWeights[g] = (genreWeights[g] || 0) + 1.5;
-          });
-        });
-        const seedTitles = [];
-        if (activeProfile) {
-          [activeProfile.favGame1, activeProfile.favGame2, activeProfile.favGame3].filter(Boolean).forEach(t => {
-            seedTitles.push({ title: t, mediaType: "game", weight: 10 });
-          });
-        }
-        return {
-          excludedKeys,
-          dismissedSet,
-          genreWeights,
-          topGenres: Object.entries(genreWeights).sort((a, b) => b[1] - a[1]).map(([g]) => g),
-          seedTitles
-        };
-      }
 
       const excludedKeys = new Set();
       [...libraryItems, ...watchedItems, ...upcomingItems].forEach(item => {
@@ -6153,7 +5560,6 @@
     }
 
     async function enrichSuggestedItemsWithPlatforms(itemsList) {
-      if (isGamingMode()) return;
       const region = getRegionConfigForCountry().tmdbRegion;
       const tmdbKey = getEffectiveTmdbApiKey();
       if (!tmdbKey || !Array.isArray(itemsList) || itemsList.length === 0) return;
@@ -6196,13 +5602,12 @@
 
     function renderSuggestedCardGrid(items, containerEl, poolSourceName) {
       if (!containerEl) return;
-      const gaming = isGamingMode();
       if (!Array.isArray(items) || items.length === 0) {
         containerEl.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1; padding: 32px;">
             <i class="fa-solid fa-wand-magic-sparkles empty-state-icon" style="font-size: 28px;"></i>
             <h4 class="empty-state-title">No fresh recommendations right now</h4>
-            <p class="empty-state-text">Add a few favourites to your Profile, or click Refresh Recommendations above.</p>
+            <p class="empty-state-text">Add a few favourite movies or TV shows to your Profile, or click Refresh Recommendations above.</p>
           </div>
         `;
         return;
@@ -6226,7 +5631,7 @@
         card.innerHTML = `
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
-            <span class="media-badge-age">${escapeHTML(item.age || (gaming ? "PEGI 16" : "12A"))}</span>
+            <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
             ${tmdbScoreBadge}
             <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
@@ -6238,7 +5643,7 @@
               ${reasonPill}
               <div class="media-meta-row">
                 <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                <span><i class="fa-solid ${gaming ? "fa-gamepad" : "fa-tv"}"></i> ${escapeHTML(item.length || item.type)}</span>
+                <span><i class="fa-solid fa-tv"></i> ${escapeHTML(item.type)}</span>
               </div>
               <div class="media-genres">
                 ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
@@ -6246,8 +5651,8 @@
               ${getPlatformBadgesHTML(item.platforms)}
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
-              <button type="button" class="btn-card-action btn-mark-watched" onclick="quickAddSuggestedToLibraryByModalKey('${modalKey}', '${poolSourceName}')" title="Add to ${gaming ? "Backlog" : "Library"}">
-                <i class="fa-solid fa-plus"></i> ${gaming ? "Add to Backlog" : "Add to Library"}
+              <button type="button" class="btn-card-action btn-mark-watched" onclick="quickAddSuggestedToLibraryByModalKey('${modalKey}', '${poolSourceName}')" title="Add to Library">
+                <i class="fa-solid fa-plus"></i> Add to Library
               </button>
               <button type="button" class="btn-card-action btn-dismiss-suggested" onclick="dismissSuggestedTitle('${modalKey}', '${poolSourceName}')" title="Dismiss and load replacement" aria-label="Dismiss suggestion">
                 &times;
@@ -6328,7 +5733,7 @@
       showInfoModal(collectionItem, isWatched);
     }
 
-    // --- STRICTLY ISOLATED STORAGE KEYS ---
+    // --- STRICTLY ISOLATED STORAGE KEYS (LOCAL GUEST VS PER-EMAIL CLOUD ACCOUNT) ---
     const LEGACY_STORAGE_KEY = "rollTheCredits_state";
     const GUEST_STORAGE_KEY = "rollTheCredits_state_local_guest";
 
@@ -6343,6 +5748,7 @@
       return GUEST_STORAGE_KEY;
     }
 
+    // --- CANONICAL MEDIA KEY & CROSS-DEVICE TRANSITION TRACKING ---
     function getCanonicalMediaKey(title, type) {
       return `${String(title || "").trim().toLowerCase()}::${String(type || "").trim().toLowerCase()}`;
     }
@@ -6492,10 +5898,7 @@
             upcoming: (Array.isArray(p.upcoming) ? p.upcoming : []).map(i => ({
               ...i,
               platforms: (Array.isArray(i.platforms) ? i.platforms : []).filter(pl => pl !== "NOW")
-            })),
-            gameLibrary: Array.isArray(p.gameLibrary) ? p.gameLibrary : [],
-            gamePlayed: Array.isArray(p.gamePlayed) ? p.gamePlayed : [],
-            gameUpcoming: Array.isArray(p.gameUpcoming) ? p.gameUpcoming : []
+            }))
           };
         });
 
@@ -6589,6 +5992,7 @@
       return fetchPromise;
     }
 
+    // --- TOAST NOTIFICATIONS & HTML ESCAPING ---
     function showToast(message, type = "info") {
       const container = document.getElementById("toastContainer");
       if (!container) return;
@@ -6630,17 +6034,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    function escapeJsAttr(str) {
-      return escapeHTML(
-        String(str ?? "")
-          .replace(/\\/g, "\\\\")
-          .replace(/'/g, "\\'")
-          .replace(/"/g, '\\"')
-          .replace(/\r/g, "\\r")
-          .replace(/\n/g, "\\n")
-      );
-    }
-
     const FALLBACK_POSTER_URL = window.FALLBACK_POSTER_URL || "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=400&auto=format&fit=crop";
 
     function getPoster(url, title) {
@@ -6656,6 +6049,7 @@
     };
     const handlePosterError = window.handlePosterError;
 
+    // --- ENLARGED POSTER LIGHTBOX & SCROLL/SEARCH HELPERS ---
     function openPosterLightbox(url, title) {
       const overlay = document.getElementById("posterLightboxOverlay");
       const imgEl = document.getElementById("posterLightboxImg");
@@ -6763,10 +6157,7 @@
       } else if (event.key === "Enter" && imdbSearchState.highlightedIndex >= 0) {
         event.preventDefault();
         const chosen = imdbSearchState.items[imdbSearchState.highlightedIndex];
-        if (chosen && chosen.imdbID) {
-          if (isGamingMode()) selectLiveGamePrefill(chosen.imdbID);
-          else selectLiveOmdbPrefill(chosen.imdbID);
-        }
+        if (chosen && chosen.imdbID) selectLiveOmdbPrefill(chosen.imdbID);
       } else if (event.key === "Escape") {
         setImdbDropdownExpanded(false);
       }
@@ -6795,7 +6186,7 @@
           const data = await fetchOmdbCached(`s=${encodeURIComponent(q)}${typeParam}`, controller.signal);
           if (data && data.Response === "True" && Array.isArray(data.Search)) {
             box.innerHTML = data.Search.slice(0, 6).map(hit => {
-              const safeTitle = escapeJsAttr(hit.Title || "");
+              const safeTitle = String(hit.Title || "").replace(/'/g, "\\'");
               return `
                 <div class="imdb-search-item" onmousedown="document.getElementById('${inputId}').value='${safeTitle}'; document.getElementById('${inputId}-suggestions').style.display='none';">
                   <span class="imdb-search-title">${escapeHTML(hit.Title)}</span>
@@ -6810,58 +6201,6 @@
         } catch (err) {
           if (err.name !== "AbortError") box.style.display = "none";
         }
-      }, 220);
-    }
-
-    function searchProfileFavGame(query, inputId) {
-      const box = document.getElementById(`${inputId}-suggestions`);
-      if (!box) return;
-      const q = String(query || "").trim().toLowerCase();
-      if (q.length < 2) {
-        box.style.display = "none";
-        box.innerHTML = "";
-        return;
-      }
-
-      const localMatches = BUILTIN_GAMES_CATALOG.filter(g => g.title.toLowerCase().includes(q));
-      if (localMatches.length > 0) {
-        box.innerHTML = localMatches.slice(0, 5).map(hit => {
-          const safeTitle = escapeJsAttr(hit.title || "");
-          return `
-            <div class="imdb-search-item" onmousedown="document.getElementById('${inputId}').value='${safeTitle}'; document.getElementById('${inputId}-suggestions').style.display='none';">
-              <span class="imdb-search-title">${escapeHTML(hit.title)}</span>
-              <span class="imdb-search-meta">${escapeHTML(hit.year || "")}</span>
-            </div>
-          `;
-        }).join("");
-        box.style.display = "block";
-      }
-
-      setTimeout(async () => {
-        try {
-          const wikiUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q + " video game")}&limit=5&namespace=0&format=json&origin=*`;
-          const res = await fetch(wikiUrl);
-          if (!res.ok) return;
-          const data = await res.json();
-          const titles = Array.isArray(data?.[1]) ? data[1] : [];
-          if (titles.length === 0) return;
-
-          const combinedTitles = Array.from(new Set([
-            ...localMatches.map(m => m.title),
-            ...titles.map(t => t.replace(/\s*\(video game\)$/i, "").trim())
-          ])).slice(0, 6);
-
-          box.innerHTML = combinedTitles.map(t => {
-            const safeTitle = escapeJsAttr(t);
-            return `
-              <div class="imdb-search-item" onmousedown="document.getElementById('${inputId}').value='${safeTitle}'; document.getElementById('${inputId}-suggestions').style.display='none';">
-                <span class="imdb-search-title">${escapeHTML(t)}</span>
-                <span class="imdb-search-meta">Game</span>
-              </div>
-            `;
-          }).join("");
-          box.style.display = "block";
-        } catch (e) {}
       }, 220);
     }
 
@@ -6901,7 +6240,7 @@
           } catch (e) {}
         }
 
-        const safeTitle = escapeJsAttr(title);
+        const safeTitle = title.replace(/'/g, "\\'");
         return `
           <div class="media-card" onclick="showQuickTitleSearch('${safeTitle}', '${typeHint === "TV Show" ? "series" : "movie"}')">
             <div class="media-poster-wrapper">
@@ -6998,9 +6337,8 @@
     }
 
     function applySyncedStateToUI(skipViewSwitch = true) {
-      applyAppModeUI();
       const activeProfile = getActiveProfile();
-      if (activeProfile && !isGamingMode()) {
+      if (activeProfile) {
         applyThemeColor(activeProfile.color);
       }
       updateProfileUI(skipViewSwitch);
@@ -7093,6 +6431,7 @@
       const prevError = lastCloudSyncError;
       clearTimeout(cloudSyncDebounceTimer);
       hasPendingCloudSync = false;
+      // Reset exponential backoff on explicit manual sync click
       syncBackoffMs = 0;
       nextAllowedSyncAt = 0;
       isCloudHydrated = true;
@@ -7136,12 +6475,11 @@
         const activeProfile = getActiveProfile();
         if (!activeProfile) return [];
         const byKey = new Map();
-        const libKey = getActiveListKeys().library;
 
         appState.profiles.forEach(profile => {
           if (!areProfilesInSameHousehold(activeProfile, profile)) return;
 
-          (profile[libKey] || []).forEach(item => {
+          (profile.library || []).forEach(item => {
             const scope = item.scope || "household";
             if (scope === "household" || profile.id === activeProfile.id) {
               const key = getCanonicalMediaKey(item.title, item.type);
@@ -7170,9 +6508,7 @@
     let randomizerSpinTimeout = null;
 
     function selectRandomType(typeVal) {
-      const allowed = isGamingMode()
-        ? ["all", "Single-Player", "Multiplayer", "Collection"]
-        : ["all", "Movie", "TV Show", "Collection"];
+      const allowed = ["all", "Movie", "TV Show", "Collection"];
       appState.randomType = allowed.includes(typeVal) ? typeVal : "all";
 
       document.querySelectorAll(".randomizer-selector .selector-option").forEach(opt => {
@@ -7208,8 +6544,6 @@
 
         if (selectedType === "Movie" && item.type !== "Movie") return false;
         if (selectedType === "TV Show" && item.type !== "TV Show") return false;
-        if (selectedType === "Single-Player" && item.type !== "Single-Player") return false;
-        if (selectedType === "Multiplayer" && item.type !== "Multiplayer") return false;
         if (selectedType === "Collection" && !normalizeCollectionKey(item.collection)) return false;
 
         return true;
@@ -7280,7 +6614,7 @@
         };
       }
       if (resultTitle) resultTitle.textContent = item.title;
-      if (resultType) resultType.textContent = item.type || (isGamingMode() ? "Game" : "Movie");
+      if (resultType) resultType.textContent = item.type || "Movie";
 
       if (resultColBadge) {
         if (winnerEntry.collectionLabel) {
@@ -7299,9 +6633,6 @@
 
       resultCard.onclick = () => showInfoModal(item, false);
       if (markWatchedBtn) {
-        markWatchedBtn.innerHTML = isGamingMode()
-          ? `<i class="fa-solid fa-trophy"></i> Mark Played`
-          : `<i class="fa-solid fa-circle-check"></i> Mark Watched`;
         markWatchedBtn.onclick = (e) => {
           e.stopPropagation();
           openRateModal(item.id);
@@ -7321,7 +6652,7 @@
 
       const pool = buildRandomizerCandidatePool();
       if (pool.length === 0) {
-        showToast(`No matching titles in your ${isGamingMode() ? "Backlog" : "Library"} for those filters!`, "info");
+        showToast("No matching unwatched titles in your Library for those filters!", "info");
         return;
       }
 
@@ -7370,12 +6701,11 @@
         const activeProfile = getActiveProfile();
         if (!activeProfile) return [];
         const combined = [];
-        const watchedKey = getActiveListKeys().watched;
 
         appState.profiles.forEach(profile => {
           if (!areProfilesInSameHousehold(activeProfile, profile)) return;
 
-          (profile[watchedKey] || []).forEach(item => {
+          (profile.watched || []).forEach(item => {
             const scope = item.scope || "household";
             if (scope === "household" || profile.id === activeProfile.id) {
               combined.push({
@@ -7578,7 +6908,7 @@
           runtimeSuggestedNewReleasesPool = [];
 
           const activeProfile = getActiveProfile();
-          if (activeProfile && !isGamingMode()) applyThemeColor(activeProfile.color);
+          if (activeProfile) applyThemeColor(activeProfile.color);
           updateHouseholdSyncBanner();
           updateProfileUI();
           populateGenreDropdowns();
@@ -7625,7 +6955,7 @@
           switcherArea.innerHTML = `
             ${accountSubtitleHTML}
             <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Welcome to Roll the Credits</h2>
-            <p class="randomizer-subtitle">Your one-stop shop when you don't know what to watch or play. Create a profile or join an invited household to begin!</p>
+            <p class="randomizer-subtitle">Your one-stop shop when you don't know what to watch. Create a profile or join an invited household to begin!</p>
             
             <div style="margin: 40px 0;">
               <div class="profile-avatar-large" style="background-color: var(--border-color); color: var(--text-muted); font-size: 40px; cursor: pointer; border-style: dashed; border-width: 2px;" onclick="openCreateProfileForm()">
@@ -7651,7 +6981,7 @@
       if (switcherArea) {
         switcherArea.innerHTML = `
           ${accountSubtitleHTML}
-          <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">${isGamingMode() ? "Player Select" : "Who's watching?"}</h2>
+          <h2 class="randomizer-title" style="font-size: 32px; letter-spacing: 0.5px; margin-bottom: 8px;">Who's watching?</h2>
           <p class="randomizer-subtitle">Select a profile to load their personal library and collaborate in the household.</p>
           
           <div class="profiles-grid" id="profilesGrid"></div>
@@ -7724,9 +7054,6 @@
                 <div style="color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   <i class="fa-solid fa-tv"></i> ${escapeHTML(p.favShow1 || p.favShow2 || p.favShow3 ? [p.favShow1, p.favShow2, p.favShow3].filter(Boolean).join(", ") : 'No fav TV shows yet')}
                 </div>
-                <div style="color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                  <i class="fa-solid fa-gamepad"></i> ${escapeHTML(p.favGame1 || p.favGame2 || p.favGame3 ? [p.favGame1, p.favGame2, p.favGame3].filter(Boolean).join(", ") : 'No fav games yet')}
-                </div>
               </div>
 
               <div style="margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
@@ -7777,7 +7104,7 @@
       saveStateToLocalStorage(false, true);
       
       const activeProfile = getActiveProfile();
-      if (activeProfile && !isGamingMode()) applyThemeColor(activeProfile.color);
+      if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -7835,7 +7162,7 @@
         moviesContainer.innerHTML = moviesList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-film" style="color: ${p.color}; margin-right: 8px;"></i> ${escapeHTML(title)}</span>
-            <button type="button" class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${escapeJsAttr(title)}', 'movie')">
+            <button type="button" class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'movie')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -7850,7 +7177,7 @@
         showsContainer.innerHTML = showsList.map(title => `
           <div style="background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-weight: 600;"><i class="fa-solid fa-tv" style="color: ${p.color}; margin-right: 8px;"></i> ${escapeHTML(title)}</span>
-            <button type="button" class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${escapeJsAttr(title)}', 'series')">
+            <button type="button" class="btn" style="padding: 2px 6px; font-size: 11px; background-color: rgba(255,255,255,0.05); color: var(--text-muted); border: none;" onclick="event.stopPropagation(); closeProfileInfoModal(); showQuickTitleSearch('${title.replace(/'/g, "\\'")}', 'series')">
               <i class="fa-solid fa-magnifying-glass"></i> Search
             </button>
           </div>
@@ -7901,9 +7228,6 @@
       document.getElementById("profileFavShow1").value = "";
       document.getElementById("profileFavShow2").value = "";
       document.getElementById("profileFavShow3").value = "";
-      if (document.getElementById("profileFavGame1")) document.getElementById("profileFavGame1").value = "";
-      if (document.getElementById("profileFavGame2")) document.getElementById("profileFavGame2").value = "";
-      if (document.getElementById("profileFavGame3")) document.getElementById("profileFavGame3").value = "";
       document.getElementById("btnDeleteProfile").style.display = "none";
       
       selectProfileColor("#e50914");
@@ -7928,9 +7252,6 @@
       document.getElementById("profileFavShow1").value = p.favShow1 || "";
       document.getElementById("profileFavShow2").value = p.favShow2 || "";
       document.getElementById("profileFavShow3").value = p.favShow3 || "";
-      if (document.getElementById("profileFavGame1")) document.getElementById("profileFavGame1").value = p.favGame1 || "";
-      if (document.getElementById("profileFavGame2")) document.getElementById("profileFavGame2").value = p.favGame2 || "";
-      if (document.getElementById("profileFavGame3")) document.getElementById("profileFavGame3").value = p.favGame3 || "";
       
       const deleteBtn = document.getElementById("btnDeleteProfile");
       if (deleteBtn) {
@@ -7958,9 +7279,6 @@
       const favShow1 = document.getElementById("profileFavShow1").value.trim();
       const favShow2 = document.getElementById("profileFavShow2").value.trim();
       const favShow3 = document.getElementById("profileFavShow3").value.trim();
-      const favGame1 = (document.getElementById("profileFavGame1")?.value || "").trim();
-      const favGame2 = (document.getElementById("profileFavGame2")?.value || "").trim();
-      const favGame3 = (document.getElementById("profileFavGame3")?.value || "").trim();
       const nowIso = new Date().toISOString();
 
       if (idVal) {
@@ -7976,9 +7294,6 @@
           existingProfile.favShow1 = favShow1;
           existingProfile.favShow2 = favShow2;
           existingProfile.favShow3 = favShow3;
-          existingProfile.favGame1 = favGame1;
-          existingProfile.favGame2 = favGame2;
-          existingProfile.favGame3 = favGame3;
           existingProfile.updatedAt = nowIso;
         }
       } else {
@@ -7996,18 +7311,12 @@
           library: [],
           watched: [],
           upcoming: [],
-          gameLibrary: [],
-          gamePlayed: [],
-          gameUpcoming: [],
           favMovie1: favMovie1,
           favMovie2: favMovie2,
           favMovie3: favMovie3,
           favShow1: favShow1,
           favShow2: favShow2,
-          favShow3: favShow3,
-          favGame1: favGame1,
-          favGame2: favGame2,
-          favGame3: favGame3
+          favShow3: favShow3
         };
         appState.profiles.push(newProfile);
         appState.activeProfileId = newProfile.id;
@@ -8026,7 +7335,7 @@
       saveStateToLocalStorage(false, true);
       
       const activeProfile = getActiveProfile();
-      if (activeProfile && !isGamingMode()) applyThemeColor(activeProfile.color);
+      if (activeProfile) applyThemeColor(activeProfile.color);
       updateProfileUI();
       populateGenreDropdowns();
       renderLibrary();
@@ -8222,7 +7531,6 @@
       const activeProfile = getActiveProfile();
       if (!activeProfile) return;
 
-      const libKey = getActiveListKeys().library;
       const chosenScope = newScope === "private" ? "private" : "household";
       const refItem = findMediaItemById(itemId);
       if (!refItem) return;
@@ -8231,10 +7539,10 @@
       const nowIso = new Date().toISOString();
 
       let ownerProfile = appState.profiles.find(
-        p => areProfilesInSameHousehold(activeProfile, p) && (p[libKey] || []).some(i => i.id === refItem.id)
+        p => areProfilesInSameHousehold(activeProfile, p) && (p.library || []).some(i => i.id === refItem.id)
       ) || activeProfile;
 
-      let activeEntry = (ownerProfile[libKey] || []).find(
+      let activeEntry = (ownerProfile.library || []).find(
         i => i.id === refItem.id || getCanonicalMediaKey(i.title, i.type) === canonicalKey
       );
 
@@ -8245,8 +7553,8 @@
           addedByProfileId: activeProfile.id,
           addedByProfileName: activeProfile.name
         };
-        if (!Array.isArray(activeProfile[libKey])) activeProfile[libKey] = [];
-        activeProfile[libKey].unshift(activeEntry);
+        if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
+        activeProfile.library.unshift(activeEntry);
         ownerProfile = activeProfile;
       }
 
@@ -8256,14 +7564,14 @@
       if (chosenScope === "private") {
         appState.profiles.forEach(prof => {
           if (prof.id === ownerProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
-          prof[libKey] = (prof[libKey] || []).filter(
+          prof.library = (prof.library || []).filter(
             i => getCanonicalMediaKey(i.title, i.type) !== canonicalKey
           );
         });
       } else {
         appState.profiles.forEach(prof => {
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-          (prof[libKey] || []).forEach(i => {
+          (prof.library || []).forEach(i => {
             if (getCanonicalMediaKey(i.title, i.type) === canonicalKey) {
               i.scope = "household";
               i.updatedAt = nowIso;
@@ -8293,7 +7601,6 @@
     function renderLibrary() {
       const container = document.getElementById("libraryContainer");
       if (!container) return;
-      const gaming = isGamingMode();
       const searchQuery = (document.getElementById("librarySearch")?.value || "").toLowerCase().trim();
       const typeFilter = document.getElementById("libraryFilterType")?.value || "all";
       const collectionFilter = document.getElementById("libraryFilterCollection")?.value || "all";
@@ -8340,10 +7647,9 @@
       if (countBadge) {
         const totalLibCount = allLibraryItems.length;
         const shownCount = filteredList.length;
-        const unit = gaming ? "Game" : "Title";
         countBadge.innerText = (shownCount === totalLibCount)
-          ? `${shownCount} ${unit}${shownCount === 1 ? "" : "s"}`
-          : `${shownCount} of ${totalLibCount} ${unit}${totalLibCount === 1 ? "" : "s"}`;
+          ? `${shownCount} Title${shownCount === 1 ? "" : "s"}`
+          : `${shownCount} of ${totalLibCount} Title${totalLibCount === 1 ? "" : "s"}`;
       }
 
       const sortBy = document.getElementById("librarySortBy") ? document.getElementById("librarySortBy").value : "title-asc";
@@ -8427,9 +7733,9 @@
       if (groupedList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
-            <i class="fa-solid ${gaming ? "fa-gamepad" : "fa-clapperboard"} empty-state-icon"></i>
-            <h4 class="empty-state-title">No matching ${gaming ? "backlog games" : "library titles"}</h4>
-            <p class="empty-state-text">Adjust your filters or hit '${gaming ? "Add Game" : "Add Title"}' above to queue up your next session.</p>
+            <i class="fa-solid fa-clapperboard empty-state-icon"></i>
+            <h4 class="empty-state-title">No matching library titles</h4>
+            <p class="empty-state-text">Adjust your filters or hit 'Add Title' above to queue up your next movie night.</p>
           </div>
         `;
         return;
@@ -8445,7 +7751,7 @@
           const nextChronoTitle = item.items[0] ? item.items[0].title : "";
           card.innerHTML = `
             <div class="media-poster-wrapper">
-              <span class="media-badge-type">${gaming ? "Franchise" : "Collection"}</span>
+              <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
@@ -8469,7 +7775,7 @@
                 ${getPlatformBadgesHTML(item.platforms)}
               </div>
               <div class="card-actions-overlay">
-                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeJsAttr(item.collectionKey)}', false), false)">
+                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeHTML(item.collectionKey)}', false), false)">
                   <i class="fa-solid fa-list-ol"></i> Open Collection (${item.items.length})
                 </button>
               </div>
@@ -8482,7 +7788,7 @@
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               ${isPrivate ? `<span class="card-private-lock" title="Private Watchlist"><i class="fa-solid fa-lock"></i></span>` : ""}
-              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, '${escapeJsAttr(item.title)}')" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -8500,10 +7806,10 @@
               </div>
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
                 <button type="button" class="btn-card-action btn-mark-watched" onclick="openRateModal(${item.id})">
-                  <i class="fa-solid ${gaming ? "fa-trophy" : "fa-check"}"></i> ${gaming ? "Mark Played" : "Mark Watched"}
+                  <i class="fa-solid fa-check"></i> Mark Watched
                 </button>
-                <button type="button" class="btn-card-action btn-edit-platforms" onclick="openEditPlatformsModal(${item.id})" title="Edit Platforms" aria-label="Edit Platforms">
-                  <i class="fa-solid ${gaming ? "fa-gamepad" : "fa-tv"}"></i>
+                <button type="button" class="btn-card-action btn-edit-platforms" onclick="openEditPlatformsModal(${item.id})" title="Edit Streaming Platforms" aria-label="Edit Streaming Platforms">
+                  <i class="fa-solid fa-tv"></i>
                 </button>
                 <button type="button" class="btn-card-action" style="flex: 0 0 32px;" onclick="requestDeleteFromLibrary(${item.id})" title="Delete Title" aria-label="Delete Title">
                   <i class="fa-solid fa-trash-can"></i>
@@ -8598,7 +7904,6 @@
       const activeProfile = getActiveProfile();
       if (!activeProfile) return;
 
-      const watchedKey = getActiveListKeys().watched;
       const chosenScope = newScope === "private" ? "private" : "household";
       const refItem = findMediaItemById(referenceItemId);
       if (!refItem) return;
@@ -8608,7 +7913,7 @@
       const nowIso = new Date().toISOString();
 
       if (chosenScope === "private") {
-        let activeEntry = (activeProfile[watchedKey] || []).find(
+        let activeEntry = (activeProfile.watched || []).find(
           w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
         );
         if (!activeEntry) {
@@ -8619,22 +7924,23 @@
             watchedByProfileId: activeProfile.id,
             watchedByProfileName: activeProfile.name
           };
-          if (!Array.isArray(activeProfile[watchedKey])) activeProfile[watchedKey] = [];
-          activeProfile[watchedKey].unshift(activeEntry);
+          if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
+          activeProfile.watched.unshift(activeEntry);
         }
         activeEntry.scope = "private";
         activeEntry.updatedAt = nowIso;
 
+        // Remove shared household duplicates from peer profiles while preserving any peer's own private entry
         appState.profiles.forEach(prof => {
           if (prof.id === activeProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
-          prof[watchedKey] = (prof[watchedKey] || []).filter(
+          prof.watched = (prof.watched || []).filter(
             w => !((w.title || "").trim().toLowerCase() === normTitle &&
                    (w.type || "").trim().toLowerCase() === normType &&
                    (w.scope || "household") === "household")
           );
         });
       } else {
-        let activeEntry = (activeProfile[watchedKey] || []).find(
+        let activeEntry = (activeProfile.watched || []).find(
           w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
         );
         if (!activeEntry) {
@@ -8645,8 +7951,8 @@
             watchedByProfileId: activeProfile.id,
             watchedByProfileName: activeProfile.name
           };
-          if (!Array.isArray(activeProfile[watchedKey])) activeProfile[watchedKey] = [];
-          activeProfile[watchedKey].unshift(activeEntry);
+          if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
+          activeProfile.watched.unshift(activeEntry);
         }
         const currentMyRating = Number(activeEntry.rating) || 0;
         syncWatchedTitleAcrossHousehold(activeProfile, activeEntry, currentMyRating, "household");
@@ -8686,7 +7992,6 @@
 
       const container = document.getElementById("watchedContainer");
       if (!container) return;
-      const gaming = isGamingMode();
       const searchQuery = (document.getElementById("watchedSearch")?.value || "").toLowerCase().trim();
       const typeFilter = document.getElementById("watchedFilterType")?.value || "all";
       const collectionFilter = document.getElementById("watchedFilterCollection")?.value || "all";
@@ -8732,10 +8037,9 @@
       if (watchedCountBadge) {
         const totalWatchedCount = consolidatedAll.length;
         const shownWatchedCount = filteredList.length;
-        const unit = gaming ? "Game" : "Title";
         watchedCountBadge.innerText = (shownWatchedCount === totalWatchedCount)
-          ? `${shownWatchedCount} ${unit}${shownWatchedCount === 1 ? "" : "s"}`
-          : `${shownWatchedCount} of ${totalWatchedCount} ${unit}${totalWatchedCount === 1 ? "" : "s"}`;
+          ? `${shownWatchedCount} Title${shownWatchedCount === 1 ? "" : "s"}`
+          : `${shownWatchedCount} of ${totalWatchedCount} Title${totalWatchedCount === 1 ? "" : "s"}`;
       }
 
       const sortBy = document.getElementById("watchedSortBy") ? document.getElementById("watchedSortBy").value : "rating-desc";
@@ -8841,14 +8145,15 @@
       if (groupedWatchedList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
-            <i class="fa-solid ${gaming ? "fa-trophy" : "fa-film"} empty-state-icon"></i>
-            <h4 class="empty-state-title">No ${gaming ? "played games" : "watched titles"} listed</h4>
-            <p class="empty-state-text">Move finished titles from your ${gaming ? "Backlog" : "Library"} to this vault &amp; rate them together with your household!</p>
+            <i class="fa-solid fa-film empty-state-icon"></i>
+            <h4 class="empty-state-title">No watched titles listed</h4>
+            <p class="empty-state-text">Move finished titles from your Library to this Watched vault &amp; rate them together with your household!</p>
           </div>
         `;
         return;
       }
 
+      const activeProfile = getActiveProfile();
       const fragment = document.createDocumentFragment();
       groupedWatchedList.forEach(item => {
         const card = document.createElement("div");
@@ -8861,12 +8166,12 @@
         if (item.isCollection) {
           const colRatingOverlay = avgRating > 0
             ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>`
-            : `${item.items.length} ${gaming ? "Played" : "Watched"}`;
+            : `${item.items.length} Watched`;
           const latestWatchedTitle = item.items[item.items.length - 1]?.title || "";
 
           card.innerHTML = `
             <div class="media-poster-wrapper">
-              <span class="media-badge-type">${gaming ? "Franchise" : "Collection"}</span>
+              <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               <div class="media-rating-overlay">${colRatingOverlay}</div>
               <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
@@ -8878,7 +8183,7 @@
                 </div>
                 <div class="media-meta-row">
                   <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
-                  <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} ${gaming ? "Played" : "Watched"}</span>
+                  <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Watched</span>
                 </div>
                 ${latestWatchedTitle ? `
                   <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Latest in chronological order: ${escapeHTML(latestWatchedTitle)}">
@@ -8891,7 +8196,7 @@
                 ${getPlatformBadgesHTML(item.platforms)}
               </div>
               <div class="card-actions-overlay">
-                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeJsAttr(item.collectionKey)}', true), true)">
+                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeHTML(item.collectionKey)}', true), true)">
                   <i class="fa-solid fa-list-ol"></i> Open Collection (${item.items.length})
                 </button>
               </div>
@@ -8917,9 +8222,9 @@
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
-            ${!isItemHouseholdShared ? `<span class="card-private-lock" title="Private Log"><i class="fa-solid fa-lock"></i></span>` : ""}
+            ${!isItemHouseholdShared ? `<span class="card-private-lock" title="Private Watched Log"><i class="fa-solid fa-lock"></i></span>` : ""}
             <div class="media-rating-overlay">${posterBadgeText}</div>
-            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, '${escapeJsAttr(item.title)}')" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -8944,11 +8249,11 @@
               </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
-              <button type="button" class="btn-card-action" onclick="moveWatchedBackToLibrary(${item.id})" title="Move back to ${gaming ? "Backlog" : "Library"}">
-                <i class="fa-solid fa-rotate-left"></i> ${gaming ? "To Backlog" : "To Library"}
+              <button type="button" class="btn-card-action" onclick="moveWatchedBackToLibrary(${item.id})" title="Move back to Library">
+                <i class="fa-solid fa-rotate-left"></i> To Library
               </button>
-              <button type="button" class="btn-card-action btn-edit-platforms" onclick="openEditPlatformsModal(${item.id})" title="Edit Platforms" aria-label="Edit Platforms">
-                <i class="fa-solid ${gaming ? "fa-gamepad" : "fa-tv"}"></i>
+              <button type="button" class="btn-card-action btn-edit-platforms" onclick="openEditPlatformsModal(${item.id})" title="Edit Streaming Platforms" aria-label="Edit Streaming Platforms">
+                <i class="fa-solid fa-tv"></i>
               </button>
               <button type="button" class="btn-card-action" style="flex: 0 0 32px;" onclick="requestDeleteFromWatched(${item.id})" title="Delete" aria-label="Delete">
                 <i class="fa-solid fa-trash-can"></i>
@@ -8963,7 +8268,6 @@
 
     function syncWatchedTitleAcrossHousehold(activeProfile, baseWatchedObj, ratingForActive, chosenScope) {
       if (!activeProfile || !baseWatchedObj) return;
-      const listKeys = getActiveListKeys();
       const normTitle = (baseWatchedObj.title || "").trim().toLowerCase();
       const normType = (baseWatchedObj.type || "").trim().toLowerCase();
       const nowIso = new Date().toISOString();
@@ -8976,12 +8280,12 @@
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
 
         if (chosenScope === "household" || prof.id === activeProfile.id) {
-          prof[listKeys.library] = (prof[listKeys.library] || []).filter(
+          prof.library = (prof.library || []).filter(
             i => !((i.title || "").trim().toLowerCase() === normTitle && (i.type || "").trim().toLowerCase() === normType)
           );
         }
 
-        const existingWatched = (prof[listKeys.watched] || []).find(
+        const existingWatched = (prof.watched || []).find(
           w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
         );
         if (existingWatched) {
@@ -9008,8 +8312,8 @@
         updatedAt: nowIso
       };
 
-      if (!Array.isArray(activeProfile[listKeys.watched])) activeProfile[listKeys.watched] = [];
-      const activeExisting = activeProfile[listKeys.watched].find(
+      if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
+      const activeExisting = activeProfile.watched.find(
         w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
       );
 
@@ -9021,7 +8325,7 @@
         activeExisting.watchedByProfileId = activeProfile.id;
         activeExisting.watchedByProfileName = activeProfile.name;
       } else {
-        activeProfile[listKeys.watched].unshift({
+        activeProfile.watched.unshift({
           ...baseWatchedObj,
           id: baseWatchedObj.id || Date.now(),
           rating: numericRating,
@@ -9037,7 +8341,7 @@
         appState.profiles.forEach(prof => {
           if (prof.id === activeProfile.id) return;
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-          const peerEntry = (prof[listKeys.watched] || []).find(
+          const peerEntry = (prof.watched || []).find(
             w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
           );
           if (peerEntry) {
@@ -9055,14 +8359,13 @@
       const refItem = findMediaItemById(referenceItemId);
       if (!refItem) return;
 
-      const watchedKey = getActiveListKeys().watched;
       const normTitle = (refItem.title || "").trim().toLowerCase();
       const normType = (refItem.type || "").trim().toLowerCase();
 
       let isHouseholdShared = (refItem.scope || "household") === "household";
       appState.profiles.forEach(p => {
         if (!areProfilesInSameHousehold(activeProfile, p)) return;
-        const match = (p[watchedKey] || []).find(
+        const match = (p.watched || []).find(
           w => (w.title || "").trim().toLowerCase() === normTitle &&
                (w.type || "").trim().toLowerCase() === normType &&
                (w.scope || "household") === "household"
@@ -9208,7 +8511,6 @@
       const selectedContainer = document.getElementById("modalSelectedGenresContainer");
       const presetContainer = document.getElementById("modalPresetGenresContainer");
       const clearBtn = document.getElementById("btnClearSelectedGenres");
-      const gaming = isGamingMode();
 
       if (clearBtn) {
         clearBtn.style.display = modalSelectedGenres.length > 0 ? "inline-block" : "none";
@@ -9229,7 +8531,7 @@
 
       if (presetContainer) {
         const existingHouseholdGenres = extractUniqueGenres([...getHouseholdLibrary(), ...getHouseholdWatched()]);
-        const mergedPresets = gaming ? [...GAMING_GENRE_PRESETS] : [...STANDARD_GENRE_PRESETS];
+        const mergedPresets = [...STANDARD_GENRE_PRESETS];
         existingHouseholdGenres.forEach(g => {
           if (!mergedPresets.some(p => p.toLowerCase() === g.toLowerCase())) {
             mergedPresets.push(g);
@@ -9254,9 +8556,9 @@
 
     function updateAddMediaLivePreview() {
       const titleVal = document.getElementById("mediaInputTitle")?.value.trim() || "New Title Preview";
-      const typeVal = document.getElementById("mediaInputType")?.value || (isGamingMode() ? "Single-Player" : "Movie");
+      const typeVal = document.getElementById("mediaInputType")?.value || "Movie";
       const yearVal = document.getElementById("mediaInputYear")?.value.trim() || String(new Date().getFullYear());
-      const ageVal = document.getElementById("mediaInputAge")?.value || (isGamingMode() ? "PEGI 16" : "12A");
+      const ageVal = document.getElementById("mediaInputAge")?.value || "12A";
       const posterVal = document.getElementById("mediaInputPoster")?.value.trim() || "";
 
       const titleEl = document.getElementById("addMediaPreviewTitleText");
@@ -9290,28 +8592,19 @@
         return;
       }
 
-      const gaming = isGamingMode();
       addMediaTargetMode = targetMode === "upcoming" ? "upcoming" : "library";
       appState.editingMediaId = null;
 
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
-        if (gaming) {
-          modalTitle.innerHTML = addMediaTargetMode === "upcoming"
-            ? `<i class="fa-solid fa-calendar-plus"></i> Add Upcoming Video Game`
-            : `<i class="fa-solid fa-gamepad"></i> Add Game to Backlog`;
-        } else {
-          modalTitle.innerHTML = addMediaTargetMode === "upcoming"
-            ? `<i class="fa-solid fa-calendar-plus"></i> Add Upcoming UK Release`
-            : `<i class="fa-solid fa-film"></i> Add Title to Library`;
-        }
+        modalTitle.innerHTML = addMediaTargetMode === "upcoming"
+          ? `<i class="fa-solid fa-calendar-plus"></i> Add Upcoming UK Release`
+          : `<i class="fa-solid fa-film"></i> Add Title to Library`;
       }
       const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.innerText = addMediaTargetMode === "upcoming"
-          ? "Save to Upcoming"
-          : (gaming ? "Save to Backlog" : "Save to Library");
+        saveBtn.innerText = addMediaTargetMode === "upcoming" ? "Save to Upcoming" : "Save to Library";
       }
 
       const ukReleaseField = document.getElementById("mediaUkReleaseField");
@@ -9332,7 +8625,7 @@
 
       const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
       if (cinemaOptionLabel) {
-        cinemaOptionLabel.style.display = (!gaming && addMediaTargetMode === "upcoming") ? "flex" : "none";
+        cinemaOptionLabel.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
       }
 
       const jwVerifyLink = document.getElementById("modalJustWatchVerifyLink");
@@ -9341,9 +8634,7 @@
       }
       const platNote = document.getElementById("platformDetectionNote");
       if (platNote) {
-        platNote.textContent = gaming
-          ? "Select console, PC, or subscription storefronts (Game Pass / PS Plus) below."
-          : `Auto-filled via TMDB (${getRegionConfigForCountry().label}) when prefilled, or tick platforms manually below.`;
+        platNote.textContent = `Auto-filled via TMDB (${getRegionConfigForCountry().label}) when prefilled, or tick platforms manually below.`;
       }
 
       const form = document.getElementById("addMediaForm");
@@ -9356,38 +8647,19 @@
       const customGenreInput = document.getElementById("mediaCustomGenreInput");
       if (customGenreInput) customGenreInput.value = "";
       setModalSelectedGenres([]);
-      setModalPlatformCheckboxes(!gaming && addMediaTargetMode === "upcoming" ? ["Cinema"] : []);
+      setModalPlatformCheckboxes(addMediaTargetMode === "upcoming" ? ["Cinema"] : []);
 
-      const typeSelectEl = document.getElementById("mediaInputType");
-      if (typeSelectEl) {
-        typeSelectEl.innerHTML = gaming
-          ? `<option value="Single-Player">Single-Player</option><option value="Multiplayer">Multiplayer / Co-op</option>`
-          : `<option value="Movie">Movie</option><option value="TV Show">TV Show</option>`;
-        typeSelectEl.value = gaming ? "Single-Player" : "Movie";
-      }
-      const titleInputEl = document.getElementById("mediaInputTitle");
-      if (titleInputEl) titleInputEl.placeholder = gaming ? "e.g. Elden Ring" : "e.g. Inception";
-      const descInputEl = document.getElementById("mediaInputDesc");
-      if (descInputEl) descInputEl.placeholder = gaming ? "Brief summary of the game, world & gameplay..." : "Brief summary of the movie or show...";
-      const colInputEl = document.getElementById("mediaInputCollection");
-      if (colInputEl) colInputEl.placeholder = gaming ? "e.g. The Witcher, God of War, Zelda (Leave blank for standalone)" : "e.g. Lord of the Rings, Harry Potter (Leave blank for standalone)";
-
+      document.getElementById("mediaInputType").value = "Movie";
       document.getElementById("mediaInputScope").value = "household";
       updateAgeRatingOptions();
       toggleTypeFormLabels();
       updateAddMediaLivePreview();
 
       const searchInput = document.getElementById("imdbSearchInput");
-      if (searchInput) {
-        searchInput.value = "";
-        searchInput.placeholder = gaming ? "Search video game title (Catalog & Wikipedia)..." : "Search movie or TV show...";
-      }
+      if (searchInput) searchInput.value = "";
       syncClearSearchBtn("imdbSearchInput", "btnClearImdbSearch");
       const typeFilter = document.getElementById("imdbSearchTypeFilter");
-      if (typeFilter) {
-        typeFilter.value = "";
-        typeFilter.style.display = gaming ? "none" : "block";
-      }
+      if (typeFilter) typeFilter.value = "";
       const yearFilter = document.getElementById("imdbSearchYearFilter");
       if (yearFilter) yearFilter.value = "";
       const statusEl = document.getElementById("imdbSearchLiveStatus");
@@ -9414,15 +8686,6 @@
       const seriesStartField = document.getElementById("mediaSeriesStartField");
       const seriesEndField = document.getElementById("mediaSeriesEndField");
       if (!typeSelect) return;
-
-      if (isGamingMode()) {
-        if (lengthLabel) lengthLabel.innerText = "Est. Playtime *";
-        if (lengthInput) lengthInput.placeholder = "e.g. 35 hrs or Endless";
-        if (seriesStartField) seriesStartField.style.display = "none";
-        if (seriesEndField) seriesEndField.style.display = "none";
-        if (seasonField) seasonField.style.display = "none";
-        return;
-      }
 
       const isTvShow = typeSelect.value === "TV Show";
       if (lengthLabel) {
@@ -9451,8 +8714,8 @@
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
         modalTitle.innerHTML = isUpcomingItem
-          ? `<i class="fa-solid fa-pen-to-square"></i> Edit Upcoming Release`
-          : `<i class="fa-solid fa-pen-to-square"></i> Edit Info`;
+          ? `<i class="fa-solid fa-pen-to-square"></i> Edit Upcoming UK Release`
+          : `<i class="fa-solid fa-pen-to-square"></i> Edit Title Info`;
       }
       const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
       if (saveBtn) {
@@ -9476,17 +8739,11 @@
 
       const cinemaOptionLabel = document.getElementById("cinemaPlatformOptionLabel");
       if (cinemaOptionLabel) {
-        cinemaOptionLabel.style.display = (!isGamingMode() && isUpcomingItem) ? "flex" : "none";
+        cinemaOptionLabel.style.display = isUpcomingItem ? "flex" : "none";
       }
 
       document.getElementById("mediaInputTitle").value = item.title || "";
-      const editTypeSelect = document.getElementById("mediaInputType");
-      if (editTypeSelect) {
-        editTypeSelect.innerHTML = isGamingMode()
-          ? `<option value="Single-Player">Single-Player</option><option value="Multiplayer">Multiplayer / Co-op</option>`
-          : `<option value="Movie">Movie</option><option value="TV Show">TV Show</option>`;
-        editTypeSelect.value = item.type || (isGamingMode() ? "Single-Player" : "Movie");
-      }
+      document.getElementById("mediaInputType").value = item.type || "Movie";
       updateAgeRatingOptions();
       toggleTypeFormLabels();
 
@@ -9522,9 +8779,7 @@
       }
       const platNote = document.getElementById("platformDetectionNote");
       if (platNote) {
-        platNote.textContent = isGamingMode()
-          ? "Customize consoles & storefronts below."
-          : "Customize streaming platforms below or verify on JustWatch.";
+        platNote.textContent = "Customize streaming platforms below or verify on JustWatch.";
       }
 
       const editSearchInput = document.getElementById("imdbSearchInput");
@@ -9539,191 +8794,11 @@
 
     function updatePrefillInstructions() {
       const prefillInstr = document.getElementById("prefillInstructions");
-      const prefillHeading = document.querySelector("#addMediaModal .prefill-title span");
       if (!prefillInstr) return;
-      if (isGamingMode()) {
-        if (prefillHeading) {
-          prefillHeading.innerHTML = `<i class="fa-solid fa-gamepad"></i> Quick Auto-Fill Game Metadata`;
-        }
-        prefillInstr.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live Game Search Active!</span> Search any console or PC game to auto-fill cover art, release year, genres &amp; overview:`;
-        return;
-      }
-      if (prefillHeading) {
-        prefillHeading.innerHTML = `<i class="fa-solid fa-bolt"></i> Quick Auto-Fill from IMDb / OMDb`;
-      }
       prefillInstr.innerHTML = `<span style="color: var(--accent); font-weight: 700;"><i class="fa-solid fa-wifi"></i> Live OMDb Search Active!</span> Search by title, filter by type/year, or paste an IMDb ID/URL (e.g. <code>tt1375666</code>):`;
     }
 
-    async function searchVideoGameDatabase(query) {
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      const statusEl = document.getElementById("imdbSearchLiveStatus");
-      if (!dropdown) return;
-
-      clearTimeout(imdbSearchDebounceTimer);
-      const rawQuery = String(query || "").trim();
-      if (!rawQuery) {
-        imdbSearchState = { query: "", type: "", year: "", page: 1, totalResults: 0, items: [], highlightedIndex: -1 };
-        setImdbDropdownExpanded(false);
-        dropdown.innerHTML = "";
-        if (statusEl) statusEl.textContent = "";
-        return;
-      }
-
-      imdbSearchDebounceTimer = setTimeout(async () => {
-        dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Searching game databases...</div>`;
-        setImdbDropdownExpanded(true);
-        if (statusEl) statusEl.textContent = "Searching games...";
-
-        const qLower = rawQuery.toLowerCase();
-        const catalogHits = BUILTIN_GAMES_CATALOG.filter(g => g.title.toLowerCase().includes(qLower)).map(g => ({
-          imdbID: `catalog:${g.id}`,
-          Title: g.title,
-          Year: g.year,
-          Type: g.type,
-          _gameData: g
-        }));
-
-        let wikiHits = [];
-        try {
-          const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(rawQuery + " video game")}&srlimit=6&format=json&origin=*`;
-          const res = await fetch(wikiUrl);
-          if (res.ok) {
-            const data = await res.json();
-            const results = Array.isArray(data?.query?.search) ? data.query.search : [];
-            wikiHits = results.map(r => {
-              const cleanTitle = String(r.title || "").replace(/\s*\([^)]*video game[^)]*\)/i, "").trim();
-              return {
-                imdbID: `wiki:${encodeURIComponent(r.title)}`,
-                Title: cleanTitle,
-                Year: "Game",
-                Type: "Wikipedia",
-                _wikiPageTitle: r.title
-              };
-            });
-          }
-        } catch (e) {}
-
-        const seenTitles = new Set();
-        const combined = [];
-        [...catalogHits, ...wikiHits].forEach(item => {
-          const k = item.Title.toLowerCase();
-          if (!seenTitles.has(k)) {
-            seenTitles.add(k);
-            combined.push(item);
-          }
-        });
-
-        imdbSearchState = {
-          query: rawQuery,
-          type: "game",
-          year: "",
-          page: 1,
-          totalResults: combined.length,
-          items: combined,
-          highlightedIndex: combined.length > 0 ? 0 : -1
-        };
-
-        if (combined.length === 0) {
-          if (statusEl) statusEl.textContent = "0 matches";
-          dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;">No games matched "${escapeHTML(rawQuery)}". Fill details manually below!</div>`;
-          setImdbDropdownExpanded(true);
-          return;
-        }
-
-        if (statusEl) statusEl.textContent = `${combined.length} match${combined.length === 1 ? "" : "es"}`;
-        dropdown.innerHTML = combined.map(item => `
-          <div class="imdb-search-item" onmousedown="selectLiveGamePrefill('${escapeJsAttr(item.imdbID)}')">
-            <span class="imdb-search-title">${escapeHTML(item.Title)}</span>
-            <span class="imdb-search-meta">${escapeHTML(item.Year || "")} • ${escapeHTML(item.Type || "Game")}</span>
-          </div>
-        `).join("");
-        setImdbDropdownExpanded(true);
-      }, 240);
-    }
-
-    async function selectLiveGamePrefill(encodedKey) {
-      const dropdown = document.getElementById("imdbSearchDropdown");
-      const statusEl = document.getElementById("imdbSearchLiveStatus");
-      if (dropdown) {
-        dropdown.innerHTML = `<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading game metadata...</div>`;
-      }
-      if (statusEl) statusEl.textContent = "Loading details...";
-
-      try {
-        if (encodedKey.startsWith("catalog:")) {
-          const catId = Number(encodedKey.replace("catalog:", ""));
-          const game = BUILTIN_GAMES_CATALOG.find(g => g.id === catId);
-          if (game) {
-            document.getElementById("mediaInputTitle").value = game.title;
-            document.getElementById("mediaInputType").value = game.type || "Single-Player";
-            document.getElementById("mediaInputYear").value = game.year || String(new Date().getFullYear());
-            document.getElementById("mediaInputLength").value = game.length || "30 hrs";
-            document.getElementById("mediaInputAge").value = game.age || "PEGI 16";
-            setModalSelectedGenres(game.genres || ["Action-Adventure"]);
-            document.getElementById("mediaInputDesc").value = game.desc || "";
-            document.getElementById("mediaInputPoster").value = game.poster || "";
-            document.getElementById("mediaInputImdb").value = game.imdb || "";
-            setModalPlatformCheckboxes(game.platforms || []);
-            updateAddMediaLivePreview();
-            if (statusEl) statusEl.textContent = "Prefilled ✓";
-            showToast(`Prefilled "${game.title}"!`, "success");
-          }
-        } else if (encodedKey.startsWith("wiki:")) {
-          const wikiTitle = decodeURIComponent(encodedKey.replace("wiki:", ""));
-          const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`;
-          const res = await fetch(summaryUrl);
-          const summaryData = res.ok ? await res.json() : null;
-
-          const cleanTitle = (summaryData?.title || wikiTitle).replace(/\s*\([^)]*video game[^)]*\)/i, "").trim();
-          const extractText = String(summaryData?.extract || "").trim();
-          const yearMatch = extractText.match(/\b(198\d|199\d|200\d|201\d|202\d)\b/);
-          const detectedYear = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
-          const posterUrl = summaryData?.thumbnail?.source || "";
-
-          const detectedGenres = [];
-          const lowerExtract = extractText.toLowerCase();
-          if (lowerExtract.includes("role-playing") || lowerExtract.includes("rpg")) detectedGenres.push("RPG");
-          if (lowerExtract.includes("open world") || lowerExtract.includes("open-world")) detectedGenres.push("Open World");
-          if (lowerExtract.includes("shooter")) detectedGenres.push("Shooter (FPS/TPS)");
-          if (lowerExtract.includes("platform")) detectedGenres.push("Platformer");
-          if (lowerExtract.includes("horror")) detectedGenres.push("Horror");
-          if (lowerExtract.includes("strategy")) detectedGenres.push("Strategy");
-          if (detectedGenres.length === 0) detectedGenres.push("Action-Adventure");
-
-          const detectedPlats = [];
-          if (lowerExtract.includes("playstation 5") || lowerExtract.includes("ps5")) detectedPlats.push("PS5");
-          if (lowerExtract.includes("xbox series")) detectedPlats.push("Xbox Series X|S");
-          if (lowerExtract.includes("nintendo switch")) detectedPlats.push("Nintendo Switch");
-          if (lowerExtract.includes("windows") || lowerExtract.includes("pc")) detectedPlats.push("PC (Steam)");
-
-          document.getElementById("mediaInputTitle").value = cleanTitle;
-          document.getElementById("mediaInputType").value = lowerExtract.includes("multiplayer") && !lowerExtract.includes("single-player") ? "Multiplayer" : "Single-Player";
-          document.getElementById("mediaInputYear").value = detectedYear;
-          document.getElementById("mediaInputLength").value = "30 hrs";
-          setModalSelectedGenres(detectedGenres);
-          document.getElementById("mediaInputDesc").value = extractText || `Video game: ${cleanTitle}.`;
-          document.getElementById("mediaInputPoster").value = posterUrl;
-          document.getElementById("mediaInputImdb").value = summaryData?.content_urls?.desktop?.page || "";
-          setModalPlatformCheckboxes(detectedPlats);
-          updateAddMediaLivePreview();
-          if (statusEl) statusEl.textContent = "Prefilled ✓";
-          showToast(`Prefilled "${cleanTitle}"!`, "success");
-        }
-      } catch (err) {
-        if (statusEl) statusEl.textContent = "Load error";
-        showToast("Could not load full game metadata.", "error");
-      }
-
-      const searchInput = document.getElementById("imdbSearchInput");
-      if (searchInput) searchInput.value = "";
-      syncClearSearchBtn("imdbSearchInput", "btnClearImdbSearch");
-      setImdbDropdownExpanded(false);
-    }
-
     function searchImdbDatabase(query, page = 1) {
-      if (isGamingMode()) {
-        return searchVideoGameDatabase(query);
-      }
       const dropdown = document.getElementById("imdbSearchDropdown");
       const statusEl = document.getElementById("imdbSearchLiveStatus");
       if (!dropdown) return;
@@ -10603,15 +9678,9 @@
           favShow1: newerMeta.favShow1 ?? "",
           favShow2: newerMeta.favShow2 ?? "",
           favShow3: newerMeta.favShow3 ?? "",
-          favGame1: newerMeta.favGame1 ?? "",
-          favGame2: newerMeta.favGame2 ?? "",
-          favGame3: newerMeta.favGame3 ?? "",
           library: mergeMediaCollections(lp.library || [], existing.library || []),
           watched: mergeMediaCollections(lp.watched || [], existing.watched || []),
-          upcoming: mergeMediaCollections(lp.upcoming || [], existing.upcoming || []),
-          gameLibrary: mergeMediaCollections(lp.gameLibrary || [], existing.gameLibrary || []),
-          gamePlayed: mergeMediaCollections(lp.gamePlayed || [], existing.gamePlayed || []),
-          gameUpcoming: mergeMediaCollections(lp.gameUpcoming || [], existing.gameUpcoming || [])
+          upcoming: mergeMediaCollections(lp.upcoming || [], existing.upcoming || [])
         });
       });
 
@@ -10648,6 +9717,56 @@
       }
       getActiveProfile();
       saveStateToLocalStorage(true);
+    }
+
+    function buildCompactMetadataSnapshot() {
+      return {
+        activeProfileId: appState.activeProfileId,
+        sharedHouseholdCode: appState.sharedHouseholdCode || null,
+        deletedProfileIds: appState.deletedProfileIds || [],
+        mediaTransitions: appState.mediaTransitions || {},
+        profiles: (appState.profiles || []).map(p => ({
+          id: p.id,
+          name: p.name,
+          household: p.household || "Main Household",
+          householdCode: p.householdCode || null,
+          color: p.color,
+          favMovie1: p.favMovie1 || "",
+          favMovie2: p.favMovie2 || "",
+          favMovie3: p.favMovie3 || "",
+          favShow1: p.favShow1 || "",
+          favShow2: p.favShow2 || "",
+          favShow3: p.favShow3 || "",
+          library: (p.library || []).slice(0, 60).map(i => ({
+            id: i.id,
+            title: i.title,
+            type: i.type,
+            year: i.year,
+            length: i.length,
+            age: i.age,
+            genres: i.genres,
+            platforms: i.platforms || [],
+            collection: i.collection || "",
+            scope: i.scope || "household"
+          })),
+          watched: (p.watched || []).slice(0, 60).map(i => ({
+            id: i.id,
+            title: i.title,
+            type: i.type,
+            year: i.year,
+            rating: i.rating || 0,
+            ratingsByProfile: i.ratingsByProfile || {},
+            scope: i.scope || "household"
+          })),
+          upcoming: (p.upcoming || []).slice(0, 30).map(i => ({
+            id: i.id,
+            title: i.title,
+            type: i.type,
+            year: i.year,
+            ukReleaseDate: i.ukReleaseDate || ""
+          }))
+        }))
+      };
     }
 
     async function syncToSupabase() {
@@ -10933,18 +10052,6 @@
       const ageLabel = document.getElementById("mediaAgeLabel");
       if (!ageSelect) return;
 
-      if (isGamingMode()) {
-        const isUs = country === "us" || country === "ca";
-        if (ageLabel) ageLabel.textContent = isUs ? "ESRB Rating" : "PEGI Age Rating";
-        const gameRatings = isUs
-          ? ["E", "E10+", "T", "M", "AO"]
-          : ["PEGI 3", "PEGI 7", "PEGI 12", "PEGI 16", "PEGI 18"];
-        const prev = ageSelect.value;
-        ageSelect.innerHTML = gameRatings.map(r => `<option value="${r}">${r}</option>`).join("");
-        ageSelect.value = gameRatings.includes(prev) ? prev : (isUs ? "T" : "PEGI 16");
-        return;
-      }
-
       const standards = {
         uk: { label: "UK Age Rating", ratings: ["U", "PG", "12A", "15", "18"] },
         us: { label: "US MPAA Rating", ratings: ["G", "PG", "PG-13", "R", "NC-17"] },
@@ -11197,7 +10304,7 @@
     function findMediaItemById(itemId) {
       if (itemId == null) return null;
       for (const prof of (appState.profiles || [])) {
-        for (const listName of ["library", "watched", "upcoming", "gameLibrary", "gamePlayed", "gameUpcoming"]) {
+        for (const listName of ["library", "watched", "upcoming"]) {
           const found = (prof[listName] || []).find(i => i.id === itemId);
           if (found) return found;
         }
@@ -11311,7 +10418,7 @@
       renderLibrary();
       renderWatched();
       updateGlobalStats();
-      showToast(`Moved "${item.title}" to ${isGamingMode() ? "Played" : "Watched"} (${formatStarRatingValue(appState.selectedRating)}/10)!`, "success");
+      showToast(`Moved "${item.title}" to Watched (${formatStarRatingValue(appState.selectedRating)}/10)!`, "success");
     }
 
     function moveWatchedBackToLibrary(itemId) {
@@ -11319,21 +10426,20 @@
       const item = findMediaItemById(itemId);
       if (!activeProfile || !item) return;
 
-      const listKeys = getActiveListKeys();
       const key = getCanonicalMediaKey(item.title, item.type);
       const scope = item.scope || "household";
       appState.profiles.forEach(prof => {
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
         if (scope === "household" || prof.id === activeProfile.id) {
-          prof[listKeys.watched] = (prof[listKeys.watched] || []).filter(w => getCanonicalMediaKey(w.title, w.type) !== key);
+          prof.watched = (prof.watched || []).filter(w => getCanonicalMediaKey(w.title, w.type) !== key);
         }
       });
 
-      if (!Array.isArray(activeProfile[listKeys.library])) activeProfile[listKeys.library] = [];
+      if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
       const restored = { ...item, id: Date.now(), updatedAt: new Date().toISOString() };
       delete restored.rating;
       delete restored.ratingsByProfile;
-      activeProfile[listKeys.library].unshift(restored);
+      activeProfile.library.unshift(restored);
 
       recordMediaTransition(item.title, item.type, "library", scope);
       saveStateToLocalStorage(false, true);
@@ -11341,7 +10447,7 @@
       renderLibrary();
       renderWatched();
       updateGlobalStats();
-      showToast(`Moved "${item.title}" back to ${isGamingMode() ? "Backlog" : "Library"}.`, "info");
+      showToast(`Moved "${item.title}" back to Library.`, "info");
     }
 
     let pendingDeleteTarget = null;
@@ -11409,9 +10515,9 @@
         const key = getCanonicalMediaKey(item.title, item.type);
         appState.profiles.forEach(prof => {
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-          ["library", "watched", "upcoming", "gameLibrary", "gamePlayed", "gameUpcoming"].forEach(listKey => {
-            prof[listKey] = (prof[listKey] || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
-          });
+          prof.library = (prof.library || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
+          prof.watched = (prof.watched || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
+          prof.upcoming = (prof.upcoming || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
         });
         recordMediaTransition(item.title, item.type, "deleted", "household");
         saveStateToLocalStorage(false, true);
@@ -11430,7 +10536,6 @@
       const activeProfile = getActiveProfile();
       if (!activeProfile) return;
 
-      const listKeys = getActiveListKeys();
       const title = document.getElementById("mediaInputTitle").value.trim();
       const type = document.getElementById("mediaInputType").value;
       const year = document.getElementById("mediaInputYear").value.trim();
@@ -11442,7 +10547,7 @@
       const imdb = normalizeOptionalUrlInput(document.getElementById("mediaInputImdb").value);
       const collection = formatCollectionDisplayName(document.getElementById("mediaInputCollection").value);
       const platforms = getSelectedModalPlatformCheckboxes();
-      const genres = modalSelectedGenres.length > 0 ? [...modalSelectedGenres] : [isGamingMode() ? "Action-Adventure" : "Drama"];
+      const genres = modalSelectedGenres.length > 0 ? [...modalSelectedGenres] : ["Drama"];
       const ukReleaseDate = document.getElementById("mediaInputUkRelease")?.value || "";
       const upcomingSeason = document.getElementById("mediaInputUpcomingSeason")?.value.trim() || "";
       const seriesStartDate = document.getElementById("mediaInputSeriesStart")?.value.trim() || "";
@@ -11509,11 +10614,11 @@
       if (addMediaTargetMode === "upcoming") {
         newEntry.ukReleaseDate = ukReleaseDate;
         newEntry.upcomingSeason = upcomingSeason;
-        if (!Array.isArray(activeProfile[listKeys.upcoming])) activeProfile[listKeys.upcoming] = [];
-        activeProfile[listKeys.upcoming].unshift(newEntry);
+        if (!Array.isArray(activeProfile.upcoming)) activeProfile.upcoming = [];
+        activeProfile.upcoming.unshift(newEntry);
       } else {
-        if (!Array.isArray(activeProfile[listKeys.library])) activeProfile[listKeys.library] = [];
-        activeProfile[listKeys.library].unshift(newEntry);
+        if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
+        activeProfile.library.unshift(newEntry);
         recordMediaTransition(title, type, "library", scope);
       }
 
@@ -11530,7 +10635,6 @@
       if (!item) return;
       const modal = document.getElementById("infoMediaModal");
       if (!modal) return;
-      const gaming = isGamingMode();
 
       const posterUrl = getPoster(item.poster, item.title);
       const backdrop = document.getElementById("infoHeroBackdrop");
@@ -11546,13 +10650,13 @@
       const kickerEl = document.getElementById("infoPrimeKicker");
       if (kickerEl) {
         if (item.isCollection && Array.isArray(item.items)) {
-          kickerEl.innerHTML = `<i class="fa-solid fa-layer-group"></i> ${gaming ? "Franchise" : "Collection"} (${item.items.length} Title${item.items.length === 1 ? "" : "s"})`;
+          kickerEl.innerHTML = `<i class="fa-solid fa-layer-group"></i> Collection (${item.items.length} Title${item.items.length === 1 ? "" : "s"})`;
         } else if (isWatched) {
-          kickerEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${gaming ? "In Played Vault" : "In Watched Vault"}`;
+          kickerEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> In Watched Vault`;
         } else if (item.ukReleaseDate) {
           kickerEl.innerHTML = `<i class="fa-solid fa-calendar-plus"></i> Upcoming Release`;
         } else {
-          kickerEl.innerHTML = `<i class="fa-solid fa-bookmark"></i> ${gaming ? "In Game Backlog" : "Included with Watchlist"}`;
+          kickerEl.innerHTML = `<i class="fa-solid fa-bookmark"></i> Included with Watchlist`;
         }
       }
 
@@ -11560,7 +10664,7 @@
       if (imdbScorePill) {
         const rawScore = Number(item.imdbRating || item.voteAverage || 0);
         if (rawScore > 0) {
-          const scorePrefix = gaming ? "Score" : (item.imdbRating ? "IMDb" : "TMDB");
+          const scorePrefix = item.imdbRating ? "IMDb" : "TMDB";
           imdbScorePill.textContent = `${scorePrefix} ${rawScore.toFixed(1)}`;
           imdbScorePill.style.display = "inline-flex";
         } else {
@@ -11568,11 +10672,11 @@
         }
       }
 
-      const durationText = item.length || (item.type === "TV Show" ? "TV Series" : (gaming ? "Game" : "Movie"));
+      const durationText = item.length || (item.type === "TV Show" ? "TV Series" : "Movie");
       document.getElementById("infoLength").textContent = durationText;
       document.getElementById("infoYear").textContent = item.year || "";
-      document.getElementById("infoAge").textContent = item.age || (gaming ? "PEGI 16" : "12A");
-      document.getElementById("infoType").textContent = item.isCollection ? (gaming ? "Franchise" : "Collection") : (item.type || "Movie");
+      document.getElementById("infoAge").textContent = item.age || "12A";
+      document.getElementById("infoType").textContent = item.isCollection ? "Collection" : (item.type || "Movie");
 
       const genresList = Array.isArray(item.genres)
         ? item.genres
@@ -11586,23 +10690,12 @@
 
       document.getElementById("infoDesc").textContent = item.desc || (item.isCollection ? `${item.items?.length || 0} titles in chronological order.` : "No description available.");
 
-      const whereToLabel = document.getElementById("infoWhereToLabel");
-      if (whereToLabel) {
-        whereToLabel.innerHTML = gaming
-          ? `<i class="fa-solid fa-gamepad"></i> Platforms &amp; Storefronts`
-          : `<i class="fa-solid fa-tv"></i> Where to Watch`;
-      }
-
       const platformsListEl = document.getElementById("infoPlatformsList");
       const platBadgesHtml = getPlatformBadgesHTML(item.platforms);
       if (platformsListEl) {
         platformsListEl.innerHTML = platBadgesHtml || `<span style="font-size: 12px; color: var(--text-muted); font-style: italic;">No platforms tagged yet</span>`;
       }
-      const infoJwLink = document.getElementById("infoJustWatchLink");
-      if (infoJwLink) {
-        infoJwLink.href = buildJustWatchSearchUrl(item.title);
-        infoJwLink.style.display = gaming ? "none" : "inline-flex";
-      }
+      document.getElementById("infoJustWatchLink").href = buildJustWatchSearchUrl(item.title);
 
       const quickPlatBtn = document.getElementById("infoQuickPlatformsBtn");
       if (quickPlatBtn) {
@@ -11620,7 +10713,7 @@
       const lengthLabelEl = document.getElementById("infoLengthLabel");
       const factDurationEl = document.getElementById("infoFactDuration");
       if (lengthLabelEl) {
-        lengthLabelEl.textContent = gaming ? "Est. Playtime" : (item.type === "TV Show" ? "Seasons" : (item.isCollection ? "Collection Size" : "Runtime"));
+        lengthLabelEl.textContent = item.type === "TV Show" ? "Seasons" : (item.isCollection ? "Collection Size" : "Runtime");
       }
       if (factDurationEl) {
         factDurationEl.textContent = item.isCollection && Array.isArray(item.items)
@@ -11683,9 +10776,11 @@
           const isWatchedCol = Boolean(item.isWatchedCollection || isWatched);
           activeCollectionModalContext = { collectionItem: item, isWatched: isWatchedCol };
           if (trackerSectionTitle) {
-            trackerSectionTitle.innerHTML = `<i class="fa-solid fa-list-ol" style="color: var(--accent); margin-right: 4px;"></i> Chronological Order`;
+            trackerSectionTitle.innerHTML = `<i class="fa-solid fa-list-ol" style="color: var(--accent); margin-right: 4px;"></i> Chronological Collection Order`;
           }
-          document.getElementById("infoEpisodeProgressBadge").textContent = `${item.items.length} Title${item.items.length === 1 ? "" : "s"} in Order`;
+          document.getElementById("infoEpisodeProgressBadge").textContent = isWatchedCol
+            ? `${item.items.length} Watched Title${item.items.length === 1 ? "" : "s"} in Order`
+            : `${item.items.length} Title${item.items.length === 1 ? "" : "s"} in Order`;
           document.getElementById("infoSeasonsChecklist").style.display = "none";
           const epControls = document.getElementById("infoEpisodeSeasonSelect")?.parentElement?.parentElement;
           if (epControls) epControls.style.display = "none";
@@ -11782,7 +10877,11 @@
               }
             }
 
-            return { watchedEpisodesTotal, knownEpisodesTotal, hasUnknownSeasonTotal };
+            return {
+              watchedEpisodesTotal,
+              knownEpisodesTotal,
+              hasUnknownSeasonTotal
+            };
           };
 
           const updateProgressIndicators = () => {
@@ -11966,8 +11065,8 @@
           moveBackBtn.onclick = () => reopenActiveCollectionModal();
         } else {
           moveBackBtn.style.display = "inline-flex";
-          moveBackBtn.title = `Move Back to ${gaming ? "Backlog" : "Library"}`;
-          moveBackBtn.setAttribute("aria-label", `Move Back to ${gaming ? "Backlog" : "Library"}`);
+          moveBackBtn.title = "Move Back to Library";
+          moveBackBtn.setAttribute("aria-label", "Move Back to Library");
           moveBackBtn.innerHTML = `<i class="fa-solid fa-rotate-left"></i>`;
           moveBackBtn.onclick = () => {
             closeInfoModal();
@@ -11982,9 +11081,7 @@
       } else {
         actionBtn.style.display = "inline-flex";
         actionBtn.className = "pv-primary-cta";
-        actionBtn.innerHTML = gaming
-          ? `<i class="fa-solid fa-trophy"></i> Mark Played`
-          : `<i class="fa-solid fa-circle-check"></i> Mark Watched`;
+        actionBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Mark Watched`;
         actionBtn.onclick = () => {
           closeInfoModal();
           openRateModal(item.id);
@@ -12580,6 +11677,7 @@
       const candidates = [];
       const localSeen = new Set(existingKeysSet || []);
 
+      // 1. Search OMDb using user's favourite/top-rated titles for related results
       for (const uq of userQueries) {
         try {
           const searchRes = await withTimeout(
@@ -12624,6 +11722,7 @@
         } catch (e) {}
       }
 
+      // 2. Fill remaining slots in parallel with acclaimed OMDb titles
       const shuffledCurated = [...basePool].sort(() => Math.random() - 0.5).slice(0, 6);
       await Promise.all(shuffledCurated.map(async seed => {
         try {
@@ -12666,41 +11765,6 @@
       const newRelEl = document.getElementById("newReleasesContainer");
       if (!curatedEl || !newRelEl || isRenderingSuggested) return;
 
-      if (isGamingMode()) {
-        isRenderingSuggested = true;
-        try {
-          const taste = buildUserTasteProfile();
-          const allGames = BUILTIN_GAMES_CATALOG
-            .filter(g => isItemAllowedInSuggestions(g, taste, new Set()))
-            .map(g => ({ ...g, genres: [...g.genres], platforms: [...g.platforms] }));
-
-          const favSeed = taste.seedTitles[0]?.title;
-          if (favSeed) {
-            allGames.forEach(g => {
-              if (!g.matchReason.startsWith("Because")) {
-                g.matchReason = `Picked for ${favSeed} fans`;
-              }
-            });
-          }
-
-          allGames.sort((a, b) => scoreCandidateByTaste(b, taste) - scoreCandidateByTaste(a, taste));
-          const curatedGames = allGames.slice(0, 4);
-          const curatedKeys = new Set(curatedGames.map(g => getCanonicalMediaKey(g.title, g.type)));
-          const trendingGames = allGames.filter(g => !curatedKeys.has(getCanonicalMediaKey(g.title, g.type))).slice(0, 4);
-
-          runtimeSuggestedCuratedPool = allGames;
-          runtimeSuggestedNewReleasesPool = allGames;
-          appState.suggestedCurated = curatedGames;
-          appState.suggestedNewReleases = trendingGames;
-
-          renderSuggestedCardGrid(curatedGames, curatedEl, "curated");
-          renderSuggestedCardGrid(trendingGames, newRelEl, "trending");
-        } finally {
-          isRenderingSuggested = false;
-        }
-        return;
-      }
-
       isRenderingSuggested = true;
       curatedEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1; padding: 32px;"><i class="fa-solid fa-circle-notch fa-spin empty-state-icon" style="font-size: 28px; color: var(--accent);"></i><p class="empty-state-text">Analyzing your favourites, ratings &amp; library to curate personalized picks...</p></div>`;
       newRelEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1; padding: 32px;"><i class="fa-solid fa-circle-notch fa-spin empty-state-icon" style="font-size: 28px; color: var(--brand);"></i><p class="empty-state-text">Fetching trending releases from the last 12 months...</p></div>`;
@@ -12711,6 +11775,7 @@
         const curatedCandidates = [];
         const seenCurated = new Set();
 
+        // Fallback seeds for brand-new profiles with no favourites or watch history yet
         if (taste.seedTitles.length === 0) {
           const [seedMoviesRes, seedTvRes] = await Promise.all([
             fetchTmdbJson(`/trending/movie/week`),
@@ -12724,6 +11789,7 @@
           });
         }
 
+        // 1. Seed TMDB recommendations directly from user's profile favourites & top-rated watched titles
         const shuffledSeeds = [...taste.seedTitles].sort(() => Math.random() - 0.5).slice(0, 4);
         await Promise.all(shuffledSeeds.map(async seed => {
           try {
@@ -12743,6 +11809,7 @@
           } catch (e) {}
         }));
 
+        // 2. Discover high-rated titles matching user's top genres
         const topGenreNames = taste.topGenres.slice(0, 3);
         const movieGenreIds = topGenreNames.map(g => TMDB_GENRE_NAME_TO_ID.movie[g]).filter(Boolean);
         const tvGenreIds = topGenreNames.map(g => TMDB_GENRE_NAME_TO_ID.tv[g]).filter(Boolean);
@@ -12769,6 +11836,7 @@
           }
         });
 
+        // OMDb fallback if TMDB returned fewer than 4 candidates
         if (curatedCandidates.length < 4) {
           const omdbCuratedFallback = await fetchOmdbFallbackSuggestions(taste, seenCurated, "curated");
           omdbCuratedFallback.forEach(item => {
@@ -12780,6 +11848,7 @@
           });
         }
 
+        // Built-in catalog fallback if network blocks both TMDB and OMDb
         if (curatedCandidates.length < 4) {
           getOfflineCatalogFallbackSuggestions(taste, seenCurated, "curated").forEach(item => {
             const k = getCanonicalMediaKey(item.title, item.type);
@@ -12794,6 +11863,7 @@
         runtimeSuggestedCuratedPool = curatedCandidates;
         const selectedCurated = pickBalancedQuartet(curatedCandidates);
 
+        // 3. Trending & Popular from the Last 12 Months tailored to user's taste
         const now = new Date();
         const twelveMonthsAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()).toISOString().slice(0, 10);
         const todayIso = now.toISOString().slice(0, 10);
@@ -12821,6 +11891,7 @@
           }
         });
 
+        // Fallback to TMDB trending/week or OMDb if discover returned fewer than 4 items
         if (trendingCandidates.length < 4) {
           const [weekM, weekT] = await Promise.all([
             fetchTmdbJson(`/trending/movie/week`),
@@ -12899,8 +11970,7 @@
         showToast("Create a profile first!", "error");
         return;
       }
-      const listKeys = getActiveListKeys();
-      if (!Array.isArray(activeProfile[listKeys.library])) activeProfile[listKeys.library] = [];
+      if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
       const cleanItem = { ...item };
       delete cleanItem.matchReason;
       delete cleanItem.tmdbId;
@@ -12909,7 +11979,7 @@
       delete cleanItem.popularity;
       delete cleanItem.releaseDateFull;
 
-      activeProfile[listKeys.library].unshift({
+      activeProfile.library.unshift({
         ...cleanItem,
         id: Date.now(),
         scope: "household",
@@ -12922,7 +11992,7 @@
       populateGenreDropdowns();
       renderLibrary();
       updateGlobalStats();
-      showToast(`Added "${item.title}" to your ${isGamingMode() ? "Backlog" : "Library"}!`, "success");
+      showToast(`Added "${item.title}" to your Library!`, "success");
 
       if (poolSourceName === "curated" || poolSourceName === "trending") {
         const entry = Array.from(runtimeModalItemsRegistry.entries()).find(([, v]) => v.item && v.item.id === item.id);
@@ -12935,11 +12005,10 @@
     function getHouseholdUpcoming() {
       const activeProfile = getActiveProfile();
       if (!activeProfile) return [];
-      const upcomingKey = getActiveListKeys().upcoming;
       const byKey = new Map();
       (appState.profiles || []).forEach(prof => {
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-        (prof[upcomingKey] || []).forEach(item => {
+        (prof.upcoming || []).forEach(item => {
           if (!item || !item.title) return;
           const key = getCanonicalMediaKey(item.title, item.type);
           if (!byKey.has(key) || prof.id === activeProfile.id) {
@@ -12958,18 +12027,17 @@
       const item = findMediaItemById(itemId);
       if (!activeProfile || !item) return;
 
-      const listKeys = getActiveListKeys();
       const key = getCanonicalMediaKey(item.title, item.type);
       (appState.profiles || []).forEach(prof => {
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-        prof[listKeys.upcoming] = (prof[listKeys.upcoming] || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type) !== key);
+        prof.upcoming = (prof.upcoming || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type) !== key);
       });
 
       const promoted = { ...item, id: Date.now(), scope: item.scope || "household", updatedAt: new Date().toISOString() };
       delete promoted.ukReleaseDate;
       delete promoted.upcomingSeason;
-      if (!Array.isArray(activeProfile[listKeys.library])) activeProfile[listKeys.library] = [];
-      activeProfile[listKeys.library].unshift(promoted);
+      if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
+      activeProfile.library.unshift(promoted);
 
       recordMediaTransition(item.title, item.type, "library", promoted.scope);
       saveStateToLocalStorage(false, true);
@@ -12977,13 +12045,12 @@
       renderUpcoming();
       renderLibrary();
       updateGlobalStats();
-      showToast(`Moved "${item.title}" to your ${isGamingMode() ? "Backlog" : "Library"}!`, "success");
+      showToast(`Moved "${item.title}" to your Library!`, "success");
     }
 
     function renderUpcoming() {
       const container = document.getElementById("upcomingContainer");
       if (!container) return;
-      const gaming = isGamingMode();
 
       const searchQuery = (document.getElementById("upcomingSearch")?.value || "").toLowerCase().trim();
       const typeFilter = document.getElementById("upcomingFilterType")?.value || "all";
@@ -13008,8 +12075,7 @@
 
       const countBadge = document.getElementById("upcomingCountBadge");
       if (countBadge) {
-        const unit = gaming ? "Game" : "Title";
-        countBadge.innerText = `${filtered.length} ${unit}${filtered.length === 1 ? "" : "s"}`;
+        countBadge.innerText = `${filtered.length} Title${filtered.length === 1 ? "" : "s"}`;
       }
 
       if (filtered.length === 0) {
@@ -13017,7 +12083,7 @@
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-calendar-plus empty-state-icon"></i>
             <h4 class="empty-state-title">No upcoming releases tracked</h4>
-            <p class="empty-state-text">Click 'Add Upcoming Title' above to track upcoming ${gaming ? "video game" : "movie and TV"} launches.</p>
+            <p class="empty-state-text">Click 'Add Upcoming Title' above to track upcoming movies and new TV seasons.</p>
           </div>
         `;
         return;
@@ -13036,8 +12102,8 @@
         card.innerHTML = `
           <div class="media-poster-wrapper">
             <span class="media-badge-type">${escapeHTML(item.upcomingSeason || item.type)}</span>
-            <span class="media-badge-age">${escapeHTML(item.age || (gaming ? "PEGI 16" : "12A"))}</span>
-            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, '${escapeJsAttr(item.title)}')" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
+            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -13049,8 +12115,8 @@
               ${getPlatformBadgesHTML(item.platforms)}
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
-              <button type="button" class="btn-card-action btn-mark-watched" onclick="promoteUpcomingToLibrary(${item.id})" title="Move to ${gaming ? "Backlog" : "Library"}">
-                <i class="fa-solid fa-plus"></i> ${gaming ? "To Backlog" : "To Library"}
+              <button type="button" class="btn-card-action btn-mark-watched" onclick="promoteUpcomingToLibrary(${item.id})" title="Move to Library">
+                <i class="fa-solid fa-plus"></i> To Library
               </button>
               <button type="button" class="btn-card-action" style="flex: 0 0 32px;" onclick="requestDeleteFromLibrary(${item.id})" title="Delete">
                 <i class="fa-solid fa-trash-can"></i>
@@ -13093,7 +12159,6 @@
       const activeProfile = getActiveProfile();
       const scope = appState.insightsScope || "household";
       const consolidated = getConsolidatedHouseholdWatched();
-      const gaming = isGamingMode();
 
       const items = scope === "me" && activeProfile
         ? consolidated.filter(i => i._activeMemberEntry && i._activeMemberEntry.rating > 0)
@@ -13135,7 +12200,7 @@
 
       if (genreDistEl) {
         if (sortedGenres.length === 0) {
-          genreDistEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Log completed ${gaming ? "games" : "titles"} to unlock genre insights.</div>`;
+          genreDistEl.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">Mark titles as watched to unlock genre insights.</div>`;
         } else {
           const maxG = sortedGenres[0][1] || 1;
           genreDistEl.innerHTML = sortedGenres.slice(0, 6).map(([g, count]) => `
@@ -13207,33 +12272,33 @@
           .sort((a, b) => b.avg - a.avg);
 
         let criticCardTitle = "Awaiting Ratings";
-        let criticCardNote = `Rate completed ${gaming ? "games" : "titles"} across profiles to compare household tastes.`;
+        let criticCardNote = "Rate watched titles across profiles to compare household tastes.";
         if (activeCritics.length >= 2) {
           const generous = activeCritics[0];
           const tough = activeCritics[activeCritics.length - 1];
           criticCardTitle = `${escapeHTML(generous.name)} (${generous.avg.toFixed(1)}★)`;
-          criticCardNote = `Most generous rater vs ${escapeHTML(tough.name)} averaging ${tough.avg.toFixed(1)}★ across ${tough.count} item${tough.count === 1 ? "" : "s"}.`;
+          criticCardNote = `Most generous rater vs ${escapeHTML(tough.name)} averaging ${tough.avg.toFixed(1)}★ across ${tough.count} title${tough.count === 1 ? "" : "s"}.`;
         } else if (activeCritics.length === 1) {
           const solo = activeCritics[0];
           criticCardTitle = `${escapeHTML(solo.name)} (${solo.avg.toFixed(1)}★)`;
-          criticCardNote = `Rated ${solo.count} completed ${gaming ? "game" : "title"}${solo.count === 1 ? "" : "s"} so far.`;
+          criticCardNote = `Rated ${solo.count} watched title${solo.count === 1 ? "" : "s"} so far.`;
         }
 
         debateGridEl.innerHTML = `
           <div class="debate-card">
-            <div class="debate-card-label"><i class="fa-solid fa-layer-group"></i> ${gaming ? "Game Backlog" : "Watchlist Backlog"}</div>
-            <div class="debate-card-value">${libCount} Queued ${gaming ? "Game" : "Title"}${libCount === 1 ? "" : "s"}</div>
+            <div class="debate-card-label"><i class="fa-solid fa-layer-group"></i> Watchlist Backlog</div>
+            <div class="debate-card-value">${libCount} Queued Title${libCount === 1 ? "" : "s"}</div>
             <div class="debate-card-note">Ready for your next Randomizer spin across ${members.length} household profile${members.length === 1 ? "" : "s"}.</div>
           </div>
           <div class="debate-card">
             <div class="debate-card-label"><i class="fa-solid fa-trophy"></i> Highest Rated Pick</div>
             <div class="debate-card-value">${topPick ? escapeHTML(topPick.item.title) : "No Ratings Yet"}</div>
-            <div class="debate-card-note">${topPick ? `Rated ${topPick.score.toFixed(1)} / 10 stars.` : `Rate completed ${gaming ? "games" : "titles"} to crown a household winner.`}</div>
+            <div class="debate-card-note">${topPick ? `Rated ${topPick.score.toFixed(1)} / 10 stars.` : "Rate watched movies and TV shows to crown a household winner."}</div>
           </div>
           <div class="debate-card">
             <div class="debate-card-label"><i class="fa-solid fa-bolt"></i> Biggest Household Split</div>
             <div class="debate-card-value">${biggestSplitItem ? escapeHTML(biggestSplitItem.title) : "All In Agreement"}</div>
-            <div class="debate-card-note">${biggestSplitItem ? escapeHTML(splitDetailNote) : "Rate the same items on 2+ profiles to spot your biggest household debate."}</div>
+            <div class="debate-card-note">${biggestSplitItem ? escapeHTML(splitDetailNote) : "Rate the same titles on 2+ profiles to spot your biggest household debate."}</div>
           </div>
           <div class="debate-card">
             <div class="debate-card-label"><i class="fa-solid fa-scale-balanced"></i> Generous vs Toughest Critic</div>
@@ -13254,7 +12319,7 @@
       }
 
       dropdown.innerHTML = imdbSearchState.items.map(item => `
-        <div class="imdb-search-item" onmousedown="selectLiveOmdbPrefill('${escapeJsAttr(item.imdbID)}')">
+        <div class="imdb-search-item" onmousedown="selectLiveOmdbPrefill('${escapeHTML(item.imdbID)}')">
           <span class="imdb-search-title">${escapeHTML(item.Title)}</span>
           <span class="imdb-search-meta">${escapeHTML(item.Year || "")} • ${escapeHTML(item.Type || "")}</span>
         </div>
@@ -13300,7 +12365,7 @@
       pendingDeleteTarget = { id: "all", source: "reset-household" };
       const headlineEl = document.getElementById("deleteConfirmTitleName");
       if (headlineEl) {
-        headlineEl.innerText = "your entire household database (all profiles, libraries, and logs)";
+        headlineEl.innerText = "your entire household database (all profiles, libraries, and watched logs)";
       }
       const confirmBtn = document.getElementById("btnConfirmDeleteAction");
       if (confirmBtn) {
@@ -13320,7 +12385,6 @@
       }
 
       appState = loadStateFromStorageKey(GUEST_STORAGE_KEY) || loadStateFromStorageKey(LEGACY_STORAGE_KEY) || createFreshAppState();
-      applyAppModeUI();
       applySystemSettingsToInputs();
       applySyncedStateToUI(false);
 
