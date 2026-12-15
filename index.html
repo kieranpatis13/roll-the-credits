@@ -7427,50 +7427,61 @@
       const activeProfile = getActiveProfile();
       const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
 
-      if (!Array.isArray(targetItem.watchedSeasons)) targetItem.watchedSeasons = [];
-      if (!targetItem.watchedEpisodes || typeof targetItem.watchedEpisodes !== "object") {
-        targetItem.watchedEpisodes = {};
-      }
-
+      const matchingEntries = [];
       (appState.profiles || []).forEach(prof => {
         if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
         ["library", "watched"].forEach(listName => {
           (prof[listName] || []).forEach(entry => {
             if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
-              if (Array.isArray(entry.watchedSeasons)) {
-                entry.watchedSeasons.forEach(sNum => {
-                  const n = Number(sNum);
-                  if (n > 0 && !targetItem.watchedSeasons.includes(n)) {
-                    targetItem.watchedSeasons.push(n);
-                  }
-                });
-              }
-              if (entry.watchedEpisodes && typeof entry.watchedEpisodes === "object") {
-                Object.entries(entry.watchedEpisodes).forEach(([sKey, epArr]) => {
-                  if (!Array.isArray(epArr)) return;
-                  if (!Array.isArray(targetItem.watchedEpisodes[sKey])) {
-                    targetItem.watchedEpisodes[sKey] = [];
-                  }
-                  epArr.forEach(epNum => {
-                    const eNum = Number(epNum);
-                    if (eNum > 0 && !targetItem.watchedEpisodes[sKey].includes(eNum)) {
-                      targetItem.watchedEpisodes[sKey].push(eNum);
-                    }
-                  });
-                });
-              }
-              if (entry._tmdbSeasonsSummary && typeof entry._tmdbSeasonsSummary === "object") {
-                targetItem._tmdbSeasonsSummary = {
-                  ...(targetItem._tmdbSeasonsSummary || {}),
-                  ...entry._tmdbSeasonsSummary
-                };
-              }
-              if (entry._tmdbTotalSeasons && !targetItem._tmdbTotalSeasons) {
-                targetItem._tmdbTotalSeasons = entry._tmdbTotalSeasons;
-              }
+              matchingEntries.push(entry);
             }
           });
         });
+      });
+
+      if (matchingEntries.length > 0) {
+        targetItem.watchedSeasons = [];
+        targetItem.watchedEpisodes = {};
+      } else {
+        if (!Array.isArray(targetItem.watchedSeasons)) targetItem.watchedSeasons = [];
+        if (!targetItem.watchedEpisodes || typeof targetItem.watchedEpisodes !== "object") {
+          targetItem.watchedEpisodes = {};
+        }
+      }
+
+      matchingEntries.forEach(entry => {
+        if (Array.isArray(entry.watchedSeasons)) {
+          entry.watchedSeasons.forEach(sNum => {
+            const n = Number(sNum);
+            if (n > 0 && !targetItem.watchedSeasons.includes(n)) {
+              targetItem.watchedSeasons.push(n);
+            }
+          });
+        }
+        if (entry.watchedEpisodes && typeof entry.watchedEpisodes === "object") {
+          Object.entries(entry.watchedEpisodes).forEach(([sKey, epArr]) => {
+            if (!Array.isArray(epArr)) return;
+            const cleanSKey = String(Number(sKey) || sKey);
+            if (!Array.isArray(targetItem.watchedEpisodes[cleanSKey])) {
+              targetItem.watchedEpisodes[cleanSKey] = [];
+            }
+            epArr.forEach(epNum => {
+              const eNum = Number(epNum);
+              if (eNum > 0 && !targetItem.watchedEpisodes[cleanSKey].includes(eNum)) {
+                targetItem.watchedEpisodes[cleanSKey].push(eNum);
+              }
+            });
+          });
+        }
+        if (entry._tmdbSeasonsSummary && typeof entry._tmdbSeasonsSummary === "object") {
+          targetItem._tmdbSeasonsSummary = {
+            ...(targetItem._tmdbSeasonsSummary || {}),
+            ...entry._tmdbSeasonsSummary
+          };
+        }
+        if (entry._tmdbTotalSeasons && !targetItem._tmdbTotalSeasons) {
+          targetItem._tmdbTotalSeasons = entry._tmdbTotalSeasons;
+        }
       });
     }
 
@@ -11633,6 +11644,7 @@
           };
 
           const renderSeasonTracker = (preferredSeason = null) => {
+            hydrateStoredTvProgress(item);
             const totalSeasons = getParsedSeasonTotal();
             const watchedSeasonsSet = new Set(item.watchedSeasons || []);
             updateProgressIndicators();
@@ -11661,8 +11673,32 @@
             seasonSel.innerHTML = Array.from({ length: totalSeasons }, (_, idx) => `<option value="${idx + 1}">Season ${idx + 1}</option>`).join("");
             seasonSel.value = String(targetSeason);
 
+            const updateSeasonToggleButton = (sNum) => {
+              const toggleSeasonBtn = document.getElementById("infoToggleSeasonEpisodesBtn");
+              if (!toggleSeasonBtn) return;
+              hydrateStoredTvProgress(item);
+              const targetS = Number(sNum);
+              const latestWatchedSeasons = new Set((item.watchedSeasons || []).map(Number));
+              const episodes = getEpisodesForSeason(targetS);
+              const watchedEps = new Set((item.watchedEpisodes[targetS] || []).map(Number));
+              const isSeasonMarked = latestWatchedSeasons.has(targetS) || (episodes.length > 0 && watchedEps.size >= episodes.length);
+              toggleSeasonBtn.innerHTML = isSeasonMarked
+                ? `<i class="fa-solid fa-rotate-left"></i> Unmark Season ${targetS}`
+                : `<i class="fa-solid fa-check-double"></i> Mark Season ${targetS} Watched`;
+              toggleSeasonBtn.onclick = (e) => {
+                if (e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+                toggleTvSeasonWatched(item.id, targetS, !isSeasonMarked);
+              };
+            };
+
+            updateSeasonToggleButton(targetSeason);
+
             const renderEpisodesForSelectedSeason = async () => {
               const sNum = parseInt(seasonSel.value || "1", 10) || 1;
+              updateSeasonToggleButton(sNum);
               const epList = document.getElementById("infoEpisodesList");
 
               if (!item._tmdbSeasonsMeta?.[sNum]) {
@@ -11715,22 +11751,17 @@
                 `;
               }).join("");
 
-              const toggleSeasonBtn = document.getElementById("infoToggleSeasonEpisodesBtn");
-              if (toggleSeasonBtn) {
-                const allDone = episodes.length > 0 && watchedEps.size >= episodes.length;
-                toggleSeasonBtn.innerHTML = allDone
-                  ? `<i class="fa-solid fa-rotate-left"></i> Unmark Season ${sNum}`
-                  : `<i class="fa-solid fa-check-double"></i> Mark Season ${sNum} Watched`;
-                toggleSeasonBtn.onclick = () => {
-                  toggleTvSeasonWatched(item.id, sNum, !allDone);
-                  renderSeasonTracker(sNum);
-                };
-              }
+              updateSeasonToggleButton(sNum);
               updateProgressIndicators();
             };
 
             seasonSel.onchange = renderEpisodesForSelectedSeason;
-            item._refreshSeasonTrackerUI = () => renderSeasonTracker(parseInt(seasonSel.value || "1", 10) || 1);
+            const refreshHandler = () => renderSeasonTracker(parseInt(seasonSel.value || "1", 10) || 1);
+            item._refreshSeasonTrackerUI = refreshHandler;
+            const storedRef = findMediaItemById(item.id);
+            if (storedRef) {
+              storedRef._refreshSeasonTrackerUI = refreshHandler;
+            }
             renderEpisodesForSelectedSeason();
           };
 
@@ -12082,17 +12113,20 @@
     }
 
     function toggleTvSeasonWatched(itemId, seasonNum, isChecked) {
+      const targetSeason = Number(seasonNum);
       const item = findMediaItemById(itemId);
-      if (!item) return;
+      if (!item || !targetSeason) return;
       hydrateStoredTvProgress(item);
 
-      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
+      const epNums = getSeasonEpisodeNumbersList(item, targetSeason);
+      item.watchedSeasons = (item.watchedSeasons || []).map(Number).filter(s => s !== targetSeason);
+
       if (isChecked) {
-        if (!item.watchedSeasons.includes(seasonNum)) item.watchedSeasons.push(seasonNum);
-        item.watchedEpisodes[seasonNum] = [...epNums];
+        item.watchedSeasons.push(targetSeason);
+        item.watchedEpisodes[targetSeason] = [...epNums];
       } else {
-        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
-        item.watchedEpisodes[seasonNum] = [];
+        delete item.watchedEpisodes[targetSeason];
+        delete item.watchedEpisodes[String(targetSeason)];
       }
 
       syncTvProgressAcrossHousehold(item);
@@ -12103,22 +12137,26 @@
     }
 
     function toggleTvEpisodeWatched(itemId, seasonNum, episodeNum, isChecked) {
+      const targetSeason = Number(seasonNum);
+      const targetEpisode = Number(episodeNum);
       const item = findMediaItemById(itemId);
-      if (!item) return;
+      if (!item || !targetSeason || !targetEpisode) return;
       hydrateStoredTvProgress(item);
-      if (!Array.isArray(item.watchedEpisodes[seasonNum])) item.watchedEpisodes[seasonNum] = [];
+      if (!Array.isArray(item.watchedEpisodes[targetSeason])) item.watchedEpisodes[targetSeason] = [];
 
-      const epNums = getSeasonEpisodeNumbersList(item, seasonNum);
+      const epNums = getSeasonEpisodeNumbersList(item, targetSeason);
+      item.watchedEpisodes[targetSeason] = item.watchedEpisodes[targetSeason].map(Number);
+
       if (isChecked) {
-        if (!item.watchedEpisodes[seasonNum].includes(episodeNum)) {
-          item.watchedEpisodes[seasonNum].push(episodeNum);
+        if (!item.watchedEpisodes[targetSeason].includes(targetEpisode)) {
+          item.watchedEpisodes[targetSeason].push(targetEpisode);
         }
-        if (item.watchedEpisodes[seasonNum].length >= epNums.length && !item.watchedSeasons.includes(seasonNum)) {
-          item.watchedSeasons.push(seasonNum);
+        if (item.watchedEpisodes[targetSeason].length >= epNums.length && !item.watchedSeasons.map(Number).includes(targetSeason)) {
+          item.watchedSeasons.push(targetSeason);
         }
       } else {
-        item.watchedEpisodes[seasonNum] = item.watchedEpisodes[seasonNum].filter(e => e !== episodeNum);
-        item.watchedSeasons = item.watchedSeasons.filter(s => s !== seasonNum);
+        item.watchedEpisodes[targetSeason] = item.watchedEpisodes[targetSeason].filter(e => e !== targetEpisode);
+        item.watchedSeasons = item.watchedSeasons.map(Number).filter(s => s !== targetSeason);
       }
 
       syncTvProgressAcrossHousehold(item);
