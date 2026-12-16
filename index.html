@@ -5569,6 +5569,21 @@
       lastCloudSyncError = msg || (isNetwork ? "Network unreachable" : "Sync failed");
     }
 
+    function formatSupabaseAuthError(err) {
+      const rawMsg = String(err?.message || err || "").trim();
+      const lower = rawMsg.toLowerCase();
+      if (
+        lower.includes("failed to fetch") ||
+        lower.includes("networkerror") ||
+        lower.includes("load failed") ||
+        lower.includes("fetch") ||
+        err?.name === "AuthRetryableFetchError"
+      ) {
+        return "Cloud sync server could not be reached right now (network or project offline). You can click 'Continue in Local Storage Mode' below — all your profiles and watchlists will still save locally.";
+      }
+      return rawMsg || "Authentication failed.";
+    }
+
     async function diagnoseSupabaseReachability(err) {
       const msg = String(err?.message || err || "Sync error");
       if (msg.toLowerCase().includes("jwt") || msg.toLowerCase().includes("token")) {
@@ -9616,7 +9631,7 @@
         }
         if (feedback) {
           feedback.className = "auth-feedback-msg error";
-          feedback.textContent = err.message || "Authentication failed.";
+          feedback.textContent = formatSupabaseAuthError(err);
         }
       } finally {
         if (btn) btn.disabled = false;
