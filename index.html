@@ -125,6 +125,60 @@
       flex-shrink: 0;
     }
 
+    .brand-logo-icon {
+      font-size: 24px;
+      color: var(--brand);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: var(--transition-fast);
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-tab.active {
+      background-color: var(--bg-surface-hover);
+      color: var(--text-main);
+      border-color: var(--border-color);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav-tab.active i {
+      color: var(--accent);
+    }
+
     .brand-header-left {
       display: flex;
       align-items: center;
@@ -158,7 +212,8 @@
       display: none;
       position: absolute;
       top: calc(100% + 8px);
-      left: 0;
+      right: 0;
+      left: auto;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
@@ -174,79 +229,24 @@
       display: block;
     }
 
-    .brand-logo-icon {
-      font-size: 24px;
-      color: var(--brand);
-      text-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
-      animation: pulse-glow 2s infinite alternate;
-    }
-
-    @keyframes pulse-glow {
-      from { text-shadow: 0 0 8px rgba(229, 9, 20, 0.4); }
-      to { text-shadow: 0 0 16px rgba(229, 9, 20, 0.8); }
-    }
-
-    .brand-title {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #ffffff 40%, var(--brand) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .nav-tabs {
+    .header-right-controls {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-
-    .nav-tab {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 8px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      border-radius: var(--radius-md);
-      transition: var(--transition-fast);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      white-space: nowrap;
-      pointer-events: auto;
-      position: relative;
-      z-index: 2;
-    }
-
-    .nav-tab:hover {
-      color: var(--text-main);
-      background-color: rgba(255, 255, 255, 0.05);
-    }
-
-    .nav-tab.active {
-      color: var(--text-inverse);
-      background-color: rgba(255, 255, 255, 0.1);
+      gap: 8px;
+      justify-self: end;
+      flex-shrink: 0;
     }
 
     .user-profile-badge {
       display: flex;
       align-items: center;
       gap: 8px;
-      cursor: pointer;
-      padding: 4px 12px;
-      border-radius: 20px;
+      padding: 5px 12px 5px 6px;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface);
       border: 1px solid var(--border-color);
-      background-color: rgba(0, 0, 0, 0.25);
+      cursor: pointer;
       transition: var(--transition-fast);
-      justify-self: end;
-      flex-shrink: 0;
     }
 
     .user-profile-badge:hover {
@@ -2573,7 +2573,7 @@
         grid-column: 1;
         grid-row: 1;
       }
-      .user-profile-badge {
+      .header-right-controls {
         grid-column: 2;
         grid-row: 1;
       }
@@ -3257,40 +3257,10 @@
   <div class="app-shell">
     <!-- Navigation Bar -->
     <header class="app-header">
-      <div class="brand-header-left">
-        <button type="button" class="brand-menu-trigger" id="btnTopLeftNavDropdown" onclick="toggleTopLeftNavDropdown(event)" title="More Navigation &amp; Quick Actions" aria-label="More Navigation and Quick Actions" aria-expanded="false">
-          <i class="fa-solid fa-bars"></i>
-        </button>
-        <a href="#" class="brand-logo-container" onclick="event.preventDefault(); closeTopLeftNavDropdown(); switchView('randomizer')">
-          <i class="fa-solid fa-clapperboard brand-logo-icon"></i>
-          <span class="brand-title">Roll the Credits</span>
-        </a>
-
-        <div id="topLeftNavDropdown" class="top-left-nav-dropdown" onclick="event.stopPropagation()">
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('library');">
-            <i class="fa-solid fa-plus" style="font-size: 12px; color: var(--brand);"></i> Add Title to Library
-          </div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('upcoming');">
-            <i class="fa-solid fa-calendar-plus" style="font-size: 12px; color: var(--accent);"></i> Add Upcoming Release
-          </div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('randomizer'); setTimeout(() => triggerRandomization(), 60);">
-            <i class="fa-solid fa-shuffle" style="font-size: 12px; color: var(--accent);"></i> Quick Spin Randomizer
-          </div>
-          <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('suggested');">
-            <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: var(--accent);"></i> Suggested For You
-          </div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('upcoming');">
-            <i class="fa-solid fa-calendar-days" style="font-size: 12px; color: var(--text-muted);"></i> Upcoming Releases
-          </div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('insights');">
-            <i class="fa-solid fa-chart-pie" style="font-size: 12px; color: var(--text-muted);"></i> Household Insights
-          </div>
-          <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('settings');">
-            <i class="fa-solid fa-gear" style="font-size: 12px; color: var(--text-muted);"></i> System Settings
-          </div>
-        </div>
-      </div>
+      <a href="#" class="brand-logo-container" onclick="event.preventDefault(); closeTopLeftNavDropdown(); switchView('randomizer')">
+        <i class="fa-solid fa-clapperboard brand-logo-icon"></i>
+        <span class="brand-title">Roll the Credits</span>
+      </a>
 
       <nav class="nav-tabs">
         <button type="button" class="nav-tab active" onclick="switchView('randomizer')">
@@ -3310,29 +3280,62 @@
         </button>
       </nav>
 
-      <div class="user-profile-badge" style="position: relative;" id="profileHeaderBadge" onclick="toggleProfileDropdown(event)">
-        <span class="profile-avatar-circle" id="headerAvatar"></span>
-        <span class="profile-name-label" id="headerName">Profile</span>
-        <i class="fa-solid fa-caret-down" style="font-size: 11px; color: var(--text-muted); margin-left: 2px;"></i>
-        
-        <!-- Dropdown Menu -->
-        <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 225px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
-          <div id="headerDropdownProfilesList"></div>
-          <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
-          <div class="dropdown-item" onclick="switchView('profile'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
-            <i class="fa-solid fa-users-gear" style="font-size: 12px;"></i> Manage Profiles
+      <div class="header-right-controls">
+        <div class="brand-header-left">
+          <button type="button" class="brand-menu-trigger" id="btnTopLeftNavDropdown" onclick="toggleTopLeftNavDropdown(event)" title="More Navigation &amp; Quick Actions" aria-label="More Navigation and Quick Actions" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
+          <div id="topLeftNavDropdown" class="top-left-nav-dropdown" onclick="event.stopPropagation()">
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('library');">
+              <i class="fa-solid fa-plus" style="font-size: 12px; color: var(--brand);"></i> Add Title to Library
+            </div>
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('upcoming');">
+              <i class="fa-solid fa-calendar-plus" style="font-size: 12px; color: var(--accent);"></i> Add Upcoming Release
+            </div>
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('randomizer'); setTimeout(() => triggerRandomization(), 60);">
+              <i class="fa-solid fa-shuffle" style="font-size: 12px; color: var(--accent);"></i> Quick Spin Randomizer
+            </div>
+            <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('suggested');">
+              <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: var(--accent);"></i> Suggested For You
+            </div>
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('upcoming');">
+              <i class="fa-solid fa-calendar-days" style="font-size: 12px; color: var(--text-muted);"></i> Upcoming Releases
+            </div>
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('insights');">
+              <i class="fa-solid fa-chart-pie" style="font-size: 12px; color: var(--text-muted);"></i> Household Insights
+            </div>
+            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('settings');">
+              <i class="fa-solid fa-gear" style="font-size: 12px; color: var(--text-muted);"></i> System Settings
+            </div>
           </div>
-          <div class="dropdown-item" onclick="switchView('settings'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
-            <i class="fa-solid fa-share-nodes" style="font-size: 12px;"></i> Household Invites
-          </div>
-          <div class="dropdown-item" id="dropdownCloudAuthItem" onclick="openSupabaseAuthOverlay(); toggleProfileDropdown(event);" style="color: var(--accent);">
-            <i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In
-          </div>
-          <div class="dropdown-item" id="dropdownTransferLocalItem" onclick="transferLocalStorageToCloud(); toggleProfileDropdown(event);" style="display: none; color: #00e676;">
-            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 12px;"></i> Transfer Local Library to Cloud
-          </div>
-          <div class="dropdown-item" id="dropdownCloudSignOutItem" onclick="signOutFromCloud(); toggleProfileDropdown(event);" style="display: none; color: #ff6b6b;">
-            <i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Sign Out
+        </div>
+
+        <div class="user-profile-badge" style="position: relative;" id="profileHeaderBadge" onclick="toggleProfileDropdown(event)">
+          <span class="profile-avatar-circle" id="headerAvatar"></span>
+          <span class="profile-name-label" id="headerName">Profile</span>
+          <i class="fa-solid fa-caret-down" style="font-size: 11px; color: var(--text-muted); margin-left: 2px;"></i>
+          
+          <!-- Dropdown Menu -->
+          <div id="headerProfileDropdown" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); width: 225px; z-index: 1000; overflow: hidden; padding: 6px 0;" onclick="event.stopPropagation()">
+            <div id="headerDropdownProfilesList"></div>
+            <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
+            <div class="dropdown-item" onclick="switchView('profile'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
+              <i class="fa-solid fa-users-gear" style="font-size: 12px;"></i> Manage Profiles
+            </div>
+            <div class="dropdown-item" onclick="switchView('settings'); toggleProfileDropdown(event);" style="color: var(--text-muted);">
+              <i class="fa-solid fa-share-nodes" style="font-size: 12px;"></i> Household Invites
+            </div>
+            <div class="dropdown-item" id="dropdownCloudAuthItem" onclick="openSupabaseAuthOverlay(); toggleProfileDropdown(event);" style="color: var(--accent);">
+              <i class="fa-solid fa-cloud" style="font-size: 12px;"></i> Cloud Sync Sign In
+            </div>
+            <div class="dropdown-item" id="dropdownTransferLocalItem" onclick="transferLocalStorageToCloud(); toggleProfileDropdown(event);" style="display: none; color: #00e676;">
+              <i class="fa-solid fa-cloud-arrow-up" style="font-size: 12px;"></i> Transfer Local Library to Cloud
+            </div>
+            <div class="dropdown-item" id="dropdownCloudSignOutItem" onclick="signOutFromCloud(); toggleProfileDropdown(event);" style="display: none; color: #ff6b6b;">
+              <i class="fa-solid fa-right-from-bracket" style="font-size: 12px;"></i> Sign Out
+            </div>
           </div>
         </div>
       </div>
@@ -8863,12 +8866,6 @@
           ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>`
           : (avgRating > 0 ? `${formattedAvg}/10 <i class="fa-solid fa-star"></i>` : "Unrated");
 
-        const myRating = item._activeMemberEntry ? Number(item._activeMemberEntry.rating) || 0 : 0;
-        const inlineStarBar = buildInteractiveStarBarHTML(
-          myRating,
-          (val) => `rateWatchedTitleForActiveProfile(${item.id}, ${val})`,
-          "11px"
-        );
         const isItemHouseholdShared = Boolean(item.hasHouseholdScope) || (item._allEntries || [item]).some(e => (e.scope || "household") === "household");
         const displayWatchedYearSpan = item.type === "TV Show" ? formatTvSeriesYearSpan(item) : (item.year || "");
 
@@ -8893,14 +8890,6 @@
                 ${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}
               </div>
               ${getPlatformBadgesHTML(item.platforms)}
-              <div class="watched-compact-rating-bar" onclick="event.stopPropagation()">
-                <div style="display: flex; align-items: center; gap: 1px;">
-                  ${inlineStarBar}
-                </div>
-                <span style="font-size: 10px; font-weight: 800; color: ${myRating > 0 ? "#ffd700" : "var(--text-muted)"}; flex-shrink: 0;">
-                  ${myRating > 0 ? `${formatStarRatingValue(myRating)}/10` : "Rate"}
-                </span>
-              </div>
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">
               <button type="button" class="btn-card-action" onclick="moveWatchedBackToLibrary(${item.id})" title="Move back to Library">
