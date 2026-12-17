@@ -391,7 +391,7 @@
     .auth-feedback-msg.error { display: block; background: rgba(229, 9, 20, 0.15); border: 1px solid rgba(229, 9, 20, 0.4); color: #ff6b6b; }
     .auth-feedback-msg.success { display: block; background: rgba(35, 226, 116, 0.15); border: 1px solid rgba(35, 226, 116, 0.4); color: #23e274; }
 
-    .app-main { flex: 1; padding: 24px clamp(14px, 3vw, 28px); max-width: 1440px; width: 100%; margin: 0 auto; }
+    .app-main { flex: 1; padding: 24px clamp(16px, 3.2vw, 44px); max-width: min(1680px, 96vw); width: 100%; margin: 0 auto; }
 
     .app-view { display: none; animation: fadeIn var(--transition-smooth); }
     .app-view.active { display: block; }
@@ -492,14 +492,14 @@
 
     .unified-toolbar { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 18px auto; max-width: 960px; flex-wrap: wrap; }
     .unified-toolbar .search-input-wrapper { flex: 1 1 300px; min-width: 220px; }
-    .toolbar-controls-cluster { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .toolbar-controls-cluster { display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
 
     .filter-count-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background-color: var(--accent); color: #000; font-size: 10px; font-weight: 800; line-height: 1; }
     .btn-filter-active { border-color: rgba(0, 176, 255, 0.45) !important; background-color: rgba(0, 176, 255, 0.1) !important; color: var(--text-main) !important; }
 
     .card-private-lock { position: absolute; bottom: 10px; left: 10px; background-color: rgba(15, 17, 21, 0.88); border: 1px solid rgba(255, 255, 255, 0.16); color: var(--accent); width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; z-index: 2; }
 
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; margin-top: 15px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(165px, 14vw, 225px), 1fr)); gap: clamp(12px, 1.4vw, 22px); margin-top: 15px; }
 
     .media-card {
       background-color: var(--bg-surface);
@@ -531,7 +531,7 @@
 
     .media-card:hover::after { opacity: 1; }
 
-    .cards-grid.size-compact { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; }
+    .cards-grid.size-compact { grid-template-columns: repeat(auto-fill, minmax(clamp(165px, 14vw, 225px), 1fr)); gap: clamp(12px, 1.4vw, 22px); }
     .cards-grid.size-compact .media-card { height: 100%; min-height: 0; overflow: hidden; }
     .cards-grid.size-compact .media-poster-wrapper { aspect-ratio: 2 / 3; width: 100%; height: auto; flex: 0 0 auto; overflow: hidden; }
     .cards-grid.size-compact .media-card-info { padding: 12px; min-width: 0; max-width: 100%; overflow: hidden; }
@@ -601,8 +601,8 @@
     .poster-lightbox-close { position: absolute; top: -14px; right: -14px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); background: var(--bg-surface); color: var(--text-main); font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow); transition: var(--transition-fast); z-index: 2; }
     .poster-lightbox-close:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
 
-    .randomizer-wrapper { max-width: 720px; margin: 28px auto; text-align: center; }
-    .randomizer-card { background: linear-gradient(180deg, rgba(17, 21, 29, 0.96) 0%, rgba(12, 15, 22, 0.98) 100%); border-radius: var(--radius-lg); padding: 40px 28px; border: 1px solid var(--border-color); box-shadow: var(--shadow-card); position: relative; overflow: hidden; }
+    .randomizer-wrapper { max-width: min(860px, 100%); margin: clamp(16px, 3vh, 36px) auto; text-align: center; }
+    .randomizer-card { background: linear-gradient(180deg, rgba(17, 21, 29, 0.96) 0%, rgba(12, 15, 22, 0.98) 100%); border-radius: var(--radius-lg); padding: clamp(22px, 3.5vw, 44px) clamp(16px, 3.5vw, 36px); border: 1px solid var(--border-color); box-shadow: var(--shadow-card); position: relative; overflow: hidden; }
     .randomizer-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--brand), var(--accent)); }
     .randomizer-title { font-size: 30px; font-weight: 800; margin-bottom: 8px; }
     .randomizer-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
@@ -626,7 +626,7 @@
     .roulette-result-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .roulette-result-badge { background-color: var(--brand); color: #fff; padding: 2px 7px; border-radius: var(--radius-sm); font-weight: 700; font-size: 10px; text-transform: uppercase; }
 
-    .profile-container { max-width: 640px; margin: 24px auto; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow); }
+    .profile-container { max-width: min(920px, 100%); margin: clamp(12px, 2.5vh, 28px) auto; background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: clamp(18px, 3vw, 34px); box-shadow: var(--shadow); }
     .profile-avatar-large { width: 84px; height: 84px; border-radius: 50%; background-color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: #fff; margin: 0 auto 12px auto; border: 2px solid transparent; transition: var(--transition-smooth); }
     .profile-card { background-color: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; width: 170px; cursor: pointer; transition: var(--transition-smooth); text-align: center; }
     .profile-card:hover { transform: translateY(-4px); border-color: var(--accent); background-color: rgba(255, 255, 255, 0.06); }
@@ -648,8 +648,8 @@
     .theme-toggle-btn.active i { color: var(--accent); }
 
     /* Title Detail Hero Modal */
-    .pv-detail-card { max-width: 780px; background-color: #0b0e14; border: 1px solid rgba(255, 255, 255, 0.14); position: relative; }
-    .pv-hero-banner { position: relative; padding: 26px 28px 22px 28px; overflow: hidden; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background-color: #0b0e14; }
+    .pv-detail-card { max-width: min(920px, 95vw); background-color: #0b0e14; border: 1px solid rgba(255, 255, 255, 0.14); position: relative; }
+    .pv-hero-banner { position: relative; padding: clamp(18px, 3vw, 28px); overflow: hidden; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background-color: #0b0e14; }
     .pv-hero-backdrop { position: absolute; inset: -24px; background-size: cover; background-position: center 20%; filter: blur(26px) saturate(1.25) brightness(0.45); transform: scale(1.12); z-index: 0; pointer-events: none; }
     .pv-hero-gradient { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 14, 20, 0.96) 0%, rgba(11, 14, 20, 0.82) 55%, rgba(11, 14, 20, 0.58) 100%), linear-gradient(180deg, rgba(11, 14, 20, 0.25) 0%, rgba(11, 14, 20, 0.98) 100%); z-index: 1; pointer-events: none; }
     .pv-close-btn { position: absolute; top: 14px; right: 16px; z-index: 5; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition-fast); }
@@ -786,14 +786,14 @@
     .mass-preview-card { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(229, 9, 20, 0.08), rgba(20, 24, 34, 0.92)); border: 1px solid rgba(255, 255, 255, 0.1); }
     .mass-preview-poster { width: 78px; height: 116px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: #0b0c10; border: 1px solid rgba(255, 255, 255, 0.15); cursor: zoom-in; }
 
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; overflow-y: auto; pointer-events: none; }
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: clamp(10px, 2.5vw, 24px); overflow-y: auto; pointer-events: none; }
     .modal-overlay.open { display: flex; pointer-events: auto; }
 
     #supabaseAuthOverlay { z-index: 9999; backdrop-filter: blur(12px); display: none; pointer-events: none; }
     #supabaseAuthOverlay.open { display: flex; pointer-events: auto; }
 
-    .modal-card { background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75); overflow: hidden; animation: zoomIn 0.25s ease; }
-    .modal-header { padding: 18px 24px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; }
+    .modal-card { background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); width: 100%; max-width: min(720px, 95vw); max-height: min(92dvh, 920px); display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75); overflow: hidden; animation: zoomIn 0.25s ease; }
+    .modal-header { padding: clamp(14px, 2vw, 20px) clamp(16px, 2.5vw, 24px); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; }
     .modal-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .btn-close-modal { background: transparent; border: none; color: var(--text-muted); font-size: 26px; line-height: 1; cursor: pointer; transition: var(--transition-fast); }
     .btn-close-modal:hover { color: var(--text-main); }
@@ -807,7 +807,7 @@
     .form-select:focus, .form-input:focus { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.2); }
 
     .suggested-section-heading { font-size: 16px; font-weight: 700; margin: 0 auto 14px auto; display: flex; align-items: center; justify-content: center; text-align: center; gap: 8px; }
-    #suggestedContainer, #newReleasesContainer { display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 210px)); justify-content: center; gap: 18px; max-width: 940px; margin-left: auto; margin-right: auto; }
+    #suggestedContainer, #newReleasesContainer { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(165px, 18vw, 230px), 1fr)); justify-content: center; gap: clamp(12px, 1.5vw, 20px); max-width: min(1140px, 100%); margin-left: auto; margin-right: auto; }
 
     .imdb-search-item { padding: 10px 14px; cursor: pointer; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-color); transition: var(--transition-fast); }
     .imdb-search-item:hover { background-color: rgba(255, 255, 255, 0.08); }
@@ -835,6 +835,38 @@
     .debate-card-value { font-size: 16px; font-weight: 800; color: var(--text-main); line-height: 1.3; word-break: break-word; }
     .debate-card-note { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
 
+    /* Collection Drag-and-Drop Reordering Rows */
+    .collection-drag-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); cursor: pointer; flex-shrink: 0; transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast); }
+    .collection-drag-row:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.07); }
+    .collection-drag-row.dragging { opacity: 0.45; border-color: var(--accent); }
+    .collection-drag-row.drag-over-top { border-top: 2px solid var(--accent); }
+    .collection-drag-row.drag-over-bottom { border-bottom: 2px solid var(--accent); }
+    .collection-drag-handle { color: #93a0b5; cursor: grab; padding: 4px 2px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; touch-action: none; }
+    .collection-drag-handle:active { cursor: grabbing; color: var(--accent); }
+    .collection-order-num { font-size: 11px; font-weight: 800; color: var(--accent); background: rgba(0, 176, 255, 0.14); border: 1px solid rgba(0, 176, 255, 0.35); padding: 2px 7px; border-radius: 4px; flex-shrink: 0; }
+    .collection-row-poster { width: 30px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #0b0c10; pointer-events: none; }
+    .collection-row-info { min-width: 0; flex: 1; }
+    .collection-row-title { font-size: 13px; font-weight: 700; color: #f4f6fa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .collection-row-meta { font-size: 11px; color: #93a0b5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .collection-row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 11px; color: #93a0b5; }
+    .collection-order-btn { width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; transition: var(--transition-fast); }
+    .collection-order-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: rgba(0, 176, 255, 0.16); }
+    .collection-order-btn:disabled { opacity: 0.3; cursor: default; }
+    .collection-row-chevron { font-size: 10px; margin-left: 2px; }
+    .collection-order-reset-btn { margin-left: 8px; padding: 2px 8px; font-size: 10px; font-weight: 700; border-radius: var(--radius-full); border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08); color: #f4f6fa; cursor: pointer; transition: var(--transition-fast); }
+    .collection-order-reset-btn:hover { border-color: var(--brand); background: rgba(229, 9, 20, 0.22); color: #fff; }
+
+    /* Library Multi-Select Mode & Floating Bulk Action Bar */
+    .media-card.selectable { cursor: pointer; }
+    .media-card.selected { border-color: var(--accent) !important; box-shadow: 0 0 0 2px rgba(0, 176, 255, 0.35), var(--shadow-card) !important; }
+    .card-select-checkbox { position: absolute; top: 10px; left: 10px; width: 24px; height: 24px; border-radius: 6px; background: rgba(7, 9, 13, 0.85); border: 2px solid rgba(255, 255, 255, 0.65); color: #000; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; z-index: 6; transition: var(--transition-fast); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .media-card.selected .card-select-checkbox { background: var(--accent); border-color: var(--accent); color: #0b0e14; }
+    .media-card.selectable .media-badge-type { left: 40px; }
+    .bulk-action-bar { position: fixed; bottom: calc(58px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 950; background: rgba(17, 21, 29, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(0, 176, 255, 0.45); border-radius: var(--radius-full); padding: 8px 14px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: min(96vw, 920px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8); animation: slideDown 0.2s ease; }
+    .bulk-action-bar.open { display: flex; }
+    .bulk-count-pill { font-size: 12px; font-weight: 800; color: var(--accent); padding: 4px 10px; border-radius: var(--radius-full); background: rgba(0, 176, 255, 0.14); border: 1px solid rgba(0, 176, 255, 0.3); white-space: nowrap; }
+    .bulk-action-bar .btn { height: 34px; padding: 0 12px; font-size: 12px; border-radius: var(--radius-full); }
+
     @media (max-width: 1100px) {
       .app-header { grid-template-columns: 1fr auto; grid-template-rows: auto auto; padding: 12px 18px; padding-top: calc(12px + env(safe-area-inset-top)); gap: 10px; }
       .brand-logo-container { grid-column: 1; grid-row: 1; }
@@ -851,17 +883,26 @@
       .profile-name-label { font-size: 12px; max-width: 78px; }
       .nav-tabs { width: 100%; gap: 4px; padding-bottom: 2px; }
       .nav-tab { padding: 7px 10px; font-size: 12px; flex: 0 0 auto; justify-content: center; text-align: center; gap: 5px; min-height: 36px; }
-      .app-main { padding: 12px 10px; }
+      .app-main { padding: 12px 10px; max-width: 100%; }
       .section-title-bar { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 12px; }
       .section-headline { font-size: 18px; justify-content: flex-start; text-align: left; width: 100%; }
       .section-actions-group { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .section-actions-group .btn { width: 100%; justify-content: center; min-height: 38px; padding: 8px 10px; }
       .unified-toolbar { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
       .unified-toolbar .search-input-wrapper { width: 100%; min-width: 0; }
-      .toolbar-controls-cluster { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+      .toolbar-controls-cluster { width: 100%; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
       .toolbar-controls-cluster .form-select { width: 100%; min-width: 0; font-size: 14px; padding: 8px 10px; }
       .toolbar-controls-cluster .btn { min-height: 36px; padding: 8px 12px; }
-      .cards-grid, .cards-grid.size-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
+      .cards-grid, .cards-grid.size-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+      #suggestedContainer, #newReleasesContainer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .modal-overlay { padding: 8px; align-items: flex-end; }
+      .modal-card, .pv-detail-card { max-width: 100%; width: 100%; max-height: 92dvh; border-radius: var(--radius-md); }
+      .modal-body { padding: 16px; }
+      .modal-footer { padding: 12px 16px; }
+      .pv-hero-content { gap: 14px; align-items: center; }
+      .pv-poster-thumb { width: 96px; height: 142px; }
+      .pv-hero-title { font-size: 20px; }
+      .pv-detail-body { padding: 14px 16px 20px 16px; gap: 12px; }
       .cards-grid.size-compact .media-card { min-height: 0; }
       .cards-grid.size-compact .media-poster-wrapper { aspect-ratio: 2 / 3; height: auto; flex: 0 0 auto; }
       .cards-grid.size-compact .media-card-info { padding: 8px; }
@@ -886,7 +927,7 @@
       .mass-preview-card { flex-direction: column; align-items: center; text-align: center; }
     }
 
-    /* Upgraded Cinematic Opening Splash Screen */
+    /* Cinematic Opening Splash Screen */
     .splash-screen {
       position: fixed;
       inset: 0;
@@ -899,21 +940,16 @@
       text-align: center;
       cursor: pointer;
       overflow: hidden;
-      transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.7s ease, transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.65s ease, transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .splash-screen::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: repeating-linear-gradient(
-        90deg,
-        transparent 0px,
-        transparent 118px,
-        rgba(255, 255, 255, 0.018) 118px,
-        rgba(255, 255, 255, 0.018) 120px
-      );
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 120px);
       pointer-events: none;
-      opacity: 0.7;
+      opacity: 0.6;
     }
     .splash-screen.fade-out {
       opacity: 0;
@@ -926,10 +962,10 @@
       width: 520px;
       height: 520px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(229, 9, 20, 0.26) 0%, rgba(0, 176, 255, 0.12) 45%, transparent 72%);
-      filter: blur(34px);
+      background: radial-gradient(circle, rgba(229, 9, 20, 0.26) 0%, rgba(0, 176, 255, 0.14) 44%, transparent 72%);
+      filter: blur(32px);
       pointer-events: none;
-      animation: splashSpotlightPulse 3.2s ease-in-out infinite alternate;
+      animation: splashSpotlightBreathe 3.2s ease-in-out infinite;
     }
     .splash-content {
       position: relative;
@@ -944,28 +980,27 @@
       font-size: 58px;
       color: var(--brand);
       filter: drop-shadow(0 0 24px rgba(229, 9, 20, 0.8));
-      animation: splashClapSnap 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-      transform-origin: bottom center;
+      transform-origin: bottom left;
+      animation: splashClapperSnap 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .splash-brand-title {
-      font-size: clamp(28px, 6vw, 46px);
+      font-size: clamp(28px, 6vw, 48px);
       font-weight: 900;
-      letter-spacing: 2.5px;
+      letter-spacing: 2px;
       text-transform: uppercase;
-      background: linear-gradient(110deg, #ffffff 25%, #ff8a90 48%, #ffffff 62%, var(--brand) 90%);
+      background: linear-gradient(110deg, #ffffff 15%, #ffd2d5 38%, #ff4d57 52%, var(--brand) 68%, #ffffff 90%);
       background-size: 220% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      animation: splashTitleReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both, splashTitleShimmer 2.8s linear 0.9s infinite;
+      animation: splashTitleReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both, splashTitleShimmer 2.8s linear 0.6s infinite;
     }
     .splash-divider {
       height: 3px;
-      width: 150px;
+      width: 0;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--brand), var(--accent));
       box-shadow: 0 0 14px rgba(0, 176, 255, 0.45);
-      transform-origin: center;
-      animation: splashDividerGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+      animation: splashDividerExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
     }
     .splash-slogan {
       font-size: clamp(15px, 3.2vw, 20px);
@@ -973,7 +1008,9 @@
       color: var(--text-main);
       line-height: 1.45;
       max-width: 480px;
-      animation: splashRiseFade 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: splashRiseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
     }
     .splash-credit {
       position: absolute;
@@ -983,38 +1020,43 @@
       z-index: 2;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 1.8px;
+      letter-spacing: 1.6px;
       text-transform: uppercase;
       color: var(--text-muted);
       white-space: nowrap;
-      animation: splashRiseFade 0.8s ease 0.85s both;
+      opacity: 0;
+      animation: splashFadeOnly 0.7s ease 0.85s forwards;
     }
 
-    @keyframes splashSpotlightPulse {
-      0% { transform: scale(0.92); opacity: 0.78; }
-      100% { transform: scale(1.12); opacity: 1; }
+    @keyframes splashSpotlightBreathe {
+      0%, 100% { transform: scale(0.92); opacity: 0.72; }
+      50% { transform: scale(1.12); opacity: 1; }
     }
-    @keyframes splashClapSnap {
-      0% { opacity: 0; transform: scale(0.65) rotate(-22deg) translateY(14px); }
-      45% { opacity: 1; transform: scale(1.08) rotate(8deg) translateY(-4px); }
-      72% { transform: scale(0.97) rotate(-4deg) translateY(0); }
-      100% { opacity: 1; transform: scale(1) rotate(0deg) translateY(0); }
+    @keyframes splashClapperSnap {
+      0% { opacity: 0; transform: scale(0.65) rotate(-26deg); }
+      45% { opacity: 1; transform: scale(1.08) rotate(8deg); }
+      72% { transform: scale(0.98) rotate(-4deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
     }
     @keyframes splashTitleReveal {
-      0% { opacity: 0; transform: translateY(14px); letter-spacing: 6px; filter: blur(4px); }
-      100% { opacity: 1; transform: translateY(0); letter-spacing: 2.5px; filter: blur(0); }
+      0% { opacity: 0; letter-spacing: 7px; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; letter-spacing: 2px; transform: translateY(0) scale(1); }
     }
     @keyframes splashTitleShimmer {
-      0% { background-position: 200% center; }
-      100% { background-position: -40% center; }
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
     }
-    @keyframes splashDividerGrow {
-      0% { opacity: 0; transform: scaleX(0); }
-      100% { opacity: 1; transform: scaleX(1); }
+    @keyframes splashDividerExpand {
+      0% { width: 0; opacity: 0; }
+      100% { width: 160px; opacity: 1; }
     }
-    @keyframes splashRiseFade {
+    @keyframes splashRiseIn {
       0% { opacity: 0; transform: translateY(12px); }
       100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes splashFadeOnly {
+      0% { opacity: 0; }
+      100% { opacity: 0.9; }
     }
   </style>
 </head>
@@ -1048,8 +1090,8 @@
         el.classList.add("fade-out");
         setTimeout(function() {
           if (el && el.parentNode) el.remove();
-        }, 720);
-      }, 2800);
+        }, 700);
+      }, 2600);
     })();
   </script>
 
@@ -1259,6 +1301,10 @@
             <button type="button" class="btn btn-secondary" onclick="toggleLibraryFiltersDrawer()" id="btnToggleLibraryFilters">
               <i class="fa-solid fa-sliders"></i> Filters
               <span id="libraryActiveFilterBadge" class="filter-count-pill" style="display: none;">0</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary" id="btnToggleLibrarySelectMode" onclick="toggleLibrarySelectMode()" title="Select multiple titles for bulk actions">
+              <i class="fa-solid fa-square-check"></i> Select
             </button>
           </div>
         </div>
@@ -2232,8 +2278,12 @@
               </div>
 
               <div class="form-field form-grid-full">
-                <label for="mediaInputCollection">Collection / Franchise (Optional)</label>
-                <input type="text" id="mediaInputCollection" list="existingCollectionsDatalist" class="form-input" placeholder="e.g. Lord of the Rings, Harry Potter (Leave blank for standalone)">
+                <label for="mediaInputCollectionSelect">Collection / Franchise (Optional)</label>
+                <select id="mediaInputCollectionSelect" class="form-select" onchange="handleCollectionSelectChange(this.value)" style="width: 100%;">
+                  <option value="">None (Standalone Title)</option>
+                  <option value="__new__">+ Create New Collection...</option>
+                </select>
+                <input type="text" id="mediaInputCollection" list="existingCollectionsDatalist" class="form-input" placeholder="Enter new collection name (e.g. Lord of the Rings)" style="display: none; margin-top: 4px;">
                 <datalist id="existingCollectionsDatalist"></datalist>
               </div>
             </div>
@@ -2267,11 +2317,11 @@
             </div>
           </div>
 
-          <div class="modal-footer" style="margin-top: 4px; padding-left: 0; padding-right: 0; padding-bottom: 0; justify-content: space-between; align-items: center;">
-            <button type="button" class="btn btn-secondary" id="btnDeleteFromEditor" onclick="deleteCurrentlyEditedMedia()" style="display: none; background-color: rgba(229, 9, 20, 0.15); color: #ff4d4d; border-color: rgba(229, 9, 20, 0.35);">
+          <div class="modal-footer" style="margin-top: 4px; padding-left: 0; padding-right: 0; padding-bottom: 0; justify-content: space-between;">
+            <button type="button" class="btn btn-secondary" id="btnDeleteFromEditModal" onclick="deleteEditingMediaItem()" style="display: none; color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35);">
               <i class="fa-solid fa-trash-can"></i> Delete Title
             </button>
-            <div style="display: flex; gap: 12px; margin-left: auto;">
+            <div style="display: flex; gap: 10px; margin-left: auto;">
               <button type="button" class="btn btn-secondary" onclick="closeAddMediaModal()">Cancel</button>
               <button type="submit" class="btn btn-primary">Save to Library</button>
             </div>
@@ -2632,6 +2682,59 @@
   <!-- Toast Notification Container -->
   <div id="toastContainer" style="position: fixed; bottom: 64px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
 
+  <!-- Floating Library Multi-Select Bulk Action Bar -->
+  <div id="libraryBulkActionBar" class="bulk-action-bar" role="region" aria-label="Bulk Library Actions">
+    <span id="bulkSelectedCountBadge" class="bulk-count-pill">0 Selected</span>
+    <button type="button" class="btn btn-secondary" onclick="selectAllVisibleLibraryItems()">
+      <i class="fa-solid fa-check-double"></i> Select All
+    </button>
+    <button type="button" class="btn btn-accent" onclick="openBulkCollectionModal()">
+      <i class="fa-solid fa-layer-group"></i> Collection
+    </button>
+    <button type="button" class="btn btn-secondary" onclick="bulkSetLibraryVisibility('household')" title="Share selected with Household">
+      <i class="fa-solid fa-users"></i> Share
+    </button>
+    <button type="button" class="btn btn-secondary" onclick="bulkSetLibraryVisibility('private')" title="Make selected Private">
+      <i class="fa-solid fa-lock"></i> Private
+    </button>
+    <button type="button" class="btn btn-secondary" onclick="bulkMarkLibraryItemsWatched()" title="Mark selected as Watched">
+      <i class="fa-solid fa-circle-check"></i> Watched
+    </button>
+    <button type="button" class="btn btn-secondary" onclick="requestBulkDeleteLibraryItems()" style="color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35);">
+      <i class="fa-solid fa-trash-can"></i> Delete
+    </button>
+    <button type="button" class="btn btn-secondary" onclick="toggleLibrarySelectMode(false)" aria-label="Exit multi-select">
+      &times; Done
+    </button>
+  </div>
+
+  <!-- MODAL: BULK ADD TO COLLECTION -->
+  <div class="modal-overlay" id="bulkCollectionModal">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-layer-group"></i> Assign Collection</h3>
+        <button type="button" class="btn-close-modal" onclick="closeBulkCollectionModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;" id="bulkCollectionSummaryText">
+          Assign the selected titles to an existing or new collection.
+        </p>
+        <div class="form-field">
+          <label for="bulkCollectionSelect">Collection / Franchise</label>
+          <select id="bulkCollectionSelect" class="form-select" onchange="handleBulkCollectionSelectChange(this.value)" style="width: 100%;">
+            <option value="">Remove from Collection (Standalone)</option>
+            <option value="__new__">+ Create New Collection...</option>
+          </select>
+          <input type="text" id="bulkCollectionNewInput" class="form-input" placeholder="Enter new collection name (e.g. Marvel Phase 1)" style="display: none; margin-top: 6px;">
+        </div>
+        <div class="modal-footer" style="padding-right: 0; padding-bottom: 0; margin-top: 4px;">
+          <button type="button" class="btn btn-secondary" onclick="closeBulkCollectionModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="applyBulkCollectionAssignment()">Apply to Selected</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Enlarged Poster Lightbox Modal -->
   <div id="posterLightboxOverlay" class="poster-lightbox-overlay" onclick="closePosterLightbox()">
     <div class="poster-lightbox-content" onclick="event.stopPropagation()">
@@ -2656,7 +2759,7 @@
       splash.classList.add("fade-out");
       setTimeout(() => {
         if (splash && splash.parentNode) splash.remove();
-      }, 720);
+      }, 700);
     }
 
     const DEFAULT_OMDB_API_KEY = "a1dfdf99";
@@ -2671,6 +2774,7 @@
         sharedHouseholdCode: null,
         deletedProfileIds: [],
         mediaTransitions: {},
+        collectionOrders: {},
         dismissedSuggestions: [],
         suggestedCurated: [],
         suggestedNewReleases: [],
@@ -3867,10 +3971,12 @@
 
     function reopenActiveCollectionModal() {
       if (!activeCollectionModalContext) return;
-      const { collectionItem, isWatched } = activeCollectionModalContext;
+      const { collectionItem, isWatched, collectionKey } = activeCollectionModalContext;
       activeCollectionModalContext = null;
       closeInfoModal();
-      showInfoModal(collectionItem, isWatched);
+      const targetKey = collectionKey || normalizeCollectionKey(collectionItem?.collectionKey || collectionItem?.collectionName || collectionItem?.title || "");
+      const refreshed = targetKey ? findCollectionGroupByKey(targetKey, Boolean(isWatched)) : null;
+      showInfoModal(refreshed || collectionItem, Boolean(isWatched));
     }
 
     const LEGACY_STORAGE_KEY = "rollTheCredits_state";
@@ -3946,6 +4052,44 @@
       const idB = Number(b?.id) || 0;
       if (idA !== idB) return idA - idB;
       return String(a?.title || "").localeCompare(String(b?.title || ""));
+    }
+
+    // Helpers for persisting and applying manual collection ordering
+    function getCollectionItemOrderKey(item) {
+      return getCanonicalMediaKey(item?.title || "", item?.type || "", item?.year || "");
+    }
+
+    function hasCustomCollectionOrder(colKey) {
+      const normKey = normalizeCollectionKey(colKey);
+      if (!normKey || !appState.collectionOrders || typeof appState.collectionOrders !== "object") return false;
+      const list = appState.collectionOrders[normKey];
+      return Array.isArray(list) && list.length > 0;
+    }
+
+    function sortItemsForCollection(items, colKey) {
+      const list = Array.isArray(items) ? [...items] : [];
+      const normKey = normalizeCollectionKey(colKey);
+      const customOrder = (normKey && appState.collectionOrders && typeof appState.collectionOrders === "object")
+        ? appState.collectionOrders[normKey]
+        : null;
+
+      if (!Array.isArray(customOrder) || customOrder.length === 0) {
+        return list.sort(compareMediaChronologically);
+      }
+
+      const rankMap = new Map();
+      customOrder.forEach((key, idx) => {
+        if (key && !rankMap.has(key)) rankMap.set(key, idx);
+      });
+
+      return list.sort((a, b) => {
+        const keyA = getCollectionItemOrderKey(a);
+        const keyB = getCollectionItemOrderKey(b);
+        const rankA = rankMap.has(keyA) ? rankMap.get(keyA) : Number.MAX_SAFE_INTEGER;
+        const rankB = rankMap.has(keyB) ? rankMap.get(keyB) : Number.MAX_SAFE_INTEGER;
+        if (rankA !== rankB) return rankA - rankB;
+        return compareMediaChronologically(a, b);
+      });
     }
 
     function formatTvSeriesYearSpan(item) {
@@ -4046,6 +4190,7 @@
       if (!Array.isArray(merged.suggestedCurated)) merged.suggestedCurated = [];
       if (!Array.isArray(merged.suggestedNewReleases)) merged.suggestedNewReleases = [];
       if (!merged.mediaTransitions || typeof merged.mediaTransitions !== "object") merged.mediaTransitions = {};
+      if (!merged.collectionOrders || typeof merged.collectionOrders !== "object" || Array.isArray(merged.collectionOrders)) merged.collectionOrders = {};
       merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       merged.tmdbApiKey = DEFAULT_TMDB_API_KEY;
 
@@ -5105,7 +5250,8 @@
       document.getElementById("mediaInputDesc").value = draft.desc || "";
       document.getElementById("mediaInputPoster").value = draft.poster || "";
       document.getElementById("mediaInputImdb").value = draft.imdb || "";
-      document.getElementById("mediaInputCollection").value = formatCollectionDisplayName(draft.collection || "");
+      populateGenreDropdowns();
+      syncCollectionModalControl(draft.collection || "");
       setModalPlatformCheckboxes(draft.platforms || []);
       updateAddMediaLivePreview();
     }
@@ -5488,6 +5634,7 @@
         closeEditPosterModal();
         closeProfileInfoModal();
         closeDeleteConfirmModal();
+        closeBulkCollectionModal();
         setImdbDropdownExpanded(false);
         document.querySelectorAll(".fav-suggestions").forEach(el => {
           el.style.display = "none";
@@ -5756,7 +5903,7 @@
       });
 
       const collectionEntries = Array.from(collectionsMap.values()).map(group => {
-        group.items.sort(compareMediaChronologically);
+        group.items = sortItemsForCollection(group.items, group.colKey);
         return { pick: group.items[0], collectionLabel: `${group.colName} Collection (#1 of ${group.items.length})` };
       });
 
@@ -6519,11 +6666,12 @@
     function populateGenreDropdowns() {
       const libraryItems = getHouseholdLibrary();
       const watchedItems = getHouseholdWatched();
+      const upcomingItems = getHouseholdUpcoming();
       const combined = [...libraryItems, ...watchedItems];
       const uniqueGenres = extractUniqueGenres(combined);
       const uniqueCollections = extractUniqueCollections(libraryItems);
       const uniqueWatchedCollections = extractUniqueCollections(watchedItems);
-      const allKnownCollections = extractUniqueCollections(combined);
+      const allKnownCollections = extractUniqueCollections([...combined, ...upcomingItems]);
 
       const libDropdown = document.getElementById("libraryFilterGenre");
       const watchDropdown = document.getElementById("watchedFilterGenre");
@@ -6578,6 +6726,69 @@
       const colDatalist = document.getElementById("existingCollectionsDatalist");
       if (colDatalist) {
         colDatalist.innerHTML = allKnownCollections.map(col => `<option value="${escapeHTML(col.label)}"></option>`).join("");
+      }
+
+      const colSelectEl = document.getElementById("mediaInputCollectionSelect");
+      if (colSelectEl) {
+        const prevColSelectVal = colSelectEl.value || "";
+        let selectHTML = `<option value="">None (Standalone Title)</option>`;
+        allKnownCollections.forEach(col => {
+          selectHTML += `<option value="${escapeHTML(col.label)}">${escapeHTML(col.label)} Collection</option>`;
+        });
+        selectHTML += `<option value="__new__">+ Create New Collection...</option>`;
+        colSelectEl.innerHTML = selectHTML;
+        if (prevColSelectVal && Array.from(colSelectEl.options).some(opt => opt.value === prevColSelectVal)) {
+          colSelectEl.value = prevColSelectVal;
+        }
+      }
+    }
+
+    // Syncs the Collection dropdown and new-collection input inside the Add/Edit modal
+    function handleCollectionSelectChange(selectedValue) {
+      const textInput = document.getElementById("mediaInputCollection");
+      if (!textInput) return;
+
+      if (selectedValue === "__new__") {
+        textInput.style.display = "block";
+        textInput.value = "";
+        textInput.focus();
+      } else {
+        textInput.style.display = "none";
+        textInput.value = formatCollectionDisplayName(selectedValue || "");
+      }
+    }
+
+    function syncCollectionModalControl(rawValue) {
+      const selectEl = document.getElementById("mediaInputCollectionSelect");
+      const textInput = document.getElementById("mediaInputCollection");
+      const displayVal = formatCollectionDisplayName(rawValue || "");
+
+      if (textInput) textInput.value = displayVal;
+      if (!selectEl) return;
+
+      if (!displayVal) {
+        selectEl.value = "";
+        if (textInput) textInput.style.display = "none";
+        return;
+      }
+
+      const targetNorm = normalizeCollectionKey(displayVal);
+      const matchedOpt = Array.from(selectEl.options).find(
+        opt => opt.value && opt.value !== "__new__" && normalizeCollectionKey(opt.value) === targetNorm
+      );
+
+      if (matchedOpt) {
+        selectEl.value = matchedOpt.value;
+        if (textInput) {
+          textInput.value = matchedOpt.value;
+          textInput.style.display = "none";
+        }
+      } else {
+        selectEl.value = "__new__";
+        if (textInput) {
+          textInput.value = displayVal;
+          textInput.style.display = "block";
+        }
       }
     }
 
@@ -6661,6 +6872,202 @@
         chosenScope === "private" ? `"${refItem.title}" is now Private (Just Me).` : `"${refItem.title}" is now shared with your Household.`,
         "success"
       );
+    }
+
+    function openEditMediaModalById(itemId) {
+      const item = findMediaItemById(itemId);
+      if (item) openEditMediaModal(item);
+    }
+
+    function deleteEditingMediaItem() {
+      const targetId = appState.editingMediaId;
+      if (!targetId) return;
+      const item = findMediaItemById(targetId);
+      closeAddMediaModal();
+      if (item) {
+        requestDeleteFromLibrary(item.id);
+      }
+    }
+
+    // --- LIBRARY MULTI-SELECT & BULK ACTIONS ---
+    let isLibrarySelectMode = false;
+    let selectedLibraryItemIds = new Set();
+    let lastVisibleLibraryItemIds = [];
+
+    function toggleLibrarySelectMode(forceState = null) {
+      isLibrarySelectMode = typeof forceState === "boolean" ? forceState : !isLibrarySelectMode;
+      if (!isLibrarySelectMode) {
+        selectedLibraryItemIds.clear();
+      }
+      const btn = document.getElementById("btnToggleLibrarySelectMode");
+      if (btn) {
+        btn.classList.toggle("btn-filter-active", isLibrarySelectMode);
+        btn.innerHTML = isLibrarySelectMode
+          ? `<i class="fa-solid fa-xmark"></i> Cancel`
+          : `<i class="fa-solid fa-square-check"></i> Select`;
+      }
+      updateLibraryBulkActionBar();
+      renderLibrary();
+    }
+
+    function toggleLibraryItemSelection(itemIds) {
+      const ids = Array.isArray(itemIds) ? itemIds : [itemIds];
+      const allSelected = ids.every(id => selectedLibraryItemIds.has(id));
+      ids.forEach(id => {
+        if (allSelected) selectedLibraryItemIds.delete(id);
+        else selectedLibraryItemIds.add(id);
+      });
+      updateLibraryBulkActionBar();
+      renderLibrary();
+    }
+
+    function selectAllVisibleLibraryItems() {
+      const allSelected = lastVisibleLibraryItemIds.length > 0 && lastVisibleLibraryItemIds.every(id => selectedLibraryItemIds.has(id));
+      if (allSelected) {
+        lastVisibleLibraryItemIds.forEach(id => selectedLibraryItemIds.delete(id));
+      } else {
+        lastVisibleLibraryItemIds.forEach(id => selectedLibraryItemIds.add(id));
+      }
+      updateLibraryBulkActionBar();
+      renderLibrary();
+    }
+
+    function updateLibraryBulkActionBar() {
+      const bar = document.getElementById("libraryBulkActionBar");
+      const badge = document.getElementById("bulkSelectedCountBadge");
+      if (!bar || !badge) return;
+      const count = selectedLibraryItemIds.size;
+      badge.textContent = `${count} Selected`;
+      bar.classList.toggle("open", isLibrarySelectMode);
+    }
+
+    function getSelectedLibraryItems() {
+      const lib = getHouseholdLibrary();
+      return lib.filter(item => selectedLibraryItemIds.has(item.id));
+    }
+
+    function openBulkCollectionModal() {
+      const selected = getSelectedLibraryItems();
+      if (selected.length === 0) {
+        showToast("Select at least one title first.", "info");
+        return;
+      }
+      const summaryEl = document.getElementById("bulkCollectionSummaryText");
+      if (summaryEl) {
+        summaryEl.textContent = `Assign ${selected.length} selected title${selected.length === 1 ? "" : "s"} to a collection:`;
+      }
+      const selectEl = document.getElementById("bulkCollectionSelect");
+      const newInput = document.getElementById("bulkCollectionNewInput");
+      if (newInput) { newInput.value = ""; newInput.style.display = "none"; }
+      if (selectEl) {
+        const allKnown = extractUniqueCollections([...getHouseholdLibrary(), ...getHouseholdWatched(), ...getHouseholdUpcoming()]);
+        let html = `<option value="">Remove from Collection (Standalone)</option>`;
+        allKnown.forEach(col => {
+          html += `<option value="${escapeHTML(col.label)}">${escapeHTML(col.label)} Collection</option>`;
+        });
+        html += `<option value="__new__">+ Create New Collection...</option>`;
+        selectEl.innerHTML = html;
+        selectEl.value = "";
+      }
+      document.getElementById("bulkCollectionModal")?.classList.add("open");
+    }
+
+    function closeBulkCollectionModal() {
+      document.getElementById("bulkCollectionModal")?.classList.remove("open");
+    }
+
+    function handleBulkCollectionSelectChange(val) {
+      const newInput = document.getElementById("bulkCollectionNewInput");
+      if (!newInput) return;
+      if (val === "__new__") {
+        newInput.style.display = "block";
+        newInput.focus();
+      } else {
+        newInput.style.display = "none";
+        newInput.value = "";
+      }
+    }
+
+    function applyBulkCollectionAssignment() {
+      const selectEl = document.getElementById("bulkCollectionSelect");
+      const newInput = document.getElementById("bulkCollectionNewInput");
+      const rawVal = selectEl?.value === "__new__" ? (newInput?.value || "") : (selectEl?.value || "");
+      const colName = formatCollectionDisplayName(rawVal);
+
+      if (selectEl?.value === "__new__" && !colName) {
+        showToast("Enter a name for the new collection.", "error");
+        return;
+      }
+
+      const activeProfile = getActiveProfile();
+      const selectedItems = getSelectedLibraryItems();
+      const nowIso = new Date().toISOString();
+
+      selectedItems.forEach(refItem => {
+        const canonKey = getCanonicalMediaKey(refItem.title, refItem.type, refItem.year);
+        (appState.profiles || []).forEach(prof => {
+          if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
+          (prof.library || []).forEach(entry => {
+            if (entry.id === refItem.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonKey) {
+              entry.collection = colName;
+              entry.updatedAt = nowIso;
+            }
+          });
+        });
+      });
+
+      closeBulkCollectionModal();
+      saveStateToLocalStorage(false, true);
+      populateGenreDropdowns();
+      toggleLibrarySelectMode(false);
+      showToast(
+        colName
+          ? `Added ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} to "${colName} Collection".`
+          : `Removed ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} from their collection.`,
+        "success"
+      );
+    }
+
+    function bulkSetLibraryVisibility(newScope) {
+      const selectedItems = getSelectedLibraryItems();
+      if (selectedItems.length === 0) {
+        showToast("Select at least one title first.", "info");
+        return;
+      }
+      const chosenScope = newScope === "private" ? "private" : "household";
+      selectedItems.forEach(item => updateLibraryItemVisibilityScope(item.id, chosenScope));
+      toggleLibrarySelectMode(false);
+    }
+
+    function bulkMarkLibraryItemsWatched() {
+      const activeProfile = getActiveProfile();
+      const selectedItems = getSelectedLibraryItems();
+      if (!activeProfile || selectedItems.length === 0) {
+        showToast("Select at least one title first.", "info");
+        return;
+      }
+      selectedItems.forEach(item => {
+        syncWatchedTitleAcrossHousehold(activeProfile, item, 0, item.scope || "household");
+      });
+      saveStateToLocalStorage(false, true);
+      populateGenreDropdowns();
+      toggleLibrarySelectMode(false);
+      renderWatched();
+      updateGlobalStats();
+      showToast(`Moved ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} to Watched.`, "success");
+    }
+
+    function requestBulkDeleteLibraryItems() {
+      const selectedItems = getSelectedLibraryItems();
+      if (selectedItems.length === 0) {
+        showToast("Select at least one title first.", "info");
+        return;
+      }
+      pendingDeleteTarget = { id: Array.from(selectedLibraryItemIds), source: "bulk-library" };
+      const nameEl = document.getElementById("deleteConfirmTitleName");
+      if (nameEl) nameEl.innerText = `${selectedItems.length} selected title${selectedItems.length === 1 ? "" : "s"}`;
+      document.getElementById("btnConfirmDeleteAction").onclick = executePendingDelete;
+      document.getElementById("confirmDeleteModal").classList.add("open");
     }
 
     function renderLibrary() {
@@ -6749,7 +7156,7 @@
           }
 
           collectionsMap[colKey].items.push(item);
-          collectionsMap[colKey].items.sort(compareMediaChronologically);
+          collectionsMap[colKey].items = sortItemsForCollection(collectionsMap[colKey].items, colKey);
           if (collectionsMap[colKey].items[0] && collectionsMap[colKey].items[0].poster) {
             collectionsMap[colKey].poster = collectionsMap[colKey].items[0].poster;
           }
@@ -6789,15 +7196,26 @@
       }
 
       const fragment = document.createDocumentFragment();
+      lastVisibleLibraryItemIds = filteredList.map(i => i.id);
       groupedList.forEach(item => {
         const card = document.createElement("div");
-        card.className = "media-card";
-        card.onclick = () => showInfoModal(item, false);
+        const itemIds = item.isCollection ? item.items.map(sub => sub.id) : [item.id];
+        const isSelected = isLibrarySelectMode && itemIds.length > 0 && itemIds.every(id => selectedLibraryItemIds.has(id));
+        card.className = `media-card${isLibrarySelectMode ? " selectable" : ""}${isSelected ? " selected" : ""}`;
+        card.onclick = () => {
+          if (isLibrarySelectMode) toggleLibraryItemSelection(itemIds);
+          else showInfoModal(item, false);
+        };
+        const checkboxHTML = isLibrarySelectMode
+          ? `<div class="card-select-checkbox" aria-hidden="true">${isSelected ? `<i class="fa-solid fa-check"></i>` : ""}</div>`
+          : "";
 
         if (item.isCollection) {
+          const hasCustomOrder = hasCustomCollectionOrder(item.collectionKey);
           const nextChronoTitle = item.items[0] ? item.items[0].title : "";
           card.innerHTML = `
             <div class="media-poster-wrapper">
+              ${checkboxHTML}
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
@@ -6810,7 +7228,7 @@
                   <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Title${item.items.length === 1 ? "" : "s"}</span>
                 </div>
                 ${nextChronoTitle ? `
-                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Next in chronological order: ${escapeHTML(nextChronoTitle)}">
+                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Next in ${hasCustomOrder ? "custom" : "chronological"} order: ${escapeHTML(nextChronoTitle)}">
                     <i class="fa-solid fa-forward-step" style="font-size: 10px;"></i> Next: ${escapeHTML(nextChronoTitle)}
                   </div>
                 ` : ""}
@@ -6829,10 +7247,11 @@
           const displayYearSpan = item.type === "TV Show" ? formatTvSeriesYearSpan(item) : (item.year || "");
           card.innerHTML = `
             <div class="media-poster-wrapper">
+              ${checkboxHTML}
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               ${isPrivate ? `<span class="card-private-lock" title="Private Watchlist"><i class="fa-solid fa-lock"></i></span>` : ""}
-              <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" decoding="async" onclick="${isLibrarySelectMode ? "" : `event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})`}" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -7079,7 +7498,7 @@
 
           const colGroup = watchedCollectionsMap[colKey];
           colGroup.items.push(item);
-          colGroup.items.sort(compareMediaChronologically);
+          colGroup.items = sortItemsForCollection(colGroup.items, colKey);
 
           if (colGroup.items[0] && colGroup.items[0].poster) colGroup.poster = colGroup.items[0].poster;
           const years = colGroup.items.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
@@ -7132,6 +7551,7 @@
         const formattedAvg = formatStarRatingValue(avgRating);
 
         if (item.isCollection) {
+          const hasCustomOrder = hasCustomCollectionOrder(item.collectionKey);
           const colRatingOverlay = avgRating > 0 ? `Avg ${avgRating.toFixed(1)}/10 <i class="fa-solid fa-star"></i>` : `${item.items.length} Watched`;
           const latestWatchedTitle = item.items[item.items.length - 1]?.title || "";
 
@@ -7150,7 +7570,7 @@
                   <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Watched</span>
                 </div>
                 ${latestWatchedTitle ? `
-                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Latest in chronological order: ${escapeHTML(latestWatchedTitle)}">
+                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${hasCustomOrder ? "Last in custom order" : "Latest in chronological order"}: ${escapeHTML(latestWatchedTitle)}">
                     <i class="fa-solid fa-circle-check" style="font-size: 10px;"></i> Latest: ${escapeHTML(latestWatchedTitle)}
                   </div>
                 ` : ""}
@@ -7500,9 +7920,6 @@
       addMediaTargetMode = targetMode === "upcoming" ? "upcoming" : "library";
       appState.editingMediaId = null;
 
-      const deleteEditorBtn = document.getElementById("btnDeleteFromEditor");
-      if (deleteEditorBtn) deleteEditorBtn.style.display = "none";
-
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
         modalTitle.innerHTML = addMediaTargetMode === "upcoming"
@@ -7514,6 +7931,8 @@
         saveBtn.disabled = false;
         saveBtn.innerText = addMediaTargetMode === "upcoming" ? "Save to Upcoming" : "Save to Library";
       }
+      const delBtn = document.getElementById("btnDeleteFromEditModal");
+      if (delBtn) delBtn.style.display = "none";
 
       const ukReleaseField = document.getElementById("mediaUkReleaseField");
       const ukReleaseInput = document.getElementById("mediaInputUkRelease");
@@ -7537,6 +7956,8 @@
 
       const form = document.getElementById("addMediaForm");
       if (form) form.reset();
+      populateGenreDropdowns();
+      syncCollectionModalControl("");
 
       if (ukReleaseInput) ukReleaseInput.value = "";
 
@@ -7571,21 +7992,7 @@
       const modal = document.getElementById("addMediaModal");
       if (modal) modal.classList.remove("open");
       appState.editingMediaId = null;
-      const deleteEditorBtn = document.getElementById("btnDeleteFromEditor");
-      if (deleteEditorBtn) deleteEditorBtn.style.display = "none";
       setImdbDropdownExpanded(false);
-    }
-
-    function openEditMediaModalById(itemId) {
-      const item = findMediaItemById(itemId);
-      if (item) openEditMediaModal(item);
-    }
-
-    function deleteCurrentlyEditedMedia() {
-      const targetId = appState.editingMediaId;
-      if (!targetId) return;
-      closeAddMediaModal();
-      requestDeleteFromLibrary(targetId);
     }
 
     function toggleTypeFormLabels() {
@@ -7611,9 +8018,6 @@
       addMediaTargetMode = isUpcomingItem ? "upcoming" : "library";
       appState.editingMediaId = item.id;
 
-      const deleteEditorBtn = document.getElementById("btnDeleteFromEditor");
-      if (deleteEditorBtn) deleteEditorBtn.style.display = "inline-flex";
-
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
         modalTitle.innerHTML = isUpcomingItem
@@ -7622,6 +8026,8 @@
       }
       const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
       if (saveBtn) { saveBtn.disabled = false; saveBtn.innerText = "Save Changes"; }
+      const delBtn = document.getElementById("btnDeleteFromEditModal");
+      if (delBtn) delBtn.style.display = "inline-flex";
 
       const ukReleaseField = document.getElementById("mediaUkReleaseField");
       const ukReleaseInput = document.getElementById("mediaInputUkRelease");
@@ -7654,7 +8060,8 @@
       document.getElementById("mediaInputImdb").value = item.imdb || "";
       document.getElementById("mediaInputDesc").value = item.desc || "";
       document.getElementById("mediaInputPoster").value = item.poster || "";
-      document.getElementById("mediaInputCollection").value = formatCollectionDisplayName(item.collection || "");
+      populateGenreDropdowns();
+      syncCollectionModalControl(item.collection || "");
 
       setModalPlatformCheckboxes(item.platforms || []);
       updateAddMediaLivePreview();
@@ -8389,6 +8796,9 @@
       appState.deletedProfileIds = mergedDeletedIds;
       appState.mediaTransitions = mergedTransitions;
       appState.profiles = mergedProfiles;
+      if (sanitizedRemote.collectionOrders && typeof sanitizedRemote.collectionOrders === "object") {
+        appState.collectionOrders = { ...sanitizedRemote.collectionOrders, ...(appState.collectionOrders || {}) };
+      }
       if (sanitizedRemote.sharedHouseholdCode && !appState.sharedHouseholdCode) appState.sharedHouseholdCode = sanitizedRemote.sharedHouseholdCode;
       if (sanitizedRemote.settingsLanguage) appState.settingsLanguage = sanitizedRemote.settingsLanguage;
       if (sanitizedRemote.settingsCountry) appState.settingsCountry = sanitizedRemote.settingsCountry;
@@ -8754,12 +9164,15 @@
       });
 
       if (viewName === "library") renderLibrary();
-      else if (viewName === "watched") renderWatched();
-      else if (viewName === "suggested") renderSuggested();
-      else if (viewName === "upcoming") renderUpcoming();
-      else if (viewName === "insights") renderInsights();
-      else if (viewName === "profile") updateProfileUI(true);
-      else if (viewName === "settings") { updateHouseholdSyncBanner(); refreshLocalTransferSummaryUI(); }
+      else {
+        if (isLibrarySelectMode) toggleLibrarySelectMode(false);
+        if (viewName === "watched") renderWatched();
+        else if (viewName === "suggested") renderSuggested();
+        else if (viewName === "upcoming") renderUpcoming();
+        else if (viewName === "insights") renderInsights();
+        else if (viewName === "profile") updateProfileUI(true);
+        else if (viewName === "settings") { updateHouseholdSyncBanner(); refreshLocalTransferSummaryUI(); }
+      }
       scrollWindowToTop();
     }
 
@@ -8872,9 +9285,10 @@
       const normalizedKey = normalizeCollectionKey(colKey);
       if (!normalizedKey) return null;
       const sourceItems = isWatched ? getConsolidatedHouseholdWatched() : getHouseholdLibrary();
-      const matchingItems = sourceItems
-        .filter(i => normalizeCollectionKey(i.collection) === normalizedKey)
-        .sort(compareMediaChronologically);
+      const matchingItems = sortItemsForCollection(
+        sourceItems.filter(i => normalizeCollectionKey(i.collection) === normalizedKey),
+        normalizedKey
+      );
       if (matchingItems.length === 0) return null;
 
       const first = matchingItems[0];
@@ -9043,6 +9457,29 @@
         saveStateToLocalStorage(false, true);
         applySyncedStateToUI(false);
         showToast("Household database reset.", "info");
+        return;
+      }
+
+      if (source === "bulk-library" && Array.isArray(id)) {
+        const activeProfile = getActiveProfile();
+        let deletedCount = 0;
+        id.forEach(itemId => {
+          const item = findMediaItemById(itemId);
+          if (!item || !activeProfile) return;
+          const key = getCanonicalMediaKey(item.title, item.type, item.year);
+          appState.profiles.forEach(prof => {
+            if (!areProfilesInSameHousehold(activeProfile, prof)) return;
+            prof.library = (prof.library || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
+          });
+          recordMediaTransition(item.title, item.type, "deleted", "household", item.year);
+          deletedCount++;
+        });
+        closeDeleteConfirmModal();
+        saveStateToLocalStorage(false, true);
+        populateGenreDropdowns();
+        toggleLibrarySelectMode(false);
+        updateGlobalStats();
+        showToast(`Deleted ${deletedCount} title${deletedCount === 1 ? "" : "s"}.`, "info");
         return;
       }
 
@@ -9354,40 +9791,74 @@
         if (item.isCollection && Array.isArray(item.items)) {
           seasonsSection.style.display = "block";
           const isWatchedCol = Boolean(item.isWatchedCollection || isWatched);
-          activeCollectionModalContext = { collectionItem: item, isWatched: isWatchedCol };
-          if (trackerSectionTitle) trackerSectionTitle.innerHTML = `<i class="fa-solid fa-list-ol" style="color: var(--accent); margin-right: 4px;"></i> Chronological Collection Order`;
-          document.getElementById("infoEpisodeProgressBadge").textContent = isWatchedCol
-            ? `${item.items.length} Watched Title${item.items.length === 1 ? "" : "s"} in Order`
-            : `${item.items.length} Title${item.items.length === 1 ? "" : "s"} in Order`;
+          const colKey = normalizeCollectionKey(item.collectionKey || item.collectionName || item.title);
+          const orderedItems = sortItemsForCollection(item.items, colKey);
+          item.items = orderedItems;
+          const hasCustomOrder = hasCustomCollectionOrder(colKey);
+          activeCollectionModalContext = { collectionItem: item, isWatched: isWatchedCol, collectionKey: colKey };
+          if (trackerSectionTitle) {
+            trackerSectionTitle.innerHTML = `<i class="fa-solid fa-list-ol" style="color: var(--accent); margin-right: 4px;"></i> ${hasCustomOrder ? "Custom Collection Order (Drag to Reorder)" : "Chronological Collection Order (Drag to Reorder)"}`;
+          }
+          const nextUpBadgeCol = document.getElementById("infoNextUpEpisodeBadge");
+          if (nextUpBadgeCol) nextUpBadgeCol.style.display = "none";
+          const badgeEl = document.getElementById("infoEpisodeProgressBadge");
+          if (badgeEl) {
+            const countText = isWatchedCol
+              ? `${orderedItems.length} Watched Title${orderedItems.length === 1 ? "" : "s"} in Order`
+              : `${orderedItems.length} Title${orderedItems.length === 1 ? "" : "s"} in Order`;
+            badgeEl.innerHTML = hasCustomOrder
+              ? `${escapeHTML(countText)} <button type="button" id="btnResetCollectionOrder" class="collection-order-reset-btn">Reset Order</button>`
+              : escapeHTML(countText);
+            const resetBtn = document.getElementById("btnResetCollectionOrder");
+            if (resetBtn) {
+              resetBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                resetCollectionOrder(colKey, isWatchedCol);
+              });
+            }
+          }
           document.getElementById("infoSeasonsChecklist").style.display = "none";
           const epControls = document.getElementById("infoEpisodeSeasonSelect")?.parentElement?.parentElement;
           if (epControls) epControls.style.display = "none";
           const epList = document.getElementById("infoEpisodesList");
           if (epList) {
+            epList.onclick = null;
+            epList.onchange = null;
             epList.style.maxHeight = "none";
             epList.style.overflowY = "visible";
             epList.style.paddingRight = "0";
-            epList.innerHTML = item.items.map((sub, idx) => {
+            epList.innerHTML = orderedItems.map((sub, idx) => {
               const subKey = registerModalItem(sub, isWatchedCol);
+              const subCanonKey = getCollectionItemOrderKey(sub);
               const subScore = isWatchedCol && (sub._avgRating || 0) > 0 ? `<span style="color: #ffd700; font-weight: 700;">${formatStarRatingValue(sub._avgRating)}★</span>` : "";
               const subMeta = [sub.year, sub.length].filter(Boolean).join(" • ");
+              const disableUp = idx === 0 ? "disabled" : "";
+              const disableDown = idx === orderedItems.length - 1 ? "disabled" : "";
               return `
-                <div onclick="openRegisteredModalItem('${subKey}')" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); cursor: pointer; flex-shrink: 0; transition: var(--transition-fast);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                  <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
-                    <span style="font-size: 11px; font-weight: 800; color: var(--accent); background: rgba(0, 176, 255, 0.14); border: 1px solid rgba(0, 176, 255, 0.35); padding: 2px 7px; border-radius: 4px; flex-shrink: 0;">#${idx + 1}</span>
-                    <img src="${getPoster(sub.poster, sub.title)}" alt="${escapeHTML(sub.title)}" onerror="handlePosterError(this)" style="width: 30px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #0b0c10;">
-                    <div style="min-width: 0; flex: 1;">
-                      <div style="font-size: 13px; font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(sub.title)}</div>
-                      <div style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(subMeta)}</div>
-                    </div>
+                <div class="collection-drag-row" draggable="true" data-col-drag-item="1" data-canon-key="${escapeHTML(subCanonKey)}" data-modal-key="${subKey}">
+                  <span class="collection-drag-handle" title="Drag to reorder" aria-label="Drag to reorder">
+                    <i class="fa-solid fa-grip-vertical"></i>
+                  </span>
+                  <span class="collection-order-num">#${idx + 1}</span>
+                  <img src="${getPoster(sub.poster, sub.title)}" alt="${escapeHTML(sub.title)}" onerror="handlePosterError(this)" class="collection-row-poster" draggable="false">
+                  <div class="collection-row-info">
+                    <div class="collection-row-title">${escapeHTML(sub.title)}</div>
+                    <div class="collection-row-meta">${escapeHTML(subMeta)}</div>
                   </div>
-                  <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 11px; color: var(--text-muted);">
+                  <div class="collection-row-actions">
                     ${subScore}
-                    <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i>
+                    <button type="button" class="collection-order-btn" data-move-dir="-1" data-canon-key="${escapeHTML(subCanonKey)}" title="Move up" aria-label="Move ${escapeHTML(sub.title)} up" ${disableUp}>
+                      <i class="fa-solid fa-chevron-up"></i>
+                    </button>
+                    <button type="button" class="collection-order-btn" data-move-dir="1" data-canon-key="${escapeHTML(subCanonKey)}" title="Move down" aria-label="Move ${escapeHTML(sub.title)} down" ${disableDown}>
+                      <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <i class="fa-solid fa-chevron-right collection-row-chevron"></i>
                   </div>
                 </div>
               `;
             }).join("");
+            attachCollectionDragHandlers(epList, colKey, isWatchedCol);
           }
         } else if (item.type === "TV Show" && !item.isCollection) {
           seasonsSection.style.display = "block";
@@ -9721,6 +10192,182 @@
     function closeInfoModal() {
       const modal = document.getElementById("infoMediaModal");
       if (modal) modal.classList.remove("open");
+    }
+
+    // Persists manual collection sequence and refreshes active views/modal
+    function persistCollectionOrderKeys(colKey, orderedKeys, isWatchedCol) {
+      const normKey = normalizeCollectionKey(colKey);
+      if (!normKey || !Array.isArray(orderedKeys) || orderedKeys.length === 0) return;
+      if (!appState.collectionOrders || typeof appState.collectionOrders !== "object" || Array.isArray(appState.collectionOrders)) {
+        appState.collectionOrders = {};
+      }
+      appState.collectionOrders[normKey] = orderedKeys.filter(Boolean);
+      saveStateToLocalStorage(false, true);
+      renderLibrary();
+      renderWatched();
+
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        const refreshedGroup = findCollectionGroupByKey(normKey, Boolean(isWatchedCol));
+        if (refreshedGroup) showInfoModal(refreshedGroup, Boolean(isWatchedCol), true);
+      }
+      showToast("Collection order updated!", "success");
+    }
+
+    function moveCollectionItemStep(colKey, canonKey, direction, isWatchedCol) {
+      const normKey = normalizeCollectionKey(colKey);
+      const group = findCollectionGroupByKey(normKey, Boolean(isWatchedCol));
+      if (!group || !Array.isArray(group.items) || group.items.length < 2) return;
+
+      const currentKeys = group.items.map(sub => getCollectionItemOrderKey(sub));
+      const fromIdx = currentKeys.indexOf(canonKey);
+      const toIdx = fromIdx + Number(direction);
+      if (fromIdx === -1 || toIdx < 0 || toIdx >= currentKeys.length) return;
+
+      const [moved] = currentKeys.splice(fromIdx, 1);
+      currentKeys.splice(toIdx, 0, moved);
+      persistCollectionOrderKeys(normKey, currentKeys, Boolean(isWatchedCol));
+    }
+
+    function resetCollectionOrder(colKey, isWatchedCol) {
+      const normKey = normalizeCollectionKey(colKey);
+      if (!normKey) return;
+      if (appState.collectionOrders && typeof appState.collectionOrders === "object") {
+        delete appState.collectionOrders[normKey];
+      }
+      saveStateToLocalStorage(false, true);
+      renderLibrary();
+      renderWatched();
+
+      const infoModal = document.getElementById("infoMediaModal");
+      if (infoModal && infoModal.classList.contains("open")) {
+        const refreshedGroup = findCollectionGroupByKey(normKey, Boolean(isWatchedCol));
+        if (refreshedGroup) showInfoModal(refreshedGroup, Boolean(isWatchedCol), true);
+      }
+      showToast("Collection reset to chronological order.", "info");
+    }
+
+    // Attaches desktop drag-and-drop, mobile touch handle dragging, and arrow buttons
+    function attachCollectionDragHandlers(epListEl, colKey, isWatchedCol) {
+      if (!epListEl) return;
+      let draggedCanonKey = null;
+      let touchDraggedKey = null;
+      let touchTargetRow = null;
+      let touchInsertAfter = false;
+
+      const rows = Array.from(epListEl.querySelectorAll('[data-col-drag-item="1"]'));
+      const clearHighlights = () => {
+        rows.forEach(r => r.classList.remove("drag-over-top", "drag-over-bottom"));
+      };
+
+      const commitReorder = (sourceKey, targetKey, insertAfter) => {
+        if (!sourceKey || !targetKey || sourceKey === targetKey) return;
+        const currentKeys = Array.from(epListEl.querySelectorAll('[data-col-drag-item="1"]'))
+          .map(el => el.dataset.canonKey)
+          .filter(Boolean);
+        const fromIdx = currentKeys.indexOf(sourceKey);
+        if (fromIdx === -1) return;
+        currentKeys.splice(fromIdx, 1);
+        let toIdx = currentKeys.indexOf(targetKey);
+        if (toIdx === -1) return;
+        if (insertAfter) toIdx += 1;
+        currentKeys.splice(toIdx, 0, sourceKey);
+        persistCollectionOrderKeys(colKey, currentKeys, Boolean(isWatchedCol));
+      };
+
+      rows.forEach(row => {
+        row.addEventListener("click", () => {
+          const modalKey = row.dataset.modalKey;
+          if (modalKey) openRegisteredModalItem(modalKey);
+        });
+
+        row.addEventListener("dragstart", (e) => {
+          draggedCanonKey = row.dataset.canonKey || null;
+          row.classList.add("dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", draggedCanonKey || "");
+          }
+        });
+
+        row.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          if (!draggedCanonKey || row.dataset.canonKey === draggedCanonKey) {
+            row.classList.remove("drag-over-top", "drag-over-bottom");
+            return;
+          }
+          const rect = row.getBoundingClientRect();
+          const isBottom = e.clientY > rect.top + rect.height / 2;
+          clearHighlights();
+          row.classList.add(isBottom ? "drag-over-bottom" : "drag-over-top");
+        });
+
+        row.addEventListener("dragleave", () => {
+          row.classList.remove("drag-over-top", "drag-over-bottom");
+        });
+
+        row.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const insertAfter = row.classList.contains("drag-over-bottom");
+          const targetKey = row.dataset.canonKey || null;
+          const sourceKey = draggedCanonKey || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : null);
+          clearHighlights();
+          commitReorder(sourceKey, targetKey, insertAfter);
+        });
+
+        row.addEventListener("dragend", () => {
+          rows.forEach(r => r.classList.remove("dragging", "drag-over-top", "drag-over-bottom"));
+          draggedCanonKey = null;
+        });
+
+        const handle = row.querySelector(".collection-drag-handle");
+        if (handle) {
+          handle.addEventListener("click", (e) => e.stopPropagation());
+          handle.addEventListener("touchstart", () => {
+            touchDraggedKey = row.dataset.canonKey || null;
+            touchTargetRow = null;
+            touchInsertAfter = false;
+            row.classList.add("dragging");
+          }, { passive: true });
+
+          handle.addEventListener("touchmove", (e) => {
+            if (!touchDraggedKey || !e.touches || !e.touches[0]) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const hit = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-col-drag-item="1"]');
+            clearHighlights();
+            if (hit && hit.dataset.canonKey !== touchDraggedKey) {
+              const rect = hit.getBoundingClientRect();
+              touchInsertAfter = touch.clientY > rect.top + rect.height / 2;
+              touchTargetRow = hit;
+              hit.classList.add(touchInsertAfter ? "drag-over-bottom" : "drag-over-top");
+            } else {
+              touchTargetRow = null;
+            }
+          }, { passive: false });
+
+          handle.addEventListener("touchend", () => {
+            const sourceKey = touchDraggedKey;
+            const targetKey = touchTargetRow?.dataset?.canonKey || null;
+            const insertAfter = touchInsertAfter;
+            rows.forEach(r => r.classList.remove("dragging", "drag-over-top", "drag-over-bottom"));
+            touchDraggedKey = null;
+            touchTargetRow = null;
+            if (sourceKey && targetKey && sourceKey !== targetKey) {
+              commitReorder(sourceKey, targetKey, insertAfter);
+            }
+          });
+        }
+
+        row.querySelectorAll(".collection-order-btn").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (btn.disabled) return;
+            moveCollectionItemStep(colKey, btn.dataset.canonKey, Number(btn.dataset.moveDir), Boolean(isWatchedCol));
+          });
+        });
+      });
     }
 
     const TV_SEASONS_CACHE_STORAGE_KEY = "rollTheCredits_tvSeasonsCache_v1";
