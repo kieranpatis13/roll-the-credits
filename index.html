@@ -2596,19 +2596,22 @@
       return `https://www.justwatch.com/${region.justWatchSlug}/search?q=${encodeURIComponent(cleanTitle)}`;
     }
 
-    function getVerifiedPlatformCacheKey(imdbOrUrl, title, type) {
+    function getVerifiedPlatformCacheKey(imdbOrUrl, title, type, year = "") {
       const imdbId = extractImdbIdFromInput(imdbOrUrl || "");
       if (imdbId) return `imdb:${imdbId}`;
-      return `title:${getCanonicalMediaKey(title, type)}`;
+      return `title:${getCanonicalMediaKey(title, type, year)}`;
     }
 
-    function getVerifiedPlatformsForTitle(imdbOrUrl, title, type) {
+    function getVerifiedPlatformsForTitle(imdbOrUrl, title, type, year = "") {
       try {
         const raw = localStorage.getItem(VERIFIED_PLATFORMS_STORAGE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type);
-        const entry = parsed[key];
+        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type, year);
+        let entry = parsed[key];
+        if (!entry && year) {
+          entry = parsed[`title:${getCanonicalMediaKey(title, type, "")}`];
+        }
         if (!entry) return null;
         if (Array.isArray(entry)) return entry.filter(p => p !== "NOW");
         if (entry && Array.isArray(entry.platforms)) {
@@ -2621,12 +2624,12 @@
       }
     }
 
-    function saveVerifiedPlatformsForTitle(imdbOrUrl, title, type, platforms, regionCode = null) {
+    function saveVerifiedPlatformsForTitle(imdbOrUrl, title, type, platforms, regionCode = null, year = "") {
       if (!Array.isArray(platforms)) return;
       try {
         const raw = localStorage.getItem(VERIFIED_PLATFORMS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : {};
-        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type);
+        const key = getVerifiedPlatformCacheKey(imdbOrUrl, title, type, year);
         const region = regionCode || getRegionConfigForCountry().tmdbRegion;
         parsed[key] = {
           platforms: platforms.filter(p => p !== "NOW"),
@@ -2954,7 +2957,7 @@
         if (cb.value && cb.value !== "NOW") selected.push(cb.value);
       });
 
-      const canonicalKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+      const canonicalKey = getCanonicalMediaKey(targetItem.title, targetItem.type, targetItem.year);
       const region = getRegionConfigForCountry().tmdbRegion;
       const nowIso = new Date().toISOString();
       const nowTs = Date.now();
@@ -2963,7 +2966,7 @@
         if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
         ["library", "watched", "upcoming"].forEach(listName => {
           (prof[listName] || []).forEach(entry => {
-            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonicalKey) {
+            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonicalKey) {
               entry.platforms = [...selected];
               entry.platformsManuallyEdited = true;
               entry.platformsSyncedAt = nowTs;
@@ -2974,7 +2977,7 @@
         });
       });
 
-      saveVerifiedPlatformsForTitle(targetItem.imdb || "", targetItem.title, targetItem.type, selected, region);
+      saveVerifiedPlatformsForTitle(targetItem.imdb || "", targetItem.title, targetItem.type, selected, region, targetItem.year);
       saveStateToLocalStorage(false, true);
 
       const savedTitle = targetItem.title;
@@ -3039,14 +3042,14 @@
 
       const urlInput = document.getElementById("quickPosterUrlInput");
       const normalizedUrl = normalizeOptionalUrlInput(urlInput ? urlInput.value : "");
-      const canonicalKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+      const canonicalKey = getCanonicalMediaKey(targetItem.title, targetItem.type, targetItem.year);
       const nowIso = new Date().toISOString();
 
       (appState.profiles || []).forEach(prof => {
         if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
         ["library", "watched", "upcoming"].forEach(listName => {
           (prof[listName] || []).forEach(entry => {
-            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonicalKey) {
+            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonicalKey) {
               entry.poster = normalizedUrl;
               entry.updatedAt = nowIso;
             }
@@ -3171,7 +3174,7 @@
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
         (prof.upcoming || []).forEach(item => {
           if (!item || !item.title) return;
-          const key = getCanonicalMediaKey(item.title, item.type);
+          const key = getCanonicalMediaKey(item.title, item.type, item.year);
           if (!itemsByCanonicalKey.has(key)) itemsByCanonicalKey.set(key, []);
           itemsByCanonicalKey.get(key).push(item);
         });
@@ -3249,7 +3252,7 @@
           (prof[listName] || []).forEach(item => {
             if (!item || !item.title) return;
             if (!forceRefresh && item.platformsManuallyEdited) return;
-            const key = getCanonicalMediaKey(item.title, item.type);
+            const key = getCanonicalMediaKey(item.title, item.type, item.year);
             const isStale = forceRefresh ||
               !item.platformsSyncedAt ||
               item.platformsRegion !== region ||
@@ -3285,7 +3288,7 @@
             if (!res || !Array.isArray(res.platforms)) return;
 
             const latestPlatforms = res.platforms.filter(p => p && p !== "NOW");
-            saveVerifiedPlatformsForTitle(sample.imdb || "", sample.title, sample.type, latestPlatforms, region);
+            saveVerifiedPlatformsForTitle(sample.imdb || "", sample.title, sample.type, latestPlatforms, region, sample.year);
 
             matchingItems.forEach(target => {
               const isUpcomingMovie = target.ukReleaseDate !== undefined && target.type === "Movie";
@@ -3463,7 +3466,8 @@
       const excludedKeys = new Set();
       [...libraryItems, ...watchedItems, ...upcomingItems].forEach(item => {
         if (item && item.title) {
-          excludedKeys.add(getCanonicalMediaKey(item.title, item.type));
+          excludedKeys.add(getCanonicalMediaKey(item.title, item.type, item.year));
+          excludedKeys.add(getCanonicalMediaKey(item.title, item.type, ""));
           excludedKeys.add(String(item.title).trim().toLowerCase());
         }
       });
@@ -3544,7 +3548,7 @@
       });
       if (mappedGenres.length === 0) mappedGenres.push("Drama");
 
-      const cachedPlats = getVerifiedPlatformsForTitle("", title, type);
+      const cachedPlats = getVerifiedPlatformsForTitle("", title, type, year);
 
       return {
         id: Number(`${isTv ? 2 : 1}${raw.id}`),
@@ -3568,11 +3572,12 @@
 
     function isItemAllowedInSuggestions(item, taste, seenKeysSet) {
       if (!item || !item.title) return false;
-      const canonKey = getCanonicalMediaKey(item.title, item.type);
+      const canonKey = getCanonicalMediaKey(item.title, item.type, item.year);
+      const untitledKey = getCanonicalMediaKey(item.title, item.type, "");
       const lowerTitle = item.title.trim().toLowerCase();
-      if (taste.excludedKeys.has(canonKey) || taste.excludedKeys.has(lowerTitle)) return false;
-      if (taste.dismissedSet.has(canonKey) || taste.dismissedSet.has(lowerTitle)) return false;
-      if (seenKeysSet && seenKeysSet.has(canonKey)) return false;
+      if (taste.excludedKeys.has(canonKey) || taste.excludedKeys.has(untitledKey) || taste.excludedKeys.has(lowerTitle)) return false;
+      if (taste.dismissedSet.has(canonKey) || taste.dismissedSet.has(untitledKey) || taste.dismissedSet.has(lowerTitle)) return false;
+      if (seenKeysSet && (seenKeysSet.has(canonKey) || seenKeysSet.has(untitledKey))) return false;
       return true;
     }
 
@@ -3589,10 +3594,10 @@
       const movies = (candidatesList || []).filter(i => i.type === "Movie");
       const chosen = [...tvShows.slice(0, 2), ...movies.slice(0, 2)];
       if (chosen.length < 4) {
-        const chosenKeys = new Set(chosen.map(i => getCanonicalMediaKey(i.title, i.type)));
+        const chosenKeys = new Set(chosen.map(i => getCanonicalMediaKey(i.title, i.type, i.year)));
         for (const candidate of (candidatesList || [])) {
           if (chosen.length >= 4) break;
-          const k = getCanonicalMediaKey(candidate.title, candidate.type);
+          const k = getCanonicalMediaKey(candidate.title, candidate.type, candidate.year);
           if (!chosenKeys.has(k)) {
             chosenKeys.add(k);
             chosen.push(candidate);
@@ -3613,7 +3618,7 @@
 
       await Promise.all(itemsList.map(async item => {
         if (!item) return;
-        const cached = getVerifiedPlatformsForTitle(item.imdb || "", item.title, item.type);
+        const cached = getVerifiedPlatformsForTitle(item.imdb || "", item.title, item.type, item.year);
         if (Array.isArray(cached)) { item.platforms = cached; return; }
         if (!item.tmdbId || !item.tmdbMediaType) return;
 
@@ -3631,7 +3636,7 @@
             });
           }
           item.platforms = mapped;
-          saveVerifiedPlatformsForTitle(item.imdb || "", item.title, item.type, mapped, region);
+          saveVerifiedPlatformsForTitle(item.imdb || "", item.title, item.type, mapped, region, item.year);
         } catch (e) {}
       }));
     }
@@ -3691,7 +3696,7 @@
       const targetItem = entry?.item;
       if (!targetItem) return;
 
-      const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+      const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type, targetItem.year);
       if (!Array.isArray(appState.dismissedSuggestions)) appState.dismissedSuggestions = [];
       if (!appState.dismissedSuggestions.includes(canonKey)) appState.dismissedSuggestions.push(canonKey);
       saveStateToLocalStorage(false, true);
@@ -3701,11 +3706,11 @@
       const backupPool = isCurated ? runtimeSuggestedCuratedPool : runtimeSuggestedNewReleasesPool;
       const containerEl = document.getElementById(isCurated ? "suggestedContainer" : "newReleasesContainer");
 
-      const remaining = currentList.filter(i => getCanonicalMediaKey(i.title, i.type) !== canonKey);
+      const remaining = currentList.filter(i => getCanonicalMediaKey(i.title, i.type, i.year) !== canonKey);
       const activeKeys = new Set([
-        ...remaining.map(i => getCanonicalMediaKey(i.title, i.type)),
-        ...(appState.suggestedCurated || []).map(i => getCanonicalMediaKey(i.title, i.type)),
-        ...(appState.suggestedNewReleases || []).map(i => getCanonicalMediaKey(i.title, i.type))
+        ...remaining.map(i => getCanonicalMediaKey(i.title, i.type, i.year)),
+        ...(appState.suggestedCurated || []).map(i => getCanonicalMediaKey(i.title, i.type, i.year)),
+        ...(appState.suggestedNewReleases || []).map(i => getCanonicalMediaKey(i.title, i.type, i.year))
       ]);
       const taste = buildUserTasteProfile();
 
@@ -3751,11 +3756,33 @@
     function getStorageKeyForUserId(userId) { return userId ? `rollTheCredits_state_user_${userId}` : GUEST_STORAGE_KEY; }
     function getStorageKeyForCurrentSession() { return (isCloudConnected && currentCloudUser && currentCloudUser.id) ? getStorageKeyForUserId(currentCloudUser.id) : GUEST_STORAGE_KEY; }
 
+    function extractFourDigitYear(yearOrItem) {
+      if (yearOrItem && typeof yearOrItem === "object") {
+        const candidates = [yearOrItem.year, yearOrItem.seriesStartDate, yearOrItem.ukReleaseDate];
+        for (const c of candidates) {
+          const m = String(c || "").trim().match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
+          if (m) return m[1];
+        }
+        return "";
+      }
+      const m = String(yearOrItem || "").trim().match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
+      return m ? m[1] : "";
+    }
+
     function getCanonicalMediaKey(title, type, year = "") {
       const cleanTitle = String(title || "").trim().toLowerCase();
       const cleanType = String(type || "").trim().toLowerCase();
-      const yearMatch = String(year || "").trim().match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
-      return yearMatch ? `${cleanTitle}::${cleanType}::${yearMatch[0]}` : `${cleanTitle}::${cleanType}`;
+      const yr = extractFourDigitYear(year);
+      return yr ? `${cleanTitle}::${cleanType}::${yr}` : `${cleanTitle}::${cleanType}`;
+    }
+
+    function isSameTitleAndTypeExcludingYear(itemA, itemB) {
+      if (!itemA || !itemB) return false;
+      const tA = String(itemA.title || "").trim().toLowerCase();
+      const tB = String(itemB.title || "").trim().toLowerCase();
+      const tyA = String(itemA.type || "").trim().toLowerCase();
+      const tyB = String(itemB.type || "").trim().toLowerCase();
+      return Boolean(tA && tA === tB && tyA === tyB);
     }
 
     function normalizeCollectionKey(name) {
@@ -3819,11 +3846,11 @@
       return baseYear;
     }
 
-    function recordMediaTransition(title, type, status, scope = "household") {
+    function recordMediaTransition(title, type, status, scope = "household", year = "") {
       if (!title) return;
       if (!appState.mediaTransitions || typeof appState.mediaTransitions !== "object") appState.mediaTransitions = {};
-      const key = getCanonicalMediaKey(title, type);
-      appState.mediaTransitions[key] = { status, scope: scope || "household", updatedAt: new Date().toISOString() };
+      const key = getCanonicalMediaKey(title, type, year);
+      appState.mediaTransitions[key] = { status, scope: scope || "household", year: extractFourDigitYear(year), updatedAt: new Date().toISOString() };
     }
 
     function mergeMediaTransitions(localMap = {}, remoteMap = {}) {
@@ -3852,19 +3879,28 @@
         else if (entry.status === "deleted") deletedKeys.add(key);
       });
 
+      const matchesTransitionSet = (item, keySet) => {
+        const exactKey = getCanonicalMediaKey(item.title, item.type, item.year);
+        if (keySet.has(exactKey)) return true;
+        const yr = extractFourDigitYear(item);
+        if (!yr) {
+          const baseKey = getCanonicalMediaKey(item.title, item.type, "");
+          if (keySet.has(baseKey)) return true;
+        }
+        return false;
+      };
+
       return profiles.map(prof => {
         const lib = Array.isArray(prof.library) ? prof.library : [];
         const wat = Array.isArray(prof.watched) ? prof.watched : [];
         return {
           ...prof,
           library: lib.filter(item => {
-            const key = getCanonicalMediaKey(item.title, item.type);
-            if (deletedKeys.has(key) || movedToWatchedKeys.has(key)) return false;
+            if (matchesTransitionSet(item, deletedKeys) || matchesTransitionSet(item, movedToWatchedKeys)) return false;
             return true;
           }),
           watched: wat.filter(item => {
-            const key = getCanonicalMediaKey(item.title, item.type);
-            if (deletedKeys.has(key) || movedToLibraryKeys.has(key)) return false;
+            if (matchesTransitionSet(item, deletedKeys) || matchesTransitionSet(item, movedToLibraryKeys)) return false;
             return true;
           })
         };
@@ -4878,7 +4914,7 @@
         existing => getCanonicalMediaKey(existing.title, existing.type, existing.year) !== canonKey
       );
       activeProfile.library.unshift(newEntry);
-      recordMediaTransition(newEntry.title, newEntry.type, "library", scopeVal);
+      recordMediaTransition(newEntry.title, newEntry.type, "library", scopeVal, newEntry.year);
       return true;
     }
 
@@ -5172,15 +5208,16 @@
           };
         });
 
-        const seenKeys = new Set(rankedTmdb.map(i => `${i.Title.toLowerCase()}::${i.Type}`));
+        const seenKeys = new Set(rankedTmdb.map(i => `${i.Title.toLowerCase()}::${i.Type}::${String(i.Year || "").slice(0, 4)}`));
         omdbItems.forEach((o, idx) => {
           const tNorm = String(o.Title || "").trim().toLowerCase();
-          const key = `${tNorm}::${o.Type || "movie"}`;
+          const yNorm = String(o.Year || "").slice(0, 4);
+          const key = `${tNorm}::${o.Type || "movie"}::${yNorm}`;
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
             rankedTmdb.push({
               Title: o.Title,
-              Year: String(o.Year || "").slice(0, 4),
+              Year: yNorm,
               Type: o.Type || "movie",
               Poster: o.Poster && o.Poster !== "N/A" ? o.Poster : "",
               imdbID: o.imdbID || "",
@@ -5738,7 +5775,7 @@
       const groupedMap = new Map();
 
       rawItems.forEach(item => {
-        const key = `${(item.title || "").trim().toLowerCase()}::${(item.type || "").trim().toLowerCase()}`;
+        const key = getCanonicalMediaKey(item.title, item.type, item.year);
         if (!groupedMap.has(key)) {
           groupedMap.set(key, { representative: item, entries: [], ratingsByProfileId: new Map(), hasHouseholdScope: false });
         }
@@ -5793,14 +5830,14 @@
     function hydrateStoredTvProgress(targetItem) {
       if (!targetItem || targetItem.type !== "TV Show") return;
       const activeProfile = getActiveProfile();
-      const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type);
+      const canonKey = getCanonicalMediaKey(targetItem.title, targetItem.type, targetItem.year);
 
       const matchingEntries = [];
       (appState.profiles || []).forEach(prof => {
         if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
         ["library", "watched"].forEach(listName => {
           (prof[listName] || []).forEach(entry => {
-            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) matchingEntries.push(entry);
+            if (entry.id === targetItem.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonKey) matchingEntries.push(entry);
           });
         });
       });
@@ -6454,7 +6491,7 @@
       const refItem = findMediaItemById(itemId);
       if (!refItem) return;
 
-      const canonicalKey = getCanonicalMediaKey(refItem.title, refItem.type);
+      const canonicalKey = getCanonicalMediaKey(refItem.title, refItem.type, refItem.year);
       const nowIso = new Date().toISOString();
 
       let ownerProfile = appState.profiles.find(
@@ -6462,7 +6499,7 @@
       ) || activeProfile;
 
       let activeEntry = (ownerProfile.library || []).find(
-        i => i.id === refItem.id || getCanonicalMediaKey(i.title, i.type) === canonicalKey
+        i => i.id === refItem.id || getCanonicalMediaKey(i.title, i.type, i.year) === canonicalKey
       );
 
       if (!activeEntry) {
@@ -6478,18 +6515,18 @@
       if (chosenScope === "private") {
         appState.profiles.forEach(prof => {
           if (prof.id === ownerProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
-          prof.library = (prof.library || []).filter(i => getCanonicalMediaKey(i.title, i.type) !== canonicalKey);
+          prof.library = (prof.library || []).filter(i => getCanonicalMediaKey(i.title, i.type, i.year) !== canonicalKey);
         });
       } else {
         appState.profiles.forEach(prof => {
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
           (prof.library || []).forEach(i => {
-            if (getCanonicalMediaKey(i.title, i.type) === canonicalKey) { i.scope = "household"; i.updatedAt = nowIso; }
+            if (getCanonicalMediaKey(i.title, i.type, i.year) === canonicalKey) { i.scope = "household"; i.updatedAt = nowIso; }
           });
         });
       }
 
-      recordMediaTransition(refItem.title, refItem.type, "library", chosenScope);
+      recordMediaTransition(refItem.title, refItem.type, "library", chosenScope, refItem.year);
       saveStateToLocalStorage(false, true);
       renderLibrary();
       updateGlobalStats();
@@ -6769,13 +6806,12 @@
       const refItem = findMediaItemById(referenceItemId);
       if (!refItem) return;
 
-      const normTitle = (refItem.title || "").trim().toLowerCase();
-      const normType = (refItem.type || "").trim().toLowerCase();
+      const itemKey = getCanonicalMediaKey(refItem.title, refItem.type, refItem.year);
       const nowIso = new Date().toISOString();
 
       if (chosenScope === "private") {
         let activeEntry = (activeProfile.watched || []).find(
-          w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+          w => getCanonicalMediaKey(w.title, w.type, w.year) === itemKey
         );
         if (!activeEntry) {
           activeEntry = { ...refItem, id: Date.now(), rating: refItem._activeMemberEntry ? Number(refItem._activeMemberEntry.rating) || 0 : 0, watchedByProfileId: activeProfile.id, watchedByProfileName: activeProfile.name };
@@ -6788,12 +6824,12 @@
         appState.profiles.forEach(prof => {
           if (prof.id === activeProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
           prof.watched = (prof.watched || []).filter(
-            w => !((w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType && (w.scope || "household") === "household")
+            w => !(getCanonicalMediaKey(w.title, w.type, w.year) === itemKey && (w.scope || "household") === "household")
           );
         });
       } else {
         let activeEntry = (activeProfile.watched || []).find(
-          w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+          w => getCanonicalMediaKey(w.title, w.type, w.year) === itemKey
         );
         if (!activeEntry) {
           activeEntry = { ...refItem, id: Date.now(), rating: refItem._activeMemberEntry ? Number(refItem._activeMemberEntry.rating) || 0 : 0, watchedByProfileId: activeProfile.id, watchedByProfileName: activeProfile.name };
@@ -6803,7 +6839,7 @@
         syncWatchedTitleAcrossHousehold(activeProfile, activeEntry, Number(activeEntry.rating) || 0, "household");
       }
 
-      recordMediaTransition(refItem.title, refItem.type, "watched", chosenScope);
+      recordMediaTransition(refItem.title, refItem.type, "watched", chosenScope, refItem.year);
       saveStateToLocalStorage(false, true);
       renderWatched();
       updateGlobalStats();
@@ -6814,7 +6850,7 @@
       const infoModal = document.getElementById("infoMediaModal");
       if (infoModal && infoModal.classList.contains("open")) {
         const updatedConsolidated = getConsolidatedHouseholdWatched().find(
-          item => (item.title || "").trim().toLowerCase() === normTitle && (item.type || "").trim().toLowerCase() === normType
+          item => getCanonicalMediaKey(item.title, item.type, item.year) === itemKey
         );
         if (updatedConsolidated) showInfoModal(updatedConsolidated, true, true);
       }
@@ -7054,12 +7090,11 @@
 
     function syncWatchedTitleAcrossHousehold(activeProfile, baseWatchedObj, ratingForActive, chosenScope) {
       if (!activeProfile || !baseWatchedObj) return;
-      const normTitle = (baseWatchedObj.title || "").trim().toLowerCase();
-      const normType = (baseWatchedObj.type || "").trim().toLowerCase();
+      const itemKey = getCanonicalMediaKey(baseWatchedObj.title, baseWatchedObj.type, baseWatchedObj.year);
       const nowIso = new Date().toISOString();
       const numericRating = Number(ratingForActive) || 0;
 
-      recordMediaTransition(baseWatchedObj.title, baseWatchedObj.type, "watched", chosenScope);
+      recordMediaTransition(baseWatchedObj.title, baseWatchedObj.type, "watched", chosenScope, baseWatchedObj.year);
 
       const combinedRatingsMap = {};
       appState.profiles.forEach(prof => {
@@ -7067,12 +7102,12 @@
 
         if (chosenScope === "household" || prof.id === activeProfile.id) {
           prof.library = (prof.library || []).filter(
-            i => !((i.title || "").trim().toLowerCase() === normTitle && (i.type || "").trim().toLowerCase() === normType)
+            i => getCanonicalMediaKey(i.title, i.type, i.year) !== itemKey
           );
         }
 
         const existingWatched = (prof.watched || []).find(
-          w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+          w => getCanonicalMediaKey(w.title, w.type, w.year) === itemKey
         );
         if (existingWatched) {
           if (existingWatched.ratingsByProfile && typeof existingWatched.ratingsByProfile === "object") {
@@ -7098,7 +7133,7 @@
 
       if (!Array.isArray(activeProfile.watched)) activeProfile.watched = [];
       const activeExisting = activeProfile.watched.find(
-        w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+        w => getCanonicalMediaKey(w.title, w.type, w.year) === itemKey
       );
 
       if (activeExisting) {
@@ -7125,7 +7160,7 @@
         appState.profiles.forEach(prof => {
           if (prof.id === activeProfile.id || !areProfilesInSameHousehold(activeProfile, prof)) return;
           const peerEntry = (prof.watched || []).find(
-            w => (w.title || "").trim().toLowerCase() === normTitle && (w.type || "").trim().toLowerCase() === normType
+            w => getCanonicalMediaKey(w.title, w.type, w.year) === itemKey
           );
           if (peerEntry) {
             peerEntry.scope = "household";
@@ -7142,15 +7177,13 @@
       const refItem = findMediaItemById(referenceItemId);
       if (!refItem) return;
 
-      const normTitle = (refItem.title || "").trim().toLowerCase();
-      const normType = (refItem.type || "").trim().toLowerCase();
+      const itemKey = getCanonicalMediaKey(refItem.title, refItem.type, refItem.year);
 
       let isHouseholdShared = (refItem.scope || "household") === "household";
       appState.profiles.forEach(p => {
         if (!areProfilesInSameHousehold(activeProfile, p)) return;
         const match = (p.watched || []).find(
-          w => (w.title || "").trim().toLowerCase() === normTitle &&
-               (w.type || "").trim().toLowerCase() === normType &&
+          w => getCanonicalMediaKey(w.title, w.type, w.year) === itemKey &&
                (w.scope || "household") === "household"
         );
         if (match) isHouseholdShared = true;
@@ -7185,7 +7218,7 @@
       const infoModal = document.getElementById("infoMediaModal");
       if (infoModal && infoModal.classList.contains("open")) {
         const updatedConsolidated = getConsolidatedHouseholdWatched().find(
-          item => (item.title || "").trim().toLowerCase() === normTitle && (item.type || "").trim().toLowerCase() === normType
+          item => getCanonicalMediaKey(item.title, item.type, item.year) === itemKey
         );
         if (updatedConsolidated) showInfoModal(updatedConsolidated, true, true);
       }
@@ -7562,11 +7595,11 @@
             const prevItems = (page > 1 && imdbSearchState.query === rawQuery && imdbSearchState.type === typeFilter && imdbSearchState.year === effectiveYear)
               ? imdbSearchState.items
               : [];
-            const seenKeys = new Set(prevItems.map(i => i.imdbID || `${i.tmdbMediaType}:${i.tmdbId}`));
+            const seenKeys = new Set(prevItems.map(i => i.imdbID || `${i.tmdbMediaType}:${i.tmdbId}:${String(i.Year || "").slice(0, 4)}`));
             const mergedItems = [
               ...prevItems,
               ...rankedSearch.items.filter(i => {
-                const k = i.imdbID || `${i.tmdbMediaType}:${i.tmdbId}`;
+                const k = i.imdbID || `${i.tmdbMediaType}:${i.tmdbId}:${String(i.Year || "").slice(0, 4)}`;
                 return !seenKeys.has(k);
               })
             ];
@@ -8148,7 +8181,7 @@
       const map = new Map();
       [...(remoteList || []), ...(localList || [])].forEach(item => {
         if (!item || !item.title) return;
-        const key = getCanonicalMediaKey(item.title, item.type);
+        const key = getCanonicalMediaKey(item.title, item.type, item.year);
         const existing = map.get(key);
         if (!existing) { map.set(key, { ...item }); return; }
         const localTs = item.updatedAt || "";
@@ -8791,12 +8824,12 @@
       const item = findMediaItemById(itemId);
       if (!activeProfile || !item) return;
 
-      const key = getCanonicalMediaKey(item.title, item.type);
+      const key = getCanonicalMediaKey(item.title, item.type, item.year);
       const scope = item.scope || "household";
       appState.profiles.forEach(prof => {
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
         if (scope === "household" || prof.id === activeProfile.id) {
-          prof.watched = (prof.watched || []).filter(w => getCanonicalMediaKey(w.title, w.type) !== key);
+          prof.watched = (prof.watched || []).filter(w => getCanonicalMediaKey(w.title, w.type, w.year) !== key);
         }
       });
 
@@ -8806,7 +8839,7 @@
       delete restored.ratingsByProfile;
       activeProfile.library.unshift(restored);
 
-      recordMediaTransition(item.title, item.type, "library", scope);
+      recordMediaTransition(item.title, item.type, "library", scope, item.year);
       saveStateToLocalStorage(false, true);
       populateGenreDropdowns();
       renderLibrary();
@@ -8873,14 +8906,14 @@
       const item = findMediaItemById(id);
       const activeProfile = getActiveProfile();
       if (item && activeProfile) {
-        const key = getCanonicalMediaKey(item.title, item.type);
+        const key = getCanonicalMediaKey(item.title, item.type, item.year);
         appState.profiles.forEach(prof => {
           if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-          prof.library = (prof.library || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
-          prof.watched = (prof.watched || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
-          prof.upcoming = (prof.upcoming || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type) !== key);
+          prof.library = (prof.library || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
+          prof.watched = (prof.watched || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
+          prof.upcoming = (prof.upcoming || []).filter(i => i.id !== id && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
         });
-        recordMediaTransition(item.title, item.type, "deleted", "household");
+        recordMediaTransition(item.title, item.type, "deleted", "household", item.year);
         saveStateToLocalStorage(false, true);
         populateGenreDropdowns();
         renderLibrary();
@@ -8949,6 +8982,10 @@
         newEntry.ukReleaseDate = ukReleaseDate;
         newEntry.upcomingSeason = upcomingSeason;
         if (!Array.isArray(activeProfile.upcoming)) activeProfile.upcoming = [];
+        const targetCanonKey = getCanonicalMediaKey(title, type, year);
+        activeProfile.upcoming = activeProfile.upcoming.filter(
+          existingItem => getCanonicalMediaKey(existingItem.title, existingItem.type, existingItem.year) !== targetCanonKey
+        );
         activeProfile.upcoming.unshift(newEntry);
       } else {
         if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
@@ -8957,7 +8994,7 @@
           existingItem => getCanonicalMediaKey(existingItem.title, existingItem.type, existingItem.year) !== targetCanonKey
         );
         activeProfile.library.unshift(newEntry);
-        recordMediaTransition(title, type, "library", scope);
+        recordMediaTransition(title, type, "library", scope, year);
       }
 
       saveStateToLocalStorage(false, true);
@@ -9612,7 +9649,7 @@
       if (!item._tmdbSeasonsMeta) item._tmdbSeasonsMeta = {};
       if (Array.isArray(item._tmdbSeasonsMeta[seasonNum]) && item._tmdbSeasonsMeta[seasonNum].length > 0) return;
 
-      const cacheKey = `${getCanonicalMediaKey(item.title, "TV Show")}::s${seasonNum}`;
+      const cacheKey = `${getCanonicalMediaKey(item.title, "TV Show", item.year)}::s${seasonNum}`;
       if (tvSeasonsMemoryCache[cacheKey]) {
         const cached = tvSeasonsMemoryCache[cacheKey];
         if (cached.totalSeasons) item._tmdbTotalSeasons = cached.totalSeasons;
@@ -9718,7 +9755,7 @@
     function syncTvProgressAcrossHousehold(sourceItem) {
       if (!sourceItem) return;
       const activeProfile = getActiveProfile();
-      const canonKey = getCanonicalMediaKey(sourceItem.title, sourceItem.type);
+      const canonKey = getCanonicalMediaKey(sourceItem.title, sourceItem.type, sourceItem.year);
       const nowIso = new Date().toISOString();
 
       const cleanSeasons = Array.from(new Set((sourceItem.watchedSeasons || []).map(Number).filter(n => n > 0))).sort((a, b) => a - b);
@@ -9739,7 +9776,7 @@
         if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
         ["library", "watched"].forEach(listName => {
           (prof[listName] || []).forEach(entry => {
-            if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type) === canonKey) {
+            if (entry.id === sourceItem.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonKey) {
               entry.watchedSeasons = [...cleanSeasons];
               entry.watchedEpisodes = JSON.parse(JSON.stringify(cleanEpisodes));
               if (sourceItem._tmdbTotalSeasons) entry._tmdbTotalSeasons = sourceItem._tmdbTotalSeasons;
@@ -9905,11 +9942,12 @@
                 if (!detail || detail.Response !== "True") return;
                 const isTv = detail.Type === "series";
                 const type = isTv ? "TV Show" : "Movie";
+                const yearVal = String(detail.Year || "").slice(0, 4) || String(new Date().getFullYear());
                 const item = {
                   id: Number(`${isTv ? 2 : 1}${String(detail.imdbID || "").replace(/\D/g, "").slice(0, 8) || Date.now()}`),
                   title: detail.Title,
                   type,
-                  year: String(detail.Year || "").slice(0, 4) || String(new Date().getFullYear()),
+                  year: yearVal,
                   length: isTv ? "TV Series" : (detail.Runtime && detail.Runtime !== "N/A" ? detail.Runtime : "Feature Film"),
                   age: isTv ? "15" : "12A",
                   genres: detail.Genre && detail.Genre !== "N/A" ? detail.Genre.split(",").map(g => normalizeGenreLabel(g)) : ["Drama"],
@@ -9922,7 +9960,7 @@
                   matchReason: uq.reason
                 };
                 if (isItemAllowedInSuggestions(item, taste, localSeen)) {
-                  localSeen.add(getCanonicalMediaKey(item.title, item.type));
+                  localSeen.add(getCanonicalMediaKey(item.title, item.type, item.year));
                   candidates.push(item);
                 }
               } catch (e) {}
@@ -9938,11 +9976,12 @@
           if (!detail || detail.Response !== "True") return;
           const isTv = detail.Type === "series";
           const type = isTv ? "TV Show" : "Movie";
+          const yearVal = String(detail.Year || "").slice(0, 4) || String(new Date().getFullYear());
           const item = {
             id: Number(`${isTv ? 2 : 1}${String(detail.imdbID || "").replace(/\D/g, "").slice(0, 8) || Date.now()}`),
             title: detail.Title,
             type,
-            year: String(detail.Year || "").slice(0, 4) || String(new Date().getFullYear()),
+            year: yearVal,
             length: isTv ? "TV Series" : (detail.Runtime && detail.Runtime !== "N/A" ? detail.Runtime : "Feature Film"),
             age: isTv ? "15" : "12A",
             genres: detail.Genre && detail.Genre !== "N/A" ? detail.Genre.split(",").map(g => normalizeGenreLabel(g)) : ["Drama"],
@@ -9955,7 +9994,7 @@
             matchReason: seed.reason
           };
           if (isItemAllowedInSuggestions(item, taste, localSeen)) {
-            localSeen.add(getCanonicalMediaKey(item.title, item.type));
+            localSeen.add(getCanonicalMediaKey(item.title, item.type, item.year));
             candidates.push(item);
           }
         } catch (e) {}
@@ -10008,7 +10047,7 @@
             recs.slice(0, 8).forEach(r => {
               const normalized = normalizeTmdbCandidateToMediaItem(r, seed.mediaType, `Because you like ${seed.title}`);
               if (normalized && isItemAllowedInSuggestions(normalized, taste, seenCurated)) {
-                seenCurated.add(getCanonicalMediaKey(normalized.title, normalized.type));
+                seenCurated.add(getCanonicalMediaKey(normalized.title, normalized.type, normalized.year));
                 curatedCandidates.push(normalized);
               }
             });
@@ -10029,14 +10068,14 @@
         (discMovies?.results || []).forEach(r => {
           const item = normalizeTmdbCandidateToMediaItem(r, "movie", topGenreBanner);
           if (item && isItemAllowedInSuggestions(item, taste, seenCurated)) {
-            seenCurated.add(getCanonicalMediaKey(item.title, item.type));
+            seenCurated.add(getCanonicalMediaKey(item.title, item.type, item.year));
             curatedCandidates.push(item);
           }
         });
         (discTv?.results || []).forEach(r => {
           const item = normalizeTmdbCandidateToMediaItem(r, "tv", topGenreBanner);
           if (item && isItemAllowedInSuggestions(item, taste, seenCurated)) {
-            seenCurated.add(getCanonicalMediaKey(item.title, item.type));
+            seenCurated.add(getCanonicalMediaKey(item.title, item.type, item.year));
             curatedCandidates.push(item);
           }
         });
@@ -10044,14 +10083,14 @@
         if (curatedCandidates.length < 4) {
           const omdbCuratedFallback = await fetchOmdbFallbackSuggestions(taste, seenCurated, "curated");
           omdbCuratedFallback.forEach(item => {
-            const k = getCanonicalMediaKey(item.title, item.type);
+            const k = getCanonicalMediaKey(item.title, item.type, item.year);
             if (!seenCurated.has(k)) { seenCurated.add(k); curatedCandidates.push(item); }
           });
         }
 
         if (curatedCandidates.length < 4) {
           getOfflineCatalogFallbackSuggestions(taste, seenCurated, "curated").forEach(item => {
-            const k = getCanonicalMediaKey(item.title, item.type);
+            const k = getCanonicalMediaKey(item.title, item.type, item.year);
             if (!seenCurated.has(k)) { seenCurated.add(k); curatedCandidates.push(item); }
           });
         }
@@ -10070,19 +10109,19 @@
         ]);
 
         const trendingCandidates = [];
-        const seenTrending = new Set(selectedCurated.map(i => getCanonicalMediaKey(i.title, i.type)));
+        const seenTrending = new Set(selectedCurated.map(i => getCanonicalMediaKey(i.title, i.type, i.year)));
 
         (trendMovies?.results || []).forEach(r => {
           const item = normalizeTmdbCandidateToMediaItem(r, "movie", "Trending Release");
           if (item && isItemAllowedInSuggestions(item, taste, seenTrending)) {
-            seenTrending.add(getCanonicalMediaKey(item.title, item.type));
+            seenTrending.add(getCanonicalMediaKey(item.title, item.type, item.year));
             trendingCandidates.push(item);
           }
         });
         (trendTv?.results || []).forEach(r => {
           const item = normalizeTmdbCandidateToMediaItem(r, "tv", "Trending Series");
           if (item && isItemAllowedInSuggestions(item, taste, seenTrending)) {
-            seenTrending.add(getCanonicalMediaKey(item.title, item.type));
+            seenTrending.add(getCanonicalMediaKey(item.title, item.type, item.year));
             trendingCandidates.push(item);
           }
         });
@@ -10092,14 +10131,14 @@
           (weekM?.results || []).forEach(r => {
             const item = normalizeTmdbCandidateToMediaItem(r, "movie", "Trending Release");
             if (item && isItemAllowedInSuggestions(item, taste, seenTrending)) {
-              seenTrending.add(getCanonicalMediaKey(item.title, item.type));
+              seenTrending.add(getCanonicalMediaKey(item.title, item.type, item.year));
               trendingCandidates.push(item);
             }
           });
           (weekT?.results || []).forEach(r => {
             const item = normalizeTmdbCandidateToMediaItem(r, "tv", "Trending Series");
             if (item && isItemAllowedInSuggestions(item, taste, seenTrending)) {
-              seenTrending.add(getCanonicalMediaKey(item.title, item.type));
+              seenTrending.add(getCanonicalMediaKey(item.title, item.type, item.year));
               trendingCandidates.push(item);
             }
           });
@@ -10108,14 +10147,14 @@
         if (trendingCandidates.length < 4) {
           const omdbTrendingFallback = await fetchOmdbFallbackSuggestions(taste, seenTrending, "trending");
           omdbTrendingFallback.forEach(item => {
-            const k = getCanonicalMediaKey(item.title, item.type);
+            const k = getCanonicalMediaKey(item.title, item.type, item.year);
             if (!seenTrending.has(k)) { seenTrending.add(k); trendingCandidates.push(item); }
           });
         }
 
         if (trendingCandidates.length < 4) {
           getOfflineCatalogFallbackSuggestions(taste, seenTrending, "trending").forEach(item => {
-            const k = getCanonicalMediaKey(item.title, item.type);
+            const k = getCanonicalMediaKey(item.title, item.type, item.year);
             if (!seenTrending.has(k)) { seenTrending.add(k); trendingCandidates.push(item); }
           });
         }
@@ -10136,7 +10175,7 @@
         console.warn("Personalized suggestion generation failed:", err);
         const taste = buildUserTasteProfile();
         const fallbackCurated = pickBalancedQuartet(getOfflineCatalogFallbackSuggestions(taste, new Set(), "curated"));
-        const seenFallback = new Set(fallbackCurated.map(i => getCanonicalMediaKey(i.title, i.type)));
+        const seenFallback = new Set(fallbackCurated.map(i => getCanonicalMediaKey(i.title, i.type, i.year)));
         const fallbackTrending = pickBalancedQuartet(getOfflineCatalogFallbackSuggestions(taste, seenFallback, "trending"));
         appState.suggestedCurated = fallbackCurated;
         appState.suggestedNewReleases = fallbackTrending;
@@ -10170,7 +10209,7 @@
         addedByProfileName: activeProfile.name,
         updatedAt: new Date().toISOString()
       });
-      recordMediaTransition(item.title, item.type, "library", "household");
+      recordMediaTransition(item.title, item.type, "library", "household", item.year);
       saveStateToLocalStorage(false, true);
       populateGenreDropdowns();
       renderLibrary();
@@ -10191,7 +10230,7 @@
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
         (prof.upcoming || []).forEach(item => {
           if (!item || !item.title) return;
-          const key = getCanonicalMediaKey(item.title, item.type);
+          const key = getCanonicalMediaKey(item.title, item.type, item.year);
           if (!byKey.has(key) || prof.id === activeProfile.id) {
             byKey.set(key, { ...item, addedByProfileName: item.addedByProfileName || prof.name });
           }
@@ -10205,10 +10244,10 @@
       const item = findMediaItemById(itemId);
       if (!activeProfile || !item) return;
 
-      const key = getCanonicalMediaKey(item.title, item.type);
+      const key = getCanonicalMediaKey(item.title, item.type, item.year);
       (appState.profiles || []).forEach(prof => {
         if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-        prof.upcoming = (prof.upcoming || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type) !== key);
+        prof.upcoming = (prof.upcoming || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
       });
 
       const promoted = { ...item, id: Date.now(), scope: item.scope || "household", updatedAt: new Date().toISOString() };
@@ -10217,7 +10256,7 @@
       if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
       activeProfile.library.unshift(promoted);
 
-      recordMediaTransition(item.title, item.type, "library", promoted.scope);
+      recordMediaTransition(item.title, item.type, "library", promoted.scope, item.year);
       saveStateToLocalStorage(false, true);
       populateGenreDropdowns();
       renderUpcoming();
