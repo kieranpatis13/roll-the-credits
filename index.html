@@ -603,7 +603,77 @@
 
     .randomizer-wrapper { max-width: min(860px, 100%); margin: clamp(16px, 3vh, 36px) auto; text-align: center; }
     .randomizer-card { background: linear-gradient(180deg, rgba(17, 21, 29, 0.96) 0%, rgba(12, 15, 22, 0.98) 100%); border-radius: var(--radius-lg); padding: clamp(22px, 3.5vw, 44px) clamp(16px, 3.5vw, 36px); border: 1px solid var(--border-color); box-shadow: var(--shadow-card); position: relative; overflow: hidden; }
-    .randomizer-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--brand), var(--accent)); }
+    .randomizer-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--brand), var(--accent)); z-index: 3; }
+    .randomizer-backdrop {
+      position: absolute;
+      inset: -24px;
+      background-size: cover;
+      background-position: center 22%;
+      filter: blur(8px) saturate(1.22) brightness(0.48);
+      transform: scale(1.08);
+      opacity: 0;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .randomizer-backdrop.visible {
+      opacity: 0.72;
+      transform: scale(1.12);
+    }
+    .randomizer-backdrop-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 14, 20, 0.68) 0%, rgba(11, 14, 20, 0.84) 55%, rgba(11, 14, 20, 0.94) 100%);
+      opacity: 0;
+      transition: opacity 0.55s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .randomizer-backdrop-scrim.visible { opacity: 1; }
+    .randomizer-card > :not(.randomizer-backdrop):not(.randomizer-backdrop-scrim) {
+      position: relative;
+      z-index: 2;
+    }
+    :root[data-theme="light"] .randomizer-backdrop.visible {
+      opacity: 0.34;
+      filter: blur(8px) saturate(1.16) brightness(0.92);
+    }
+    :root[data-theme="light"] .randomizer-backdrop-scrim {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.82) 60%, rgba(248, 245, 240, 0.95) 100%);
+    }
+    .page-poster-backdrop {
+      position: fixed;
+      inset: -32px;
+      background-size: cover;
+      background-position: center 22%;
+      filter: blur(12px) saturate(1.18) brightness(0.38);
+      transform: scale(1.06);
+      opacity: 0;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: -2;
+    }
+    .page-poster-backdrop.visible {
+      opacity: 0.78;
+      transform: scale(1.1);
+    }
+    .page-poster-backdrop-scrim {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 35%, rgba(7, 9, 13, 0.45) 0%, rgba(7, 9, 13, 0.88) 75%, rgba(7, 9, 13, 0.96) 100%);
+      opacity: 0;
+      transition: opacity 0.7s ease;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .page-poster-backdrop-scrim.visible { opacity: 1; }
+    :root[data-theme="light"] .page-poster-backdrop.visible {
+      opacity: 0.28;
+      filter: blur(12px) saturate(1.12) brightness(0.95);
+    }
+    :root[data-theme="light"] .page-poster-backdrop-scrim {
+      background: radial-gradient(ellipse at 50% 35%, rgba(244, 241, 236, 0.45) 0%, rgba(244, 241, 236, 0.88) 78%, rgba(244, 241, 236, 0.97) 100%);
+    }
     .randomizer-title { font-size: 30px; font-weight: 800; margin-bottom: 8px; }
     .randomizer-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
     .randomizer-selector { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
@@ -613,6 +683,43 @@
     .selector-option.active { border-color: var(--brand); background-color: rgba(229, 9, 20, 0.12); box-shadow: 0 0 20px rgba(229, 9, 20, 0.15); }
     .selector-option.active i { color: var(--brand); }
     .selector-title { font-weight: 700; font-size: 13px; }
+
+    .randomizer-filters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 auto 24px auto;
+      padding: 14px;
+      background-color: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      text-align: left;
+    }
+    .randomizer-filter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .randomizer-filter-item .filter-label {
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+    .randomizer-filter-item .form-select {
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      background-color: var(--bg-base);
+      border-color: var(--border-color);
+    }
+    :root[data-theme="light"] .randomizer-filters-grid {
+      background-color: rgba(20, 24, 33, 0.03);
+    }
 
     .roulette-container { min-height: 120px; border-radius: var(--radius-md); background-color: rgba(0, 0, 0, 0.42); border: 1px solid var(--border-color); margin-bottom: 24px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .roulette-placeholder { font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
@@ -914,6 +1021,7 @@
       .randomizer-card { padding: 20px 14px; }
       .randomizer-title { font-size: 22px; }
       .randomizer-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+      .randomizer-filters-grid { grid-template-columns: 1fr; gap: 10px; padding: 12px; margin-bottom: 16px; }
       .selector-option { max-width: none; padding: 11px 8px; }
       .roulette-result-card { flex-wrap: wrap; gap: 10px; }
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1096,6 +1204,8 @@
 <body>
 
   <!-- Cinematic Opening Splash Screen -->
+  <div id="pagePosterBackdrop" class="page-poster-backdrop" aria-hidden="true"></div>
+  <div id="pagePosterBackdropScrim" class="page-poster-backdrop-scrim" aria-hidden="true"></div>
   <div id="openingSplashScreen" class="splash-screen" onclick="dismissOpeningSplash()">
     <div class="splash-spotlight"></div>
     <div class="splash-content">
@@ -1550,7 +1660,9 @@
       <!-- 3. RANDOMIZER VIEW -->
       <section id="view-randomizer" class="app-view active">
         <div class="randomizer-wrapper">
-          <div class="randomizer-card">
+          <div class="randomizer-card" id="randomizerCard">
+            <div class="randomizer-backdrop" id="randomizerBackdrop" aria-hidden="true"></div>
+            <div class="randomizer-backdrop-scrim" id="randomizerBackdropScrim" aria-hidden="true"></div>
             <h2 class="randomizer-title">What to Watch?</h2>
             <p class="randomizer-subtitle">Your one-stop shop when you don't know what to watch.</p>
 
@@ -1573,18 +1685,25 @@
               </div>
             </div>
 
-            <div style="margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px;">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-users" style="color: var(--accent);"></i> Watchlist:</span>
-                <select id="randomizerScopeSelect" class="form-select" style="background-color: var(--bg-base); min-width: 165px; border-color: var(--border-color);" onchange="selectRandomScope(this.value)">
+            <div class="randomizer-filters-grid">
+              <div class="randomizer-filter-item">
+                <label class="filter-label" for="randomizerSourceSelect"><i class="fa-solid fa-layer-group" style="color: var(--accent);"></i> Source</label>
+                <select id="randomizerSourceSelect" class="form-select" onchange="selectRandomSource(this.value)">
+                  <option value="backlog">Backlog</option>
+                  <option value="library">Library</option>
+                </select>
+              </div>
+              <div class="randomizer-filter-item">
+                <label class="filter-label" for="randomizerScopeSelect"><i class="fa-solid fa-users" style="color: var(--accent);"></i> Watchlist</label>
+                <select id="randomizerScopeSelect" class="form-select" onchange="selectRandomScope(this.value)">
                   <option value="all">All Watchlists</option>
                   <option value="household">Household (Shared)</option>
                   <option value="private">Private (Just Me)</option>
                 </select>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="filter-label" style="font-size: 13px;"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> Genre limit:</span>
-                <select id="randomizerGenreSelect" class="form-select" style="background-color: var(--bg-base); min-width: 160px; border-color: var(--border-color);">
+              <div class="randomizer-filter-item">
+                <label class="filter-label" for="randomizerGenreSelect"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> Genre Limit</label>
+                <select id="randomizerGenreSelect" class="form-select">
                   <option value="all">All Genres</option>
                 </select>
               </div>
@@ -2064,6 +2183,7 @@
       </div>
       <div style="display: flex; gap: 16px;">
         <span class="stats-item" id="statsLibraryCount"><i class="fa-solid fa-clapperboard"></i> 0 Backlog Titles</span>
+        <span class="stats-item" id="statsPersonalLibraryCount"><i class="fa-solid fa-book-bookmark"></i> 0 Library</span>
         <span class="stats-item" id="statsWatchedCount"><i class="fa-solid fa-eye"></i> 0 Watched</span>
       </div>
     </footer>
@@ -2864,6 +2984,7 @@
         suggestedCurated: [],
         suggestedNewReleases: [],
         randomType: "all",
+        randomSource: "backlog",
         randomScope: "all",
         insightsScope: "household",
         editingMediaId: null,
@@ -3948,10 +4069,13 @@
 
     function updateGlobalStats() {
       const libCountEl = document.getElementById("statsLibraryCount");
+      const personalLibCountEl = document.getElementById("statsPersonalLibraryCount");
       const watchedCountEl = document.getElementById("statsWatchedCount");
       const libCount = getHouseholdLibrary().length;
+      const personalLibCount = getPersonalLibraryItems().length;
       const watchedCount = getConsolidatedHouseholdWatched().length;
       if (libCountEl) libCountEl.innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${libCount} Backlog Title${libCount === 1 ? "" : "s"}`;
+      if (personalLibCountEl) personalLibCountEl.innerHTML = `<i class="fa-solid fa-book-bookmark"></i> ${personalLibCount} Library`;
       if (watchedCountEl) watchedCountEl.innerHTML = `<i class="fa-solid fa-eye"></i> ${watchedCount} Watched`;
     }
 
@@ -6236,15 +6360,30 @@
       if (sel && sel.value !== normalized) sel.value = normalized;
     }
 
+    function selectRandomSource(sourceVal) {
+      const normalized = sourceVal === "library" ? "library" : "backlog";
+      appState.randomSource = normalized;
+      const sel = document.getElementById("randomizerSourceSelect");
+      if (sel && sel.value !== normalized) sel.value = normalized;
+      const scopeSel = document.getElementById("randomizerScopeSelect");
+      if (scopeSel) {
+        scopeSel.disabled = normalized === "library";
+        scopeSel.style.opacity = normalized === "library" ? "0.5" : "1";
+      }
+    }
+
     function buildRandomizerCandidatePool() {
-      const libraryItems = getHouseholdLibrary();
+      const selectedSource = document.getElementById("randomizerSourceSelect")?.value || appState.randomSource || "backlog";
+      const sourceItems = selectedSource === "library" ? getPersonalLibraryItems() : getHouseholdLibrary();
       const selectedType = appState.randomType || "all";
       const selectedScope = document.getElementById("randomizerScopeSelect")?.value || appState.randomScope || "all";
       const selectedGenre = document.getElementById("randomizerGenreSelect")?.value || "all";
 
-      const filtered = libraryItems.filter(item => {
-        const itemScope = item.scope || "household";
-        if (selectedScope !== "all" && itemScope !== selectedScope) return false;
+      const filtered = sourceItems.filter(item => {
+        if (selectedSource === "backlog") {
+          const itemScope = item.scope || "household";
+          if (selectedScope !== "all" && itemScope !== selectedScope) return false;
+        }
 
         if (selectedGenre !== "all") {
           const itemGenres = Array.isArray(item.genres) ? item.genres : String(item.genres || "").split(",").map(g => g.trim());
@@ -6293,6 +6432,8 @@
       const resultDuration = document.getElementById("resultDuration");
       const resultGenre = document.getElementById("resultGenre");
       const markWatchedBtn = document.getElementById("btnRouletteMarkWatched");
+      const backdropEl = document.getElementById("randomizerBackdrop");
+      const backdropScrimEl = document.getElementById("randomizerBackdropScrim");
 
       if (!winnerEntry || !winnerEntry.pick || !resultCard) return;
       const item = winnerEntry.pick;
@@ -6300,9 +6441,25 @@
       if (placeholder) placeholder.style.display = "none";
       if (spinning) spinning.style.display = "none";
 
+      const resolvedPosterUrl = getPoster(item.poster, item.title);
+      if (backdropEl && backdropScrimEl) {
+        const safeUrl = String(resolvedPosterUrl || "").replace(/'/g, "%27");
+        backdropEl.style.backgroundImage = safeUrl ? `url('${safeUrl}')` : "none";
+        backdropEl.classList.toggle("visible", Boolean(safeUrl));
+        backdropScrimEl.classList.toggle("visible", Boolean(safeUrl));
+      }
+      const pageBackdropEl = document.getElementById("pagePosterBackdrop");
+      const pageScrimEl = document.getElementById("pagePosterBackdropScrim");
+      if (pageBackdropEl && pageScrimEl) {
+        const safeUrl = String(resolvedPosterUrl || "").replace(/'/g, "%27");
+        pageBackdropEl.style.backgroundImage = safeUrl ? `url('${safeUrl}')` : "none";
+        pageBackdropEl.classList.toggle("visible", Boolean(safeUrl));
+        pageScrimEl.classList.toggle("visible", Boolean(safeUrl));
+      }
+
       if (resultPoster) {
         resultPoster.dataset.fallbackApplied = "";
-        resultPoster.src = getPoster(item.poster, item.title);
+        resultPoster.src = resolvedPosterUrl;
         resultPoster.onclick = (e) => { e.stopPropagation(); openPosterLightbox(resultPoster.src, item.title); };
       }
       if (resultTitle) resultTitle.textContent = item.title;
@@ -6360,9 +6517,17 @@
       const placeholder = document.getElementById("roulettePlaceholder");
       const spinning = document.getElementById("rouletteSpinning");
       const resultCard = document.getElementById("rouletteResult");
+      const backdropEl = document.getElementById("randomizerBackdrop");
+      const backdropScrimEl = document.getElementById("randomizerBackdropScrim");
+      const pageBackdropEl = document.getElementById("pagePosterBackdrop");
+      const pageScrimEl = document.getElementById("pagePosterBackdropScrim");
 
       if (placeholder) placeholder.style.display = "none";
       if (resultCard) resultCard.style.display = "none";
+      if (backdropEl) backdropEl.classList.remove("visible");
+      if (backdropScrimEl) backdropScrimEl.classList.remove("visible");
+      if (pageBackdropEl) pageBackdropEl.classList.remove("visible");
+      if (pageScrimEl) pageScrimEl.classList.remove("visible");
       if (spinning) { spinning.style.display = "block"; spinning.textContent = pool[0].pick.title; }
 
       isRandomizingSpin = true;
@@ -10933,6 +11098,7 @@
       saveStateToLocalStorage(false, true);
       renderWatched();
       renderPersonalLibrary();
+      updateGlobalStats();
 
       showToast(
         added
