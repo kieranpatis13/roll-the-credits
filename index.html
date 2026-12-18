@@ -488,9 +488,9 @@
     .btn-secondary:hover { background-color: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.1); }
 
     .btn-accent { background-color: var(--accent); color: #000; font-weight: 700; }
-    .btn-accent:hover { filter: brightness(1.1); transform: translateY(-1px); }
-
-    .unified-toolbar { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 18px auto; max-width: 960px; flex-wrap: wrap; }
+    .unified-toolbar { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 18px auto; max-width: 960px; flex-wrap: wrap; position: sticky; top: var(--sticky-toolbar-top, 76px); z-index: 85; padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid transparent; transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease; }
+    .unified-toolbar.is-floating { background: rgba(17, 21, 29, 0.88); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-color: var(--border-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+    :root[data-theme="light"] .unified-toolbar.is-floating { background: rgba(255, 255, 255, 0.9); border-color: rgba(15, 23, 42, 0.14); box-shadow: 0 10px 26px rgba(20, 24, 33, 0.12); }
     .unified-toolbar .search-input-wrapper { flex: 1 1 300px; min-width: 220px; }
     .toolbar-controls-cluster { display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
 
@@ -996,7 +996,7 @@
       .section-actions-group { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .section-actions-group .btn { width: 100%; justify-content: center; min-height: 38px; padding: 8px 10px; }
       .section-actions-group .btn:only-child { grid-column: 1 / -1; width: 100%; max-width: 100%; white-space: nowrap; }
-      .unified-toolbar { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+      .unified-toolbar { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; padding: 8px; }
       .unified-toolbar .search-input-wrapper { width: 100%; min-width: 0; }
       .toolbar-controls-cluster { width: 100%; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
       .toolbar-controls-cluster .form-select { width: 100%; min-width: 0; font-size: 14px; padding: 8px 10px; }
@@ -9824,7 +9824,9 @@
     function findCollectionGroupByKey(colKey, isWatched = false) {
       const normalizedKey = normalizeCollectionKey(colKey);
       if (!normalizedKey) return null;
-      const sourceItems = isWatched ? getConsolidatedHouseholdWatched() : getHouseholdLibrary();
+      const sourceItems = isWatched === "personal"
+        ? getPersonalLibraryItems()
+        : (isWatched ? getConsolidatedHouseholdWatched() : getHouseholdLibrary());
       const matchingItems = sortItemsForCollection(
         sourceItems.filter(i => normalizeCollectionKey(i.collection) === normalizedKey),
         normalizedKey
@@ -9845,10 +9847,11 @@
       const avgRating = ratedItems.length > 0 ? ratedItems.reduce((sum, i) => sum + (i._avgRating || 0), 0) / ratedItems.length : 0;
 
       return {
-        id: `${isWatched ? "watched-" : ""}collection-${normalizedKey.replace(/\s+/g, "-")}`,
+        id: `${isWatched === "personal" ? "personal-" : (isWatched ? "watched-" : "")}collection-${normalizedKey.replace(/\s+/g, "-")}`,
         title: `${displayColName} Collection`,
         isCollection: true,
-        isWatchedCollection: isWatched,
+        isWatchedCollection: isWatched === true,
+        isPersonalCollection: isWatched === "personal",
         collectionName: displayColName,
         collectionKey: normalizedKey,
         items: [...matchingItems],
@@ -11157,16 +11160,76 @@
 
       const allItems = getPersonalLibraryItems();
       const filteredList = allItems.filter(item => {
+        const colName = formatCollectionDisplayName(item.collection);
         const matchesSource = sourceFilter === "all" || item._privateSource === sourceFilter;
         const matchesSearch = !searchQuery ||
           item.title.toLowerCase().includes(searchQuery) ||
-          (item.collection || "").toLowerCase().includes(searchQuery) ||
+          (colName && colName.toLowerCase().includes(searchQuery)) ||
           (item.desc || "").toLowerCase().includes(searchQuery) ||
           (Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "")).toLowerCase().includes(searchQuery);
         return matchesSource && matchesSearch;
       });
 
       filteredList.sort((a, b) => {
+        if (sortBy === "title-asc") return a.title.localeCompare(b.title);
+        if (sortBy === "title-desc") return b.title.localeCompare(a.title);
+        if (sortBy === "year-desc") return (parseInt(String(b.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(a.year || "0").slice(0, 4), 10) || 0);
+        if (sortBy === "year-asc") return (parseInt(String(a.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(b.year || "0").slice(0, 4), 10) || 0);
+        return 0;
+      });
+
+      const groupedList = [];
+      const collectionsMap = {};
+
+      filteredList.forEach(item => {
+        const colKey = normalizeCollectionKey(item.collection);
+        if (colKey) {
+          const displayColName = formatCollectionDisplayName(item.collection);
+          if (!collectionsMap[colKey]) {
+            collectionsMap[colKey] = {
+              id: `personal-collection-${colKey.replace(/\s+/g, "-")}`,
+              title: `${displayColName} Collection`,
+              isCollection: true,
+              isPersonalCollection: true,
+              collectionName: displayColName,
+              collectionKey: colKey,
+              items: [],
+              poster: item.poster,
+              type: item.type,
+              year: item.year,
+              length: "Multiple Titles",
+              age: item.age || "12A",
+              genres: Array.isArray(item.genres) ? [...item.genres] : (item.genres || "").split(",").map(g => g.trim()).filter(Boolean),
+              platforms: [...(item.platforms || [])],
+              addedByProfileName: item.addedByProfileName || item.watchedByProfileName || "Profile Owner",
+              scope: "private"
+            };
+            groupedList.push(collectionsMap[colKey]);
+          }
+
+          const colGroup = collectionsMap[colKey];
+          colGroup.items.push(item);
+          colGroup.items = sortItemsForCollection(colGroup.items, colKey);
+          if (colGroup.items[0] && colGroup.items[0].poster) {
+            colGroup.poster = colGroup.items[0].poster;
+          }
+          const years = colGroup.items.map(i => parseInt(String(i.year || "0").slice(0, 4), 10)).filter(y => !isNaN(y) && y > 0);
+          if (years.length > 0) {
+            const minYear = Math.min(...years);
+            const maxYear = Math.max(...years);
+            colGroup.year = (minYear === maxYear) ? `${minYear}` : `${minYear} - ${maxYear}`;
+          }
+          if (item.platforms) {
+            item.platforms.forEach(plat => {
+              if (!colGroup.platforms.includes(plat)) colGroup.platforms.push(plat);
+            });
+          }
+        } else {
+          groupedList.push(item);
+        }
+      });
+
+      groupedList.sort((a, b) => {
         if (sortBy === "title-asc") return a.title.localeCompare(b.title);
         if (sortBy === "title-desc") return b.title.localeCompare(a.title);
         if (sortBy === "year-desc") return (parseInt(String(b.year || "0").slice(0, 4), 10) || 0) - (parseInt(String(a.year || "0").slice(0, 4), 10) || 0);
@@ -11183,7 +11246,7 @@
           : `${shownCount} of ${totalCount} Title${totalCount === 1 ? "" : "s"}`;
       }
 
-      if (filteredList.length === 0) {
+      if (groupedList.length === 0) {
         container.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
             <i class="fa-solid fa-book-bookmark empty-state-icon"></i>
@@ -11195,7 +11258,46 @@
       }
 
       const fragment = document.createDocumentFragment();
-      filteredList.forEach(item => {
+      groupedList.forEach(item => {
+        if (item.isCollection) {
+          const card = document.createElement("div");
+          card.className = "media-card";
+          card.onclick = () => showInfoModal(item, false);
+          const hasCustomOrder = hasCustomCollectionOrder(item.collectionKey);
+          const nextChronoTitle = item.items[0] ? item.items[0].title : "";
+
+          card.innerHTML = `
+            <div class="media-poster-wrapper">
+              <span class="media-badge-type">Collection</span>
+              <span class="media-badge-age">${escapeHTML(item.age)}</span>
+              <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            </div>
+            <div class="media-card-info">
+              <div>
+                <div class="media-title-row"><h4 class="media-title">${escapeHTML(item.title)}</h4></div>
+                <div class="media-meta-row">
+                  <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(item.year)}</span>
+                  <span><i class="fa-solid fa-layer-group"></i> ${item.items.length} Title${item.items.length === 1 ? "" : "s"}</span>
+                </div>
+                ${nextChronoTitle ? `
+                  <div style="font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Next in ${hasCustomOrder ? "custom" : "chronological"} order: ${escapeHTML(nextChronoTitle)}">
+                    <i class="fa-solid fa-forward-step" style="font-size: 10px;"></i> Next: ${escapeHTML(nextChronoTitle)}
+                  </div>
+                ` : ""}
+                <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}</div>
+                ${getPlatformBadgesHTML(item.platforms)}
+              </div>
+              <div class="card-actions-overlay">
+                <button type="button" class="btn-card-action btn-mark-watched" onclick="event.stopPropagation(); showInfoModal(findCollectionGroupByKey('${escapeHTML(item.collectionKey)}', 'personal'), false)">
+                  <i class="fa-solid fa-list-ol"></i> Open Collection (${item.items.length})
+                </button>
+              </div>
+            </div>
+          `;
+          fragment.appendChild(card);
+          return;
+        }
+
         const isRewatch = item._privateSource === "rewatch";
         const card = document.createElement("div");
         card.className = "media-card";
@@ -11561,6 +11663,43 @@
     } else {
       initializeApp();
     }
+
+    // Keeps the navigation header and search/filter/select toolbar floating smoothly on scroll
+    (function setupFloatingNavigationToolbar() {
+      function updateStickyOffsets() {
+        const header = document.querySelector(".app-header");
+        const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 64;
+        document.documentElement.style.setProperty("--sticky-toolbar-top", `${headerHeight + 8}px`);
+      }
+
+      function updateFloatingToolbars() {
+        const header = document.querySelector(".app-header");
+        const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 64;
+        const threshold = headerHeight + 10;
+
+        document.querySelectorAll(".unified-toolbar").forEach(toolbar => {
+          const rect = toolbar.getBoundingClientRect();
+          const parentView = toolbar.closest(".app-view");
+          const isVisibleView = !parentView || parentView.classList.contains("active");
+          const isFloating = isVisibleView && window.scrollY > 40 && rect.top <= threshold + 4;
+          toolbar.classList.toggle("is-floating", isFloating);
+        });
+      }
+
+      window.addEventListener("scroll", updateFloatingToolbars, { passive: true });
+      window.addEventListener("resize", () => {
+        updateStickyOffsets();
+        updateFloatingToolbars();
+      }, { passive: true });
+      window.addEventListener("load", () => {
+        updateStickyOffsets();
+        updateFloatingToolbars();
+      });
+      setTimeout(() => {
+        updateStickyOffsets();
+        updateFloatingToolbars();
+      }, 150);
+    })();
   </script>
 </body>
 </html>
