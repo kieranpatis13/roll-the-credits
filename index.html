@@ -2767,6 +2767,9 @@
                 <button type="button" id="infoActionBtn" class="pv-primary-cta">
                   <i class="fa-solid fa-play"></i> Mark Watched
                 </button>
+                <button type="button" id="infoAddToLibraryBtn" class="pv-circle-btn" style="display: none;" title="Add to Private Library" aria-label="Add to Private Library">
+                  <i class="fa-solid fa-book-bookmark"></i>
+                </button>
                 <button type="button" id="infoMoveToLibraryBtn" class="pv-circle-btn" style="display: none;" title="Move Back to Library" aria-label="Move Back to Library">
                   <i class="fa-solid fa-rotate-left"></i>
                 </button>
@@ -6629,7 +6632,35 @@
       });
 
       const collectionEntries = Array.from(collectionsMap.values()).map(group => {
-        group.items = sortItemsForCollection(group.items, group.colKey);
+        const sortedGroupItems = sortItemsForCollection(group.items, group.colKey);
+        const unwatchedItems = sortedGroupItems.filter(i => i._privateSource !== "rewatch");
+        const rewatchItems = sortedGroupItems
+          .filter(i => i._privateSource === "rewatch")
+          .sort((a, b) => {
+            const getWatchedTs = (entry) => {
+              const candidates = [
+                entry?.ratingUpdatedAt,
+                entry?.updatedAt,
+                entry?._activeMemberEntry?.updatedAt,
+                ...(Array.isArray(entry?._allEntries)
+                  ? entry._allEntries.flatMap(e => [e?.ratingUpdatedAt, e?.updatedAt])
+                  : [])
+              ].filter(Boolean);
+              let best = 0;
+              candidates.forEach(raw => {
+                const ms = Date.parse(String(raw));
+                if (!isNaN(ms) && ms > best) best = ms;
+              });
+              return best;
+            };
+            const tsDiff = getWatchedTs(b) - getWatchedTs(a);
+            if (tsDiff !== 0) return tsDiff;
+            return (Number(b?.id) || 0) - (Number(a?.id) || 0);
+          });
+        const orderedForRandomizer = selectedSource === "library"
+          ? [...unwatchedItems, ...rewatchItems]
+          : sortedGroupItems;
+        group.items = orderedForRandomizer;
         return { pick: group.items[0], collectionLabel: `${group.colName} Collection (#1 of ${group.items.length})` };
       });
 
@@ -7748,6 +7779,124 @@
         return;
       }
       selectedItems.forEach(item => moveWatchedBackToLibrary(item.id));
+      toggleLibrarySelectMode(false);
+    }
+
+    function openBulkCollectionModal() {
+      const selectedItems = getSelectedLibraryItems();
+      if (selectedItems.length === 0) {
+        showToast("Select at least one title first.", "info");
+        return;
+      }
+
+      const summaryEl = document.getElementById("bulkCollectionSummaryText");
+      if (summaryEl) {
+        summaryEl.textContent = `Assign ${selectedItems.length} selected title${selectedItems.length === 1 ? "" : "s"} to an existing or new collection.`;
+      }
+
+      const selectEl = document.getElementById("bulkCollectionSelect");
+      const newInput = document.getElementById("bulkCollectionNewInput");
+      if (selectEl) {
+        const allKnown = extractUniqueCollections([
+          ...getHouseholdLibrary(),
+          ...getHouseholdWatched(),
+          ...getHouseholdUpcoming()
+        ]);
+        let optionsHTML = `<option value="">Remove from Collection (Standalone)</option>`;
+        allKnown.forEach(col => {
+          optionsHTML += `<option value="${escapeHTML(col.label)}">${escapeHTML(col.label)} Collection</option>`;
+        });
+        optionsHTML += `<option value="__new__">+ Create New Collection...</option>`;
+        selectEl.innerHTML = optionsHTML;
+        selectEl.value = "";
+      }
+      if (newInput) {
+        newInput.value = "";
+        newInput.style.display = "none";
+      }
+
+      const modal = document.getElementById("bulkCollectionModal");
+      if (modal) {
+        modal.classList.add("open");
+        scrollModalBodyToTop("#bulkCollectionModal .modal-body");
+      }
+    }
+
+    function closeBulkCollectionModal() {
+      const modal = document.getElementById("bulkCollectionModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function handleBulkCollectionSelectChange(selectedValue) {
+      const newInput = document.getElementById("bulkCollectionNewInput");
+      if (!newInput) return;
+      if (selectedValue === "__new__") {
+        newInput.style.display = "block";
+        newInput.value = "";
+        newInput.focus();
+      } else {
+        newInput.style.display = "none";
+        newInput.value = "";
+      }
+    }
+
+    function applyBulkCollectionAssignment() {
+      const activeProfile = getActiveProfile();
+      const selectedItems = getSelectedLibraryItems();
+      if (!activeProfile || selectedItems.length === 0) {
+        closeBulkCollectionModal();
+        return;
+      }
+
+      const selectEl = document.getElementById("bulkCollectionSelect");
+      const newInput = document.getElementById("bulkCollectionNewInput");
+      const rawChoice = selectEl ? selectEl.value : "";
+      const targetCollection = rawChoice === "__new__"
+        ? formatCollectionDisplayName(newInput ? newInput.value : "")
+        : formatCollectionDisplayName(rawChoice);
+
+      if (rawChoice === "__new__" && !targetCollection) {
+        showToast("Enter a name for the new collection.", "error");
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      selectedItems.forEach(item => {
+        const canonKey = getCanonicalMediaKey(item.title, item.type, item.year);
+        (appState.profiles || []).forEach(prof => {
+          if (!areProfilesInSameHousehold(activeProfile, prof)) return;
+          ["library", "watched"].forEach(listName => {
+            (prof[listName] || []).forEach(entry => {
+              if (entry.id === item.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonKey) {
+                entry.collection = targetCollection;
+                entry.updatedAt = nowIso;
+              }
+            });
+          });
+        });
+      });
+
+      closeBulkCollectionModal();
+      saveStateToLocalStorage(false, true);
+      populateGenreDropdowns();
+      toggleLibrarySelectMode(false);
+      updateGlobalStats();
+      showToast(
+        targetCollection
+          ? `Assigned ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} to "${targetCollection}" Collection!`
+          : `Removed ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} from their collection.`,
+        "success"
+      );
+    }
+
+    function bulkSetLibraryVisibility(newScope) {
+      const selectedItems = getSelectedLibraryItems();
+      if (selectedItems.length === 0) {
+        showToast("Select at least one title first.", "info");
+        return;
+      }
+      const chosenScope = newScope === "private" ? "private" : "household";
+      selectedItems.forEach(item => updateLibraryItemVisibilityScope(item.id, chosenScope));
       toggleLibrarySelectMode(false);
     }
 
@@ -11093,11 +11242,13 @@
       }
 
       const actionBtn = document.getElementById("infoActionBtn");
+      const addToLibBtn = document.getElementById("infoAddToLibraryBtn");
       const moveBackBtn = document.getElementById("infoMoveToLibraryBtn");
       const editBtn = document.getElementById("infoEditBtn");
 
       if (item.isCollection) {
         actionBtn.style.display = "none";
+        if (addToLibBtn) addToLibBtn.style.display = "none";
         moveBackBtn.style.display = "none";
         editBtn.style.display = "none";
       } else if (isWatched) {
@@ -11105,6 +11256,24 @@
         actionBtn.className = "pv-primary-cta danger";
         actionBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i> Remove`;
         actionBtn.onclick = () => { closeInfoModal(); requestDeleteFromWatched(item.id); };
+        if (addToLibBtn) {
+          const inPrivateLib = isWatchedInPrivateLibrary(item);
+          addToLibBtn.style.display = "inline-flex";
+          addToLibBtn.title = inPrivateLib ? "Remove from Library (Rewatch)" : "Add to Library (Rewatch)";
+          addToLibBtn.setAttribute("aria-label", addToLibBtn.title);
+          addToLibBtn.style.backgroundColor = inPrivateLib ? "rgba(0, 176, 255, 0.28)" : "";
+          addToLibBtn.style.borderColor = inPrivateLib ? "var(--accent)" : "";
+          addToLibBtn.style.color = inPrivateLib ? "#5cd6ff" : "#ffffff";
+          addToLibBtn.onclick = () => {
+            toggleWatchedInPrivateLibrary(item.id);
+            const nowInLib = isWatchedInPrivateLibrary(item);
+            addToLibBtn.title = nowInLib ? "Remove from Library (Rewatch)" : "Add to Library (Rewatch)";
+            addToLibBtn.setAttribute("aria-label", addToLibBtn.title);
+            addToLibBtn.style.backgroundColor = nowInLib ? "rgba(0, 176, 255, 0.28)" : "";
+            addToLibBtn.style.borderColor = nowInLib ? "var(--accent)" : "";
+            addToLibBtn.style.color = nowInLib ? "#5cd6ff" : "#ffffff";
+          };
+        }
         if (activeCollectionModalContext && normalizeCollectionKey(item.collection) === activeCollectionModalContext.collectionKey) {
           moveBackBtn.style.display = "inline-flex";
           moveBackBtn.title = "Back to Collection";
@@ -11125,6 +11294,7 @@
         actionBtn.className = "pv-primary-cta";
         actionBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Mark Watched`;
         actionBtn.onclick = () => { closeInfoModal(); openRateModal(item.id); };
+        if (addToLibBtn) addToLibBtn.style.display = "none";
         if (activeCollectionModalContext && normalizeCollectionKey(item.collection) === activeCollectionModalContext.collectionKey) {
           moveBackBtn.style.display = "inline-flex";
           moveBackBtn.title = "Back to Collection";
@@ -11136,39 +11306,6 @@
         }
         editBtn.style.display = "inline-flex";
         editBtn.onclick = () => { closeInfoModal(); openEditMediaModal(item); };
-      }
-
-      const ratingSection = document.getElementById("infoRatingSection");
-      const watchedScopeSection = document.getElementById("infoWatchedScopeSection");
-      const hhRatingSection = document.getElementById("infoHouseholdRatingSection");
-
-      if (isWatched && !item.isCollection) {
-        const activeProfile = getActiveProfile();
-        const myRating = item._activeMemberEntry ? Number(item._activeMemberEntry.rating) || 0 : (Number(item.rating) || 0);
-        ratingSection.style.display = "block";
-        document.getElementById("infoRatingStars").innerHTML = buildInteractiveStarBarHTML(myRating, (val) => `rateWatchedTitleForActiveProfile(${item.id}, ${val})`, "20px");
-        const myRatingNumericBadge = document.getElementById("infoMyRatingNumericBadge");
-        if (myRatingNumericBadge) myRatingNumericBadge.textContent = myRating > 0 ? `${formatStarRatingValue(myRating)} / 10 ★` : "Tap stars to rate";
-
-        watchedScopeSection.style.display = "block";
-        const scopeSel = document.getElementById("infoWatchedScopeSelect");
-        const isShared = Boolean(item.hasHouseholdScope) || (item.scope || "household") === "household";
-        scopeSel.value = isShared ? "household" : "private";
-        scopeSel.onchange = () => updateWatchedItemVisibilityScope(item.id, scopeSel.value);
-
-        hhRatingSection.style.display = "block";
-        const listEl = document.getElementById("infoHouseholdRatingsList");
-        listEl.innerHTML = (item._memberRatings || []).map(mr => `
-          <div style="display: flex; justify-content: space-between; font-size: 12px;">
-            <span style="font-weight: 700; color: ${mr.color};">${escapeHTML(mr.name)}${activeProfile && mr.profileId === activeProfile.id ? " (You)" : ""}</span>
-            <span style="color: #ffd700; font-weight: 700;">${mr.rating > 0 ? `${formatStarRatingValue(mr.rating)} / 10 ★` : "Unrated"}</span>
-          </div>
-        `).join("") || `<div style="font-size: 12px; color: var(--text-muted);">No household ratings yet.</div>`;
-        document.getElementById("infoHouseholdRatingValue").innerHTML = item._avgRating > 0 ? `<i class="fa-solid fa-star"></i> Household Average: <strong>${item._avgRating.toFixed(1)} / 10</strong>` : "";
-      } else {
-        ratingSection.style.display = "none";
-        watchedScopeSection.style.display = "none";
-        hhRatingSection.style.display = "none";
       }
 
       modal.classList.add("open");
