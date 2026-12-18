@@ -35,6 +35,8 @@
       imgEl.onerror = null;
       imgEl.src = window.FALLBACK_POSTER_URL;
     };
+    var handlePosterError = window.handlePosterError;
+    if (typeof globalThis !== "undefined") globalThis.handlePosterError = window.handlePosterError;
 
     // Guard against blocked WebSocket connections inside sandboxed/Canvas frames
     (function guardCanvasWebSockets() {
@@ -567,6 +569,47 @@
     .media-title { font-size: 13.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .media-meta-row { font-size: 11px; color: var(--text-muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
     .media-genres { font-size: 11px; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    .grimmlock-tv-remaining-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      margin-bottom: 6px;
+      background-color: rgba(0, 176, 255, 0.13);
+      border: 1px solid rgba(0, 176, 255, 0.38);
+      color: var(--accent);
+      max-width: 100%;
+    }
+    .grimmlock-tv-remaining-badge i {
+      font-size: 13.5px;
+    }
+
+    .grimmlock-header-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      background: rgba(0, 176, 255, 0.14);
+      border: 1px solid rgba(0, 176, 255, 0.38);
+      color: var(--accent);
+      font-size: 17px;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      flex-shrink: 0;
+    }
+    .grimmlock-header-badge:hover {
+      background: rgba(0, 176, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .grimmlock-header-badge.active {
+      display: inline-flex;
+    }
 
     .card-actions-overlay { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
@@ -1329,12 +1372,13 @@
         <button type="button" class="nav-tab" onclick="switchView('upcoming')">
           <i class="fa-solid fa-calendar-plus"></i> Upcoming
         </button>
-        <button type="button" class="nav-tab" onclick="switchView('suggested')">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested
-        </button>
       </nav>
 
       <div class="header-right-controls">
+        <button type="button" id="grimmlockHeaderBadge" class="grimmlock-header-badge" onclick="switchView('insights')" title="Grimmlock's View is Active — Click for Telemetry" aria-label="Grimmlock's View Active">
+          <i class="fa-solid fa-dragon"></i>
+        </button>
+
         <div class="brand-header-left">
           <button type="button" class="brand-menu-trigger" id="btnTopLeftNavDropdown" onclick="toggleTopLeftNavDropdown(event)" title="More Navigation &amp; Quick Actions" aria-label="More Navigation and Quick Actions" aria-expanded="false">
             <i class="fa-solid fa-bars"></i>
@@ -1359,9 +1403,6 @@
             <div style="border-top: 1px solid var(--border-color); margin: 4px 0;"></div>
             <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('personal-library');">
               <i class="fa-solid fa-book-bookmark" style="font-size: 12px; color: var(--accent);"></i> Private Library
-            </div>
-            <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('suggested');">
-              <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: var(--accent);"></i> Suggested For You
             </div>
             <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); switchView('upcoming');">
               <i class="fa-solid fa-calendar-days" style="font-size: 12px; color: var(--text-muted);"></i> Upcoming Releases
@@ -1524,15 +1565,24 @@
       <section id="view-personal-library" class="app-view">
         <div class="section-title-bar">
           <h2 class="section-headline">
-            <i class="fa-solid fa-book-bookmark"></i> Private Library
+            <i class="fa-solid fa-book-bookmark"></i> Library
           </h2>
           <div class="section-subbar">
             <div class="section-meta-group">
               <span id="personalLibraryCountBadge" class="section-count-pill">0 Titles</span>
-              <span class="header-scope-pill" title="Private to your active profile only">
+              <span class="header-scope-pill" title="Filter private library source">
                 <i class="fa-solid fa-lock" style="color: var(--accent);"></i>
-                <span style="color: var(--text-main);">Private Only</span>
+                <select id="personalLibraryFilterSource" aria-label="Filter Private Library Source" onchange="renderPersonalLibrary()">
+                  <option value="all">All Sources</option>
+                  <option value="backlog">Backlog Only</option>
+                  <option value="rewatch">Rewatch Only</option>
+                </select>
               </span>
+            </div>
+            <div class="section-actions-group">
+              <button type="button" class="btn btn-primary" onclick="openAddMediaModal('personal-library')">
+                <i class="fa-solid fa-plus"></i> Add Title
+              </button>
             </div>
           </div>
         </div>
@@ -1545,18 +1595,43 @@
           </div>
 
           <div class="toolbar-controls-cluster">
-            <select id="personalLibraryFilterSource" class="form-select" aria-label="Filter Private Library Source" onchange="renderPersonalLibrary()">
-              <option value="all">Source: All (Backlog + Rewatch)</option>
-              <option value="backlog">Source: Backlog Only</option>
-              <option value="rewatch">Source: Rewatch Only</option>
-            </select>
-
             <select id="personalLibrarySortBy" class="form-select" aria-label="Sort Private Library" onchange="renderPersonalLibrary()">
               <option value="title-asc">Sort: Title (A-Z)</option>
               <option value="title-desc">Sort: Title (Z-A)</option>
               <option value="year-desc">Sort: Year (Newest)</option>
               <option value="year-asc">Sort: Year (Oldest)</option>
             </select>
+
+            <button type="button" class="btn btn-secondary" onclick="togglePersonalFiltersDrawer()" id="btnTogglePersonalFilters">
+              <i class="fa-solid fa-sliders"></i> Filters
+              <span id="personalActiveFilterBadge" class="filter-count-pill" style="display: none;">0</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary" id="btnTogglePersonalSelectMode" onclick="toggleLibrarySelectMode(null, 'personal-library')" title="Select multiple titles for bulk actions">
+              <i class="fa-solid fa-square-check"></i> Select
+            </button>
+          </div>
+        </div>
+
+        <div id="personalFiltersDrawer" class="filters-bar" style="display: none; margin-bottom: 18px; animation: slideDown var(--transition-fast); width: 100%; max-width: 960px; margin-left: auto; margin-right: auto;">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+            <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">
+              <i class="fa-solid fa-filter" style="color: var(--accent); margin-right: 4px;"></i> Filter Library
+            </span>
+            <button type="button" id="btnResetPersonalFilters" onclick="resetPersonalFilters()" style="display: none; background: none; border: none; color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;">
+              Reset All
+            </button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; width: 100%;">
+            <div class="filter-group" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+              <span class="filter-label">Media Type</span>
+              <select id="personalFilterType" class="form-select" onchange="renderPersonalLibrary()" style="width: 100%;">
+                <option value="all">All Types</option>
+                <option value="Movie">Movies</option>
+                <option value="TV Show">TV Shows</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1581,18 +1656,12 @@
                 </select>
               </span>
             </div>
+            <div class="section-actions-group">
+              <button type="button" class="btn btn-primary" onclick="openAddMediaModal('watched')">
+                <i class="fa-solid fa-plus"></i> Add Title
+              </button>
+            </div>
           </div>
-        </div>
-
-        <div id="watchedHouseholdCollabBar" class="household-collab-bar" style="display: none; max-width: 960px; margin-left: auto; margin-right: auto;">
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span style="font-size: 12px; font-weight: 700; color: var(--text-main);">
-              <i class="fa-solid fa-house-user" style="color: var(--accent); margin-right: 4px;"></i>
-              <span id="watchedCollabHouseholdName">Main Household</span>
-            </span>
-            <span id="watchedCollabCodeBadge" style="display: none; font-size: 10px; font-weight: 800; color: #00e676; background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.35); padding: 2px 8px; border-radius: var(--radius-full);"></span>
-          </div>
-          <div id="watchedCollabMembersList" class="household-collab-members"></div>
         </div>
 
         <div class="unified-toolbar">
@@ -1615,6 +1684,10 @@
             <button type="button" class="btn btn-secondary" onclick="toggleWatchedFiltersDrawer()" id="btnToggleWatchedFilters">
               <i class="fa-solid fa-sliders"></i> Filters
               <span id="watchedActiveFilterBadge" class="filter-count-pill" style="display: none;">0</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary" id="btnToggleWatchedSelectMode" onclick="toggleLibrarySelectMode(null, 'watched')" title="Select multiple titles for bulk actions">
+              <i class="fa-solid fa-square-check"></i> Select
             </button>
           </div>
         </div>
@@ -1737,37 +1810,6 @@
             </button>
           </div>
         </div>
-      </section>
-
-      <!-- 3.2 SUGGESTED VIEW -->
-      <section id="view-suggested" class="app-view">
-        <div class="section-title-bar">
-          <h2 class="section-headline">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Suggested For You
-          </h2>
-          <div class="section-subbar">
-            <div class="section-actions-group">
-              <button type="button" class="btn btn-secondary" onclick="renderSuggested(true)">
-                <i class="fa-solid fa-arrows-rotate"></i> Refresh Recommendations
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 16px; margin: 0 auto 24px auto; max-width: 940px; font-size: 13px; line-height: 1.5; color: var(--text-muted); text-align: center;">
-          <i class="fa-solid fa-circle-info" style="color: var(--accent); margin-right: 6px;"></i>
-          Our personalized recommendation engine analyzes your profile favourites, watchlist, and highest-rated logs to surface acclaimed picks you haven't seen yet. Click <strong>&times;</strong> on any card to remove it and load a fresh pick.
-        </div>
-
-        <h3 class="suggested-section-heading">
-          <i class="fa-solid fa-star-half-stroke" style="color: var(--accent);"></i> Curated For Your Taste (2 TV Shows &amp; 2 Movies)
-        </h3>
-        <div id="suggestedContainer" class="cards-grid size-compact" style="margin-bottom: 32px;"></div>
-
-        <h3 class="suggested-section-heading">
-          <i class="fa-solid fa-fire" style="color: var(--brand);"></i> Trending &amp; Popular — Last 12 Months (2 TV Shows &amp; 2 Movies)
-        </h3>
-        <div id="newReleasesContainer" class="cards-grid size-compact"></div>
       </section>
 
       <!-- 3.3 UPCOMING RELEASES VIEW -->
@@ -1895,6 +1937,14 @@
             <p>Fun talking points from your shared household profiles, ratings, and library.</p>
           </div>
           <div id="householdDebateCardsGrid" class="debate-cards-grid"></div>
+        </div>
+
+        <div id="grimmlockInsightsSection" class="insights-debate-section" style="display: none;">
+          <div class="insights-section-header">
+            <h3><i class="fa-solid fa-microscope" style="color: var(--accent);"></i> Grimmlock's View Telemetry</h3>
+            <p>Nerdy runtime accounting for your watched vault and remaining backlog.</p>
+          </div>
+          <div id="grimmlockInsightsGrid" class="debate-cards-grid"></div>
         </div>
       </section>
 
@@ -2083,6 +2133,20 @@
                     <option value="cinematic" selected>Cinematic Reel (2.0s delay)</option>
                     <option value="instant">Instant Decision (No delay)</option>
                   </select>
+                </div>
+                <div class="form-field form-grid-full" style="margin-top: 6px;">
+                  <label class="checkbox-label" style="background: rgba(0, 176, 255, 0.06); border: 1px solid rgba(0, 176, 255, 0.25); padding: 12px 14px; border-radius: var(--radius-md);">
+                    <input type="checkbox" id="settingsGrimmlockView" onchange="saveSystemSettings()">
+                    <span>
+                      <strong style="color: var(--text-main); display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px;">
+                        Grimmlock's View
+                        <span id="grimmlockActiveDragonBadge" style="display: none; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--accent); background: rgba(0, 176, 255, 0.14); border: 1px solid rgba(0, 176, 255, 0.35); padding: 3px 9px; border-radius: var(--radius-full);">
+                          <i class="fa-solid fa-dragon" style="font-size: 15px;"></i> Active
+                        </span>
+                      </strong>
+                      <span style="color: var(--text-muted); font-size: 11.5px; display: block; margin-top: 2px;">Unlocks nerdy analytical telemetry: per-season and total remaining TV runtime on cards, plus watched vs. backlog hours and completion breakdowns in Insights.</span>
+                    </span>
+                  </label>
                 </div>
               </div>
             </div>
@@ -2359,6 +2423,29 @@
               <div id="addMediaPreviewGenresText" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                 Select genres below...
               </div>
+            </div>
+          </div>
+
+          <!-- Destination Picker: Backlog / Library / Watched -->
+          <div class="add-media-section-card" id="mediaDestinationCard">
+            <h4 class="add-media-section-heading"><i class="fa-solid fa-folder-plus"></i> Add To</h4>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;" role="group" aria-label="Add destination">
+              <button type="button" class="btn btn-secondary" id="btnDestBacklog" onclick="setAddMediaDestination('backlog')" style="padding: 8px 10px; font-size: 12px;">
+                <i class="fa-solid fa-list"></i> Backlog
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnDestLibrary" onclick="setAddMediaDestination('personal-library')" style="padding: 8px 10px; font-size: 12px;">
+                <i class="fa-solid fa-book-bookmark"></i> Library
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnDestWatched" onclick="setAddMediaDestination('watched')" style="padding: 8px 10px; font-size: 12px;">
+                <i class="fa-solid fa-circle-check"></i> Watched
+              </button>
+            </div>
+            <div id="addMediaInlineRatingSection" style="display: none; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border-color); text-align: center;">
+              <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 6px;">
+                Your Rating (Out of 10)
+              </div>
+              <div id="addMediaInlineRatingPreview" style="font-size: 16px; font-weight: 800; color: #ffd700; margin-bottom: 8px;">10 / 10 ★</div>
+              <div class="rating-container" id="addMediaInlineStarContainer" style="display: flex; justify-content: center;"></div>
             </div>
           </div>
 
@@ -2893,16 +2980,19 @@
     <button type="button" class="btn btn-secondary" onclick="selectAllVisibleLibraryItems()">
       <i class="fa-solid fa-check-double"></i> Select All
     </button>
-    <button type="button" class="btn btn-accent" onclick="openBulkCollectionModal()">
+    <button type="button" class="btn btn-accent" id="btnBulkCollection" onclick="openBulkCollectionModal()">
       <i class="fa-solid fa-layer-group"></i> Collection
     </button>
-    <button type="button" class="btn btn-secondary" onclick="bulkSetLibraryVisibility('household')" title="Share selected with Household">
+    <button type="button" class="btn btn-secondary" id="btnBulkShare" onclick="bulkSetLibraryVisibility('household')" title="Share selected with Household">
       <i class="fa-solid fa-users"></i> Share
     </button>
-    <button type="button" class="btn btn-secondary" onclick="bulkSetLibraryVisibility('private')" title="Make selected Private">
+    <button type="button" class="btn btn-secondary" id="btnBulkPrivate" onclick="bulkSetLibraryVisibility('private')" title="Make selected Private">
       <i class="fa-solid fa-lock"></i> Private
     </button>
-    <button type="button" class="btn btn-secondary" onclick="bulkMarkLibraryItemsWatched()" title="Mark selected as Watched">
+    <button type="button" class="btn btn-secondary" id="btnBulkToBacklog" onclick="bulkMoveWatchedToBacklog()" style="display: none;" title="Move selected back to Backlog">
+      <i class="fa-solid fa-rotate-left"></i> To Backlog
+    </button>
+    <button type="button" class="btn btn-secondary" id="btnBulkWatched" onclick="openBulkRateModal()" title="Rate &amp; Mark selected as Watched">
       <i class="fa-solid fa-circle-check"></i> Watched
     </button>
     <button type="button" class="btn btn-secondary" onclick="requestBulkDeleteLibraryItems()" style="color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35);">
@@ -2935,6 +3025,48 @@
         <div class="modal-footer" style="padding-right: 0; padding-bottom: 0; margin-top: 4px;">
           <button type="button" class="btn btn-secondary" onclick="closeBulkCollectionModal()">Cancel</button>
           <button type="button" class="btn btn-primary" onclick="applyBulkCollectionAssignment()">Apply to Selected</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BULK RATE & MOVE TO WATCHED -->
+  <div class="modal-overlay" id="bulkRateModal">
+    <div class="modal-card" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-star"></i> Rate Selected Titles</h3>
+        <button type="button" class="btn-close-modal" onclick="closeBulkRateModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="text-align: center;">
+        <div id="bulkRateProgressBadge" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--accent); background: rgba(0, 176, 255, 0.12); border: 1px solid rgba(0, 176, 255, 0.35); padding: 3px 10px; border-radius: var(--radius-full); margin-bottom: 12px;">
+          Title 1 of 1
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 14px; text-align: left; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; margin-bottom: 16px;">
+          <img id="bulkRateActivePoster" src="" alt="Poster" onerror="handlePosterError(this)" style="width: 54px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0; background: #0b0c10;">
+          <div style="min-width: 0; flex: 1;">
+            <h4 id="bulkRateSummaryHeadline" style="font-size: 17px; font-weight: 800; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Title</h4>
+            <div id="bulkRateActiveMeta" style="font-size: 12px; color: var(--text-muted);">Movie &bull; Year</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.35;">
+              Give this title a rating out of 10 (tap left/right of a star for half-stars) before moving it to Watched.
+            </p>
+          </div>
+        </div>
+
+        <div id="bulkRateNumericPreview" style="font-size: 18px; font-weight: 800; color: #ffd700; margin-bottom: 10px; letter-spacing: 0.5px;">
+          10 / 10 ★
+        </div>
+
+        <div class="rating-container" id="bulkStarContainer" style="display: flex; justify-content: center;"></div>
+
+        <div class="modal-footer" style="padding-right: 0; padding-bottom: 0; margin-top: 20px; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="btn btn-secondary" onclick="skipBulkRateCurrentTitle()">
+            <i class="fa-solid fa-forward-step"></i> Skip
+          </button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" onclick="closeBulkRateModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="btnConfirmBulkRateNext" onclick="confirmBulkMarkLibraryItemsWatched()">Save Rated &amp; Next</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2997,6 +3129,7 @@
         settingsCountry: "uk",
         settingsRollSpeed: "cinematic",
         settingsTheme: "dark",
+        settingsGrimmlockView: false,
         accountUserId: null,
         accountEmail: null
       };
@@ -3567,6 +3700,87 @@
       }).join("");
 
       return `<div class="platforms-container">${badges}</div>`;
+    }
+
+    function isGrimmlockViewEnabled() {
+      return Boolean(appState && appState.settingsGrimmlockView);
+    }
+
+    function estimateRemainingTvHours(item) {
+      if (!item || item.type !== "TV Show" || item.isCollection) return null;
+      hydrateStoredTvProgress(item);
+
+      const seasonMatch = String(item.length || "").match(/(\d+)/);
+      const totalSeasons = Math.max(Number(item._tmdbTotalSeasons || 0), parseInt(seasonMatch?.[1] || "1", 10) || 1, 1);
+
+      let knownTotalEps = 0;
+      let watchedEpsCount = 0;
+      let activeSeason = 1;
+      let activeSeasonRemainingEps = 0;
+      let activeSeasonTotalEps = 10;
+      let foundActiveSeason = false;
+      const watchedSeasonsSet = new Set((item.watchedSeasons || []).map(Number).filter(n => n > 0));
+
+      for (let s = 1; s <= totalSeasons; s++) {
+        const epMeta = Array.isArray(item._tmdbSeasonsMeta?.[s]) ? item._tmdbSeasonsMeta[s] : null;
+        const summaryCount = Number(item._tmdbSeasonsSummary?.[s] || 0);
+        const seasonEps = epMeta && epMeta.length > 0 ? epMeta.length : (summaryCount > 0 ? summaryCount : 10);
+        knownTotalEps += seasonEps;
+
+        const epSet = new Set();
+        if (item.watchedEpisodes && typeof item.watchedEpisodes === "object") {
+          Object.entries(item.watchedEpisodes).forEach(([k, arr]) => {
+            if (Number(k) === s && Array.isArray(arr)) {
+              arr.forEach(ep => {
+                const n = Number(ep);
+                if (n > 0) epSet.add(n);
+              });
+            }
+          });
+        }
+
+        const effectiveWatchedInSeason = (watchedSeasonsSet.has(s) && epSet.size < seasonEps)
+          ? seasonEps
+          : Math.min(epSet.size, seasonEps);
+        watchedEpsCount += effectiveWatchedInSeason;
+
+        const remainingInSeason = Math.max(0, seasonEps - effectiveWatchedInSeason);
+        if (!foundActiveSeason && remainingInSeason > 0) {
+          foundActiveSeason = true;
+          activeSeason = s;
+          activeSeasonTotalEps = seasonEps;
+          activeSeasonRemainingEps = remainingInSeason;
+        }
+      }
+
+      if (!foundActiveSeason) {
+        activeSeason = totalSeasons;
+        const epMeta = Array.isArray(item._tmdbSeasonsMeta?.[activeSeason]) ? item._tmdbSeasonsMeta[activeSeason] : null;
+        const summaryCount = Number(item._tmdbSeasonsSummary?.[activeSeason] || 0);
+        activeSeasonTotalEps = epMeta && epMeta.length > 0 ? epMeta.length : (summaryCount > 0 ? summaryCount : 10);
+        activeSeasonRemainingEps = 0;
+      }
+
+      const remainingEps = Math.max(0, knownTotalEps - watchedEpsCount);
+      const avgEpMins = 44;
+      const activeSeasonHours = (activeSeasonRemainingEps * avgEpMins) / 60;
+      const remainingHours = (remainingEps * avgEpMins) / 60;
+      return {
+        activeSeason,
+        activeSeasonRemainingEps,
+        activeSeasonTotalEps,
+        activeSeasonHours,
+        remainingEps,
+        remainingHours,
+        formatted: `S${activeSeason}: ${activeSeasonHours.toFixed(1)}h • Total: ${remainingHours.toFixed(1)}h left`
+      };
+    }
+
+    function getGrimmlockCardBadgeHTML(item) {
+      if (!isGrimmlockViewEnabled() || !item || item.type !== "TV Show" || item.isCollection) return "";
+      const est = estimateRemainingTvHours(item);
+      if (!est) return "";
+      return `<div class="grimmlock-tv-remaining-badge" title="Grimmlock's View: Season ${est.activeSeason} (${est.activeSeasonRemainingEps}/${est.activeSeasonTotalEps} eps left) • All seasons (${est.remainingEps} eps left)"><i class="fa-solid fa-dragon" style="font-size: 14px;"></i> ${escapeHTML(est.formatted)}</div>`;
     }
 
     let modalDetectedPlatforms = [];
@@ -4686,6 +4900,7 @@
       if (!Array.isArray(merged.suggestedNewReleases)) merged.suggestedNewReleases = [];
       if (!merged.mediaTransitions || typeof merged.mediaTransitions !== "object") merged.mediaTransitions = {};
       if (!merged.collectionOrders || typeof merged.collectionOrders !== "object" || Array.isArray(merged.collectionOrders)) merged.collectionOrders = {};
+      merged.settingsGrimmlockView = Boolean(merged.settingsGrimmlockView);
       merged.omdbApiKey = DEFAULT_OMDB_API_KEY;
       merged.tmdbApiKey = DEFAULT_TMDB_API_KEY;
 
@@ -4804,9 +5019,9 @@
       if (!imgEl || imgEl.dataset.fallbackApplied === "true") return;
       imgEl.dataset.fallbackApplied = "true";
       imgEl.onerror = null;
-      imgEl.src = FALLBACK_POSTER_URL;
+      imgEl.src = window.FALLBACK_POSTER_URL;
     };
-    const handlePosterError = window.handlePosterError;
+    handlePosterError = window.handlePosterError;
 
     function openPosterLightbox(url, title) {
       const overlay = document.getElementById("posterLightboxOverlay");
@@ -6130,6 +6345,7 @@
         closeProfileInfoModal();
         closeDeleteConfirmModal();
         closeBulkCollectionModal();
+        closeBulkRateModal();
         setImdbDropdownExpanded(false);
         document.querySelectorAll(".fav-suggestions").forEach(el => {
           el.style.display = "none";
@@ -7427,23 +7643,42 @@
 
     // --- LIBRARY MULTI-SELECT & BULK ACTIONS ---
     let isLibrarySelectMode = false;
+    let selectModeContext = "library";
     let selectedLibraryItemIds = new Set();
     let lastVisibleLibraryItemIds = [];
+    let lastVisiblePersonalItemIds = [];
+    let lastVisibleWatchedItemIds = [];
 
-    function toggleLibrarySelectMode(forceState = null) {
-      isLibrarySelectMode = typeof forceState === "boolean" ? forceState : !isLibrarySelectMode;
-      if (!isLibrarySelectMode) {
-        selectedLibraryItemIds.clear();
-      }
-      const btn = document.getElementById("btnToggleLibrarySelectMode");
-      if (btn) {
-        btn.classList.toggle("btn-filter-active", isLibrarySelectMode);
-        btn.innerHTML = isLibrarySelectMode
+    function syncSelectModeButtons() {
+      const configs = [
+        { id: "btnToggleLibrarySelectMode", ctx: "library" },
+        { id: "btnTogglePersonalSelectMode", ctx: "personal-library" },
+        { id: "btnToggleWatchedSelectMode", ctx: "watched" }
+      ];
+      configs.forEach(({ id, ctx }) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const active = isLibrarySelectMode && selectModeContext === ctx;
+        btn.classList.toggle("btn-filter-active", active);
+        btn.innerHTML = active
           ? `<i class="fa-solid fa-xmark"></i> Cancel`
           : `<i class="fa-solid fa-square-check"></i> Select`;
+      });
+    }
+
+    function toggleLibrarySelectMode(forceState = null, context = null) {
+      const nextContext = context || selectModeContext || "library";
+      const switchingContexts = isLibrarySelectMode && context && context !== selectModeContext;
+      isLibrarySelectMode = typeof forceState === "boolean" ? forceState : (switchingContexts ? true : !isLibrarySelectMode);
+      selectModeContext = nextContext;
+      if (!isLibrarySelectMode || switchingContexts) {
+        selectedLibraryItemIds.clear();
       }
+      syncSelectModeButtons();
       updateLibraryBulkActionBar();
       renderLibrary();
+      renderPersonalLibrary();
+      renderWatched();
     }
 
     function toggleLibraryItemSelection(itemIds) {
@@ -7454,18 +7689,29 @@
         else selectedLibraryItemIds.add(id);
       });
       updateLibraryBulkActionBar();
-      renderLibrary();
+      if (selectModeContext === "personal-library") renderPersonalLibrary();
+      else if (selectModeContext === "watched") renderWatched();
+      else renderLibrary();
+    }
+
+    function getVisibleIdsForCurrentSelectContext() {
+      if (selectModeContext === "personal-library") return lastVisiblePersonalItemIds;
+      if (selectModeContext === "watched") return lastVisibleWatchedItemIds;
+      return lastVisibleLibraryItemIds;
     }
 
     function selectAllVisibleLibraryItems() {
-      const allSelected = lastVisibleLibraryItemIds.length > 0 && lastVisibleLibraryItemIds.every(id => selectedLibraryItemIds.has(id));
+      const visibleIds = getVisibleIdsForCurrentSelectContext();
+      const allSelected = visibleIds.length > 0 && visibleIds.every(id => selectedLibraryItemIds.has(id));
       if (allSelected) {
-        lastVisibleLibraryItemIds.forEach(id => selectedLibraryItemIds.delete(id));
+        visibleIds.forEach(id => selectedLibraryItemIds.delete(id));
       } else {
-        lastVisibleLibraryItemIds.forEach(id => selectedLibraryItemIds.add(id));
+        visibleIds.forEach(id => selectedLibraryItemIds.add(id));
       }
       updateLibraryBulkActionBar();
-      renderLibrary();
+      if (selectModeContext === "personal-library") renderPersonalLibrary();
+      else if (selectModeContext === "watched") renderWatched();
+      else renderLibrary();
     }
 
     function updateLibraryBulkActionBar() {
@@ -7474,123 +7720,190 @@
       if (!bar || !badge) return;
       const count = selectedLibraryItemIds.size;
       badge.textContent = `${count} Selected`;
+      const isWatchedCtx = selectModeContext === "watched";
+      const colBtn = document.getElementById("btnBulkCollection");
+      const shareBtn = document.getElementById("btnBulkShare");
+      const privBtn = document.getElementById("btnBulkPrivate");
+      const backlogBtn = document.getElementById("btnBulkToBacklog");
+      const watchedBtn = document.getElementById("btnBulkWatched");
+      if (colBtn) colBtn.style.display = isWatchedCtx ? "none" : "inline-flex";
+      if (shareBtn) shareBtn.style.display = isWatchedCtx ? "none" : "inline-flex";
+      if (privBtn) privBtn.style.display = isWatchedCtx ? "none" : "inline-flex";
+      if (backlogBtn) backlogBtn.style.display = isWatchedCtx ? "inline-flex" : "none";
+      if (watchedBtn) watchedBtn.style.display = isWatchedCtx ? "none" : "inline-flex";
       bar.classList.toggle("open", isLibrarySelectMode);
     }
 
     function getSelectedLibraryItems() {
-      const lib = getHouseholdLibrary();
-      return lib.filter(item => selectedLibraryItemIds.has(item.id));
+      const pool = selectModeContext === "personal-library"
+        ? getPersonalLibraryItems()
+        : (selectModeContext === "watched" ? getConsolidatedHouseholdWatched() : getHouseholdLibrary());
+      return pool.filter(item => selectedLibraryItemIds.has(item.id));
     }
 
-    function openBulkCollectionModal() {
-      const selected = getSelectedLibraryItems();
-      if (selected.length === 0) {
-        showToast("Select at least one title first.", "info");
-        return;
-      }
-      const summaryEl = document.getElementById("bulkCollectionSummaryText");
-      if (summaryEl) {
-        summaryEl.textContent = `Assign ${selected.length} selected title${selected.length === 1 ? "" : "s"} to a collection:`;
-      }
-      const selectEl = document.getElementById("bulkCollectionSelect");
-      const newInput = document.getElementById("bulkCollectionNewInput");
-      if (newInput) { newInput.value = ""; newInput.style.display = "none"; }
-      if (selectEl) {
-        const allKnown = extractUniqueCollections([...getHouseholdLibrary(), ...getHouseholdWatched(), ...getHouseholdUpcoming()]);
-        let html = `<option value="">Remove from Collection (Standalone)</option>`;
-        allKnown.forEach(col => {
-          html += `<option value="${escapeHTML(col.label)}">${escapeHTML(col.label)} Collection</option>`;
-        });
-        html += `<option value="__new__">+ Create New Collection...</option>`;
-        selectEl.innerHTML = html;
-        selectEl.value = "";
-      }
-      document.getElementById("bulkCollectionModal")?.classList.add("open");
-    }
-
-    function closeBulkCollectionModal() {
-      document.getElementById("bulkCollectionModal")?.classList.remove("open");
-    }
-
-    function handleBulkCollectionSelectChange(val) {
-      const newInput = document.getElementById("bulkCollectionNewInput");
-      if (!newInput) return;
-      if (val === "__new__") {
-        newInput.style.display = "block";
-        newInput.focus();
-      } else {
-        newInput.style.display = "none";
-        newInput.value = "";
-      }
-    }
-
-    function applyBulkCollectionAssignment() {
-      const selectEl = document.getElementById("bulkCollectionSelect");
-      const newInput = document.getElementById("bulkCollectionNewInput");
-      const rawVal = selectEl?.value === "__new__" ? (newInput?.value || "") : (selectEl?.value || "");
-      const colName = formatCollectionDisplayName(rawVal);
-
-      if (selectEl?.value === "__new__" && !colName) {
-        showToast("Enter a name for the new collection.", "error");
-        return;
-      }
-
-      const activeProfile = getActiveProfile();
-      const selectedItems = getSelectedLibraryItems();
-      const nowIso = new Date().toISOString();
-
-      selectedItems.forEach(refItem => {
-        const canonKey = getCanonicalMediaKey(refItem.title, refItem.type, refItem.year);
-        (appState.profiles || []).forEach(prof => {
-          if (activeProfile && !areProfilesInSameHousehold(activeProfile, prof)) return;
-          (prof.library || []).forEach(entry => {
-            if (entry.id === refItem.id || getCanonicalMediaKey(entry.title, entry.type, entry.year) === canonKey) {
-              entry.collection = colName;
-              entry.updatedAt = nowIso;
-            }
-          });
-        });
-      });
-
-      closeBulkCollectionModal();
-      saveStateToLocalStorage(false, true);
-      populateGenreDropdowns();
-      toggleLibrarySelectMode(false);
-      showToast(
-        colName
-          ? `Added ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} to "${colName} Collection".`
-          : `Removed ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} from their collection.`,
-        "success"
-      );
-    }
-
-    function bulkSetLibraryVisibility(newScope) {
+    function bulkMoveWatchedToBacklog() {
       const selectedItems = getSelectedLibraryItems();
       if (selectedItems.length === 0) {
         showToast("Select at least one title first.", "info");
         return;
       }
-      const chosenScope = newScope === "private" ? "private" : "household";
-      selectedItems.forEach(item => updateLibraryItemVisibilityScope(item.id, chosenScope));
+      selectedItems.forEach(item => moveWatchedBackToLibrary(item.id));
       toggleLibrarySelectMode(false);
     }
 
-    function bulkMarkLibraryItemsWatched() {
+    let pendingBulkWatchedItems = [];
+    let bulkRateQueueIndex = 0;
+    let bulkRateMovedCount = 0;
+    let bulkSelectedRating = 10;
+
+    function syncBulkRateModalToCurrentItem() {
+      const item = pendingBulkWatchedItems[bulkRateQueueIndex];
+      if (!item) return;
+
+      const total = pendingBulkWatchedItems.length;
+      const badge = document.getElementById("bulkRateProgressBadge");
+      if (badge) badge.textContent = `Title ${bulkRateQueueIndex + 1} of ${total}`;
+
+      const posterEl = document.getElementById("bulkRateActivePoster");
+      if (posterEl) {
+        posterEl.dataset.fallbackApplied = "";
+        posterEl.src = getPoster(item.poster, item.title);
+      }
+
+      const headline = document.getElementById("bulkRateSummaryHeadline");
+      if (headline) headline.textContent = item.title || "Title";
+
+      const metaEl = document.getElementById("bulkRateActiveMeta");
+      if (metaEl) {
+        const parts = [item.type, item.year, item.length].filter(Boolean);
+        metaEl.textContent = parts.join(" • ") || "Media Title";
+      }
+
+      const confirmBtn = document.getElementById("btnConfirmBulkRateNext");
+      if (confirmBtn) {
+        confirmBtn.innerHTML = total === 1
+          ? `<i class="fa-solid fa-circle-check"></i> Save Rated &amp; Move`
+          : `<i class="fa-solid fa-circle-check"></i> Save Rated &amp; Next`;
+      }
+
+      bulkSelectedRating = 10;
+      renderBulkRateModalStars();
+    }
+
+    function openBulkRateModal(itemsToRate = null) {
       const activeProfile = getActiveProfile();
-      const selectedItems = getSelectedLibraryItems();
+      const selectedItems = Array.isArray(itemsToRate) ? itemsToRate : getSelectedLibraryItems();
       if (!activeProfile || selectedItems.length === 0) {
         showToast("Select at least one title first.", "info");
         return;
       }
-      selectedItems.forEach(item => {
-        syncWatchedTitleAcrossHousehold(activeProfile, item, 0, item.scope || "household");
-      });
+
+      pendingBulkWatchedItems = [...selectedItems];
+      bulkRateQueueIndex = 0;
+      bulkRateMovedCount = 0;
+      syncBulkRateModalToCurrentItem();
+
+      const modal = document.getElementById("bulkRateModal");
+      if (modal) {
+        modal.classList.add("open");
+        scrollModalBodyToTop("#bulkRateModal .modal-body");
+      }
+    }
+
+    function setBulkRateModalScore(val) {
+      bulkSelectedRating = Number(val) || 10;
+      renderBulkRateModalStars();
+    }
+
+    function renderBulkRateModalStars() {
+      const container = document.getElementById("bulkStarContainer");
+      const preview = document.getElementById("bulkRateNumericPreview");
+      if (preview) preview.textContent = `${formatStarRatingValue(bulkSelectedRating)} / 10 ★`;
+      if (container) {
+        container.innerHTML = buildInteractiveStarBarHTML(
+          bulkSelectedRating,
+          (val) => `setBulkRateModalScore(${val})`,
+          "24px"
+        );
+      }
+    }
+
+    function closeBulkRateModal() {
+      const modal = document.getElementById("bulkRateModal");
+      if (modal) modal.classList.remove("open");
+      pendingBulkWatchedItems = [];
+      bulkRateQueueIndex = 0;
+      bulkRateMovedCount = 0;
+    }
+
+    function finishBulkRateQueue(finalMessage) {
+      closeBulkRateModal();
       saveStateToLocalStorage(false, true);
       populateGenreDropdowns();
       toggleLibrarySelectMode(false);
       renderWatched();
       updateGlobalStats();
-      showToast(`Moved ${selectedItems.length} title${selectedItems.length === 1 ? "" : "s"} to Watched.`, "success");
+      if (finalMessage) showToast(finalMessage, "success");
+    }
+
+    function skipBulkRateCurrentTitle() {
+      if (pendingBulkWatchedItems.length === 0) {
+        closeBulkRateModal();
+        return;
+      }
+
+      const skipped = pendingBulkWatchedItems[bulkRateQueueIndex];
+      pendingBulkWatchedItems.splice(bulkRateQueueIndex, 1);
+
+      if (pendingBulkWatchedItems.length === 0) {
+        finishBulkRateQueue(
+          bulkRateMovedCount > 0
+            ? `Moved ${bulkRateMovedCount} title${bulkRateMovedCount === 1 ? "" : "s"} to Watched.`
+            : `Skipped "${skipped?.title || "title"}".`
+        );
+        return;
+      }
+
+      if (bulkRateQueueIndex >= pendingBulkWatchedItems.length) {
+        bulkRateQueueIndex = 0;
+      }
+      syncBulkRateModalToCurrentItem();
+    }
+
+    function confirmBulkMarkLibraryItemsWatched() {
+      const activeProfile = getActiveProfile();
+      if (!activeProfile || pendingBulkWatchedItems.length === 0) {
+        closeBulkRateModal();
+        return;
+      }
+
+      const currentItem = pendingBulkWatchedItems[bulkRateQueueIndex];
+      if (!currentItem) {
+        closeBulkRateModal();
+        return;
+      }
+
+      const chosenRating = Number(bulkSelectedRating) || 0;
+      syncWatchedTitleAcrossHousehold(activeProfile, currentItem, chosenRating, currentItem.scope || "household");
+      bulkRateMovedCount++;
+      pendingBulkWatchedItems.splice(bulkRateQueueIndex, 1);
+
+      if (pendingBulkWatchedItems.length === 0) {
+        finishBulkRateQueue(
+          `Moved ${bulkRateMovedCount} title${bulkRateMovedCount === 1 ? "" : "s"} to Watched!`
+        );
+        return;
+      }
+
+      if (bulkRateQueueIndex >= pendingBulkWatchedItems.length) {
+        bulkRateQueueIndex = 0;
+      }
+      syncBulkRateModalToCurrentItem();
+      showToast(`Rated "${currentItem.title}" ${formatStarRatingValue(chosenRating)}/10 — next title ready.`, "info");
+    }
+
+    function bulkMarkLibraryItemsWatched() {
+      openBulkRateModal();
     }
 
     function requestBulkDeleteLibraryItems() {
@@ -7733,16 +8046,17 @@
 
       const fragment = document.createDocumentFragment();
       lastVisibleLibraryItemIds = filteredList.map(i => i.id);
+      const showLibrarySelect = isLibrarySelectMode && selectModeContext === "library";
       groupedList.forEach(item => {
         const card = document.createElement("div");
         const itemIds = item.isCollection ? item.items.map(sub => sub.id) : [item.id];
-        const isSelected = isLibrarySelectMode && itemIds.length > 0 && itemIds.every(id => selectedLibraryItemIds.has(id));
-        card.className = `media-card${isLibrarySelectMode ? " selectable" : ""}${isSelected ? " selected" : ""}`;
+        const isSelected = showLibrarySelect && itemIds.length > 0 && itemIds.every(id => selectedLibraryItemIds.has(id));
+        card.className = `media-card${showLibrarySelect ? " selectable" : ""}${isSelected ? " selected" : ""}`;
         card.onclick = () => {
-          if (isLibrarySelectMode) toggleLibraryItemSelection(itemIds);
+          if (showLibrarySelect) toggleLibraryItemSelection(itemIds);
           else showInfoModal(item, false);
         };
-        const checkboxHTML = isLibrarySelectMode
+        const checkboxHTML = showLibrarySelect
           ? `<div class="card-select-checkbox" aria-hidden="true">${isSelected ? `<i class="fa-solid fa-check"></i>` : ""}</div>`
           : "";
 
@@ -7787,7 +8101,7 @@
               <span class="media-badge-type">${escapeHTML(item.type)}</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               ${isPrivate ? `<span class="card-private-lock" title="Private Watchlist"><i class="fa-solid fa-lock"></i></span>` : ""}
-              <img class="media-poster" decoding="async" onclick="${isLibrarySelectMode ? "" : `event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})`}" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+              <img class="media-poster" decoding="async" onclick="${showLibrarySelect ? "" : `event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})`}" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
             </div>
             <div class="media-card-info">
               <div>
@@ -7796,6 +8110,7 @@
                   <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(displayYearSpan)}</span>
                   <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
                 </div>
+                ${getGrimmlockCardBadgeHTML(item)}
                 <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}</div>
                 ${getPlatformBadgesHTML(item.platforms)}
               </div>
@@ -7940,8 +8255,6 @@
     }
 
     function renderWatched() {
-      renderWatchedCollabBanner();
-
       const container = document.getElementById("watchedContainer");
       if (!container) return;
       const searchQuery = (document.getElementById("watchedSearch")?.value || "").toLowerCase().trim();
@@ -8078,10 +8391,20 @@
       }
 
       const fragment = document.createDocumentFragment();
+      lastVisibleWatchedItemIds = filteredList.map(i => i.id);
+      const showWatchedSelect = isLibrarySelectMode && selectModeContext === "watched";
       groupedWatchedList.forEach(item => {
         const card = document.createElement("div");
-        card.className = "media-card";
-        card.onclick = () => showInfoModal(item, true);
+        const itemIds = item.isCollection ? item.items.map(sub => sub.id) : [item.id];
+        const isSelected = showWatchedSelect && itemIds.length > 0 && itemIds.every(id => selectedLibraryItemIds.has(id));
+        card.className = `media-card${showWatchedSelect ? " selectable" : ""}${isSelected ? " selected" : ""}`;
+        card.onclick = () => {
+          if (showWatchedSelect) toggleLibraryItemSelection(itemIds);
+          else showInfoModal(item, true);
+        };
+        const checkboxHTML = showWatchedSelect
+          ? `<div class="card-select-checkbox" aria-hidden="true">${isSelected ? `<i class="fa-solid fa-check"></i>` : ""}</div>`
+          : "";
 
         const avgRating = item._avgRating || 0;
         const formattedAvg = formatStarRatingValue(avgRating);
@@ -8093,6 +8416,7 @@
 
           card.innerHTML = `
             <div class="media-poster-wrapper">
+              ${checkboxHTML}
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               <div class="media-rating-overlay">${colRatingOverlay}</div>
@@ -8133,11 +8457,12 @@
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
+            ${checkboxHTML}
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age)}</span>
             ${!isItemHouseholdShared ? `<span class="card-private-lock" title="Private Watched Log"><i class="fa-solid fa-lock"></i></span>` : ""}
             <div class="media-rating-overlay">${posterBadgeText}</div>
-            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" decoding="async" onclick="${showWatchedSelect ? "" : `event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})`}" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -8146,6 +8471,7 @@
                 <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(displayWatchedYearSpan)}</span>
                 <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length)}</span>
               </div>
+              ${getGrimmlockCardBadgeHTML(item)}
               <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : item.genres)}</div>
               ${getPlatformBadgesHTML(item.platforms)}
             </div>
@@ -8308,6 +8634,47 @@
     }
 
     let addMediaTargetMode = "library";
+    let addMediaDestination = "backlog";
+    let addMediaInlineRating = 10;
+
+    function setAddMediaDestination(dest) {
+      const allowed = ["backlog", "personal-library", "watched"];
+      addMediaDestination = allowed.includes(dest) ? dest : "backlog";
+
+      const btnBacklog = document.getElementById("btnDestBacklog");
+      const btnLibrary = document.getElementById("btnDestLibrary");
+      const btnWatched = document.getElementById("btnDestWatched");
+      if (btnBacklog) btnBacklog.classList.toggle("btn-filter-active", addMediaDestination === "backlog");
+      if (btnLibrary) btnLibrary.classList.toggle("btn-filter-active", addMediaDestination === "personal-library");
+      if (btnWatched) btnWatched.classList.toggle("btn-filter-active", addMediaDestination === "watched");
+
+      const ratingSection = document.getElementById("addMediaInlineRatingSection");
+      if (ratingSection) {
+        const showRating = addMediaDestination === "personal-library" || addMediaDestination === "watched";
+        ratingSection.style.display = showRating ? "block" : "none";
+        if (showRating) renderAddMediaInlineStars();
+      }
+
+      const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
+      if (saveBtn && !appState.editingMediaId && addMediaTargetMode !== "upcoming") {
+        if (addMediaDestination === "personal-library") saveBtn.innerText = "Save to Library";
+        else if (addMediaDestination === "watched") saveBtn.innerText = "Save to Watched";
+        else saveBtn.innerText = "Save to Backlog";
+      }
+    }
+
+    function setAddMediaInlineRating(val) {
+      addMediaInlineRating = Number(val) || 10;
+      renderAddMediaInlineStars();
+    }
+
+    function renderAddMediaInlineStars() {
+      const container = document.getElementById("addMediaInlineStarContainer");
+      const preview = document.getElementById("addMediaInlineRatingPreview");
+      if (preview) preview.textContent = `${formatStarRatingValue(addMediaInlineRating)} / 10 ★`;
+      if (container) container.innerHTML = buildInteractiveStarBarHTML(addMediaInlineRating, (val) => `setAddMediaInlineRating(${val})`, "22px");
+    }
+
     const STANDARD_GENRE_PRESETS = [
       "Action", "Adventure", "Animation", "Biography", "Christmas", "Comedy", "Crime",
       "Documentary", "Drama", "Family", "Fantasy", "History", "Horror",
@@ -8473,6 +8840,14 @@
       const delBtn = document.getElementById("btnDeleteFromEditModal");
       if (delBtn) delBtn.style.display = "none";
 
+      const destCard = document.getElementById("mediaDestinationCard");
+      if (destCard) destCard.style.display = addMediaTargetMode === "upcoming" ? "none" : "flex";
+      addMediaInlineRating = 10;
+      const initialDestination = (targetMode === "personal-library" || targetMode === "watched")
+        ? targetMode
+        : "backlog";
+      setAddMediaDestination(initialDestination);
+
       const ukReleaseField = document.getElementById("mediaUkReleaseField");
       const ukReleaseInput = document.getElementById("mediaInputUkRelease");
       if (ukReleaseField) ukReleaseField.style.display = addMediaTargetMode === "upcoming" ? "flex" : "none";
@@ -8556,6 +8931,9 @@
       const isUpcomingItem = item.ukReleaseDate !== undefined || item.upcomingSeason !== undefined;
       addMediaTargetMode = isUpcomingItem ? "upcoming" : "library";
       appState.editingMediaId = item.id;
+
+      const destCard = document.getElementById("mediaDestinationCard");
+      if (destCard) destCard.style.display = "none";
 
       const modalTitle = document.querySelector("#addMediaModal .modal-title");
       if (modalTitle) {
@@ -9342,6 +9720,7 @@
       if (sanitizedRemote.settingsLanguage) appState.settingsLanguage = sanitizedRemote.settingsLanguage;
       if (sanitizedRemote.settingsCountry) appState.settingsCountry = sanitizedRemote.settingsCountry;
       if (sanitizedRemote.settingsRollSpeed) appState.settingsRollSpeed = sanitizedRemote.settingsRollSpeed;
+      if (typeof sanitizedRemote.settingsGrimmlockView === "boolean") appState.settingsGrimmlockView = sanitizedRemote.settingsGrimmlockView;
       if (!appState.activeProfileId && sanitizedRemote.activeProfileId) appState.activeProfileId = sanitizedRemote.activeProfileId;
       getActiveProfile();
       saveStateToLocalStorage(true);
@@ -9549,23 +9928,43 @@
       const langEl = document.getElementById("settingsLanguage");
       const countryEl = document.getElementById("settingsCountry");
       const speedEl = document.getElementById("settingsRollSpeed");
+      const grimmlockEl = document.getElementById("settingsGrimmlockView");
       if (langEl) langEl.value = appState.settingsLanguage || "en";
       if (countryEl) countryEl.value = appState.settingsCountry || "uk";
       if (speedEl) speedEl.value = appState.settingsRollSpeed || "cinematic";
+      if (grimmlockEl) grimmlockEl.checked = Boolean(appState.settingsGrimmlockView);
+      syncGrimmlockActiveDragonUI();
       applyAppTheme(appState.settingsTheme || "dark");
       updateAgeRatingOptions();
+    }
+
+    function syncGrimmlockActiveDragonUI() {
+      const enabled = isGrimmlockViewEnabled();
+      const badge = document.getElementById("grimmlockActiveDragonBadge");
+      if (badge) badge.style.display = enabled ? "inline-flex" : "none";
+      const headerBadge = document.getElementById("grimmlockHeaderBadge");
+      if (headerBadge) headerBadge.classList.toggle("active", enabled);
     }
 
     function saveSystemSettings() {
       const langEl = document.getElementById("settingsLanguage");
       const countryEl = document.getElementById("settingsCountry");
       const speedEl = document.getElementById("settingsRollSpeed");
+      const grimmlockEl = document.getElementById("settingsGrimmlockView");
       if (langEl) appState.settingsLanguage = langEl.value;
       if (countryEl) appState.settingsCountry = countryEl.value;
       if (speedEl) appState.settingsRollSpeed = speedEl.value;
+      if (grimmlockEl) appState.settingsGrimmlockView = Boolean(grimmlockEl.checked);
+      syncGrimmlockActiveDragonUI();
       updateAgeRatingOptions();
       saveStateToLocalStorage(false, true);
-      showToast("Settings saved.", "success");
+      renderLibrary();
+      renderPersonalLibrary();
+      renderWatched();
+      showToast(
+        appState.settingsGrimmlockView ? "Grimmlock's View enabled." : "Settings saved.",
+        "success"
+      );
     }
 
     function updateAgeRatingOptions() {
@@ -9707,7 +10106,6 @@
         if (isLibrarySelectMode) toggleLibrarySelectMode(false);
         if (viewName === "personal-library") renderPersonalLibrary();
         else if (viewName === "watched") renderWatched();
-        else if (viewName === "suggested") renderSuggested();
         else if (viewName === "upcoming") renderUpcoming();
         else if (viewName === "insights") renderInsights();
         else if (viewName === "profile") updateProfileUI(true);
@@ -9738,6 +10136,8 @@
       if (dd) dd.classList.remove("open");
       if (btn) btn.setAttribute("aria-expanded", "false");
     }
+    window.toggleTopLeftNavDropdown = toggleTopLeftNavDropdown;
+    window.closeTopLeftNavDropdown = closeTopLeftNavDropdown;
 
     function toggleProfileDropdown(event) {
       if (event) event.stopPropagation();
@@ -9787,6 +10187,29 @@
       const drawer = document.getElementById("upcomingFiltersDrawer");
       if (!drawer) return;
       drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    }
+
+    function togglePersonalFiltersDrawer() {
+      const drawer = document.getElementById("personalFiltersDrawer");
+      if (!drawer) return;
+      drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    }
+
+    function updatePersonalFilterIndicator() {
+      const activeType = document.getElementById("personalFilterType")?.value || "all";
+      const activeCount = activeType !== "all" ? 1 : 0;
+      const badge = document.getElementById("personalActiveFilterBadge");
+      const btn = document.getElementById("btnTogglePersonalFilters");
+      const resetBtn = document.getElementById("btnResetPersonalFilters");
+      if (badge) { badge.textContent = String(activeCount); badge.style.display = activeCount > 0 ? "inline-flex" : "none"; }
+      if (btn) btn.classList.toggle("btn-filter-active", activeCount > 0);
+      if (resetBtn) resetBtn.style.display = activeCount > 0 ? "inline-block" : "none";
+    }
+
+    function resetPersonalFilters() {
+      const typeEl = document.getElementById("personalFilterType");
+      if (typeEl) typeEl.value = "all";
+      renderPersonalLibrary();
     }
 
     function buildInteractiveStarBarHTML(currentVal, clickExprBuilder, fontSize = "14px") {
@@ -10006,13 +10429,16 @@
       if (source === "bulk-library" && Array.isArray(id)) {
         const activeProfile = getActiveProfile();
         let deletedCount = 0;
+        const listsToClear = selectModeContext === "watched" ? ["watched"] : ["library"];
         id.forEach(itemId => {
           const item = findMediaItemById(itemId);
           if (!item || !activeProfile) return;
           const key = getCanonicalMediaKey(item.title, item.type, item.year);
           appState.profiles.forEach(prof => {
             if (!areProfilesInSameHousehold(activeProfile, prof)) return;
-            prof.library = (prof.library || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
+            listsToClear.forEach(listKey => {
+              prof[listKey] = (prof[listKey] || []).filter(i => i.id !== itemId && getCanonicalMediaKey(i.title, i.type, i.year) !== key);
+            });
           });
           recordMediaTransition(item.title, item.type, "deleted", "household", item.year);
           deletedCount++;
@@ -10110,6 +10536,15 @@
           existingItem => getCanonicalMediaKey(existingItem.title, existingItem.type, existingItem.year) !== targetCanonKey
         );
         activeProfile.upcoming.unshift(newEntry);
+      } else if (addMediaDestination === "watched") {
+        syncWatchedTitleAcrossHousehold(activeProfile, newEntry, addMediaInlineRating, scope);
+      } else if (addMediaDestination === "personal-library") {
+        syncWatchedTitleAcrossHousehold(activeProfile, newEntry, addMediaInlineRating, scope);
+        if (!Array.isArray(activeProfile.rewatchLibraryKeys)) activeProfile.rewatchLibraryKeys = [];
+        const targetCanonKey = getCanonicalMediaKey(title, type, year);
+        if (!activeProfile.rewatchLibraryKeys.includes(targetCanonKey)) {
+          activeProfile.rewatchLibraryKeys.push(targetCanonKey);
+        }
       } else {
         if (!Array.isArray(activeProfile.library)) activeProfile.library = [];
         const targetCanonKey = getCanonicalMediaKey(title, type, year);
@@ -10124,6 +10559,8 @@
       closeAddMediaModal();
       populateGenreDropdowns();
       renderLibrary();
+      renderPersonalLibrary();
+      renderWatched();
       renderUpcoming();
       updateGlobalStats();
 
@@ -10136,7 +10573,13 @@
         }
       }
 
-      showToast(`Added "${title}"!`, "success");
+      if (addMediaTargetMode !== "upcoming" && addMediaDestination === "personal-library") {
+        showToast(`Added "${title}" to Library (${formatStarRatingValue(addMediaInlineRating)}/10)!`, "success");
+      } else if (addMediaTargetMode !== "upcoming" && addMediaDestination === "watched") {
+        showToast(`Added "${title}" to Watched (${formatStarRatingValue(addMediaInlineRating)}/10)!`, "success");
+      } else {
+        showToast(`Added "${title}"!`, "success");
+      }
     }
 
     function applyInfoReviewBadges(imdbScore, rtScore) {
@@ -11154,20 +11597,23 @@
 
       const searchQuery = (document.getElementById("personalLibrarySearch")?.value || "").toLowerCase().trim();
       const sourceFilter = document.getElementById("personalLibraryFilterSource")?.value || "all";
+      const typeFilter = document.getElementById("personalFilterType")?.value || "all";
       const sortBy = document.getElementById("personalLibrarySortBy")?.value || "title-asc";
 
+      updatePersonalFilterIndicator();
       container.className = "cards-grid size-compact";
 
       const allItems = getPersonalLibraryItems();
       const filteredList = allItems.filter(item => {
         const colName = formatCollectionDisplayName(item.collection);
         const matchesSource = sourceFilter === "all" || item._privateSource === sourceFilter;
+        const matchesType = typeFilter === "all" || item.type === typeFilter;
         const matchesSearch = !searchQuery ||
           item.title.toLowerCase().includes(searchQuery) ||
           (colName && colName.toLowerCase().includes(searchQuery)) ||
           (item.desc || "").toLowerCase().includes(searchQuery) ||
           (Array.isArray(item.genres) ? item.genres.join(" ") : (item.genres || "")).toLowerCase().includes(searchQuery);
-        return matchesSource && matchesSearch;
+        return matchesSource && matchesType && matchesSearch;
       });
 
       filteredList.sort((a, b) => {
@@ -11258,16 +11704,27 @@
       }
 
       const fragment = document.createDocumentFragment();
+      lastVisiblePersonalItemIds = filteredList.map(i => i.id);
+      const showPersonalSelect = isLibrarySelectMode && selectModeContext === "personal-library";
       groupedList.forEach(item => {
         if (item.isCollection) {
           const card = document.createElement("div");
-          card.className = "media-card";
-          card.onclick = () => showInfoModal(item, false);
+          const itemIds = item.items.map(sub => sub.id);
+          const isSelected = showPersonalSelect && itemIds.length > 0 && itemIds.every(id => selectedLibraryItemIds.has(id));
+          card.className = `media-card${showPersonalSelect ? " selectable" : ""}${isSelected ? " selected" : ""}`;
+          card.onclick = () => {
+            if (showPersonalSelect) toggleLibraryItemSelection(itemIds);
+            else showInfoModal(item, false);
+          };
+          const checkboxHTML = showPersonalSelect
+            ? `<div class="card-select-checkbox" aria-hidden="true">${isSelected ? `<i class="fa-solid fa-check"></i>` : ""}</div>`
+            : "";
           const hasCustomOrder = hasCustomCollectionOrder(item.collectionKey);
           const nextChronoTitle = item.items[0] ? item.items[0].title : "";
 
           card.innerHTML = `
             <div class="media-poster-wrapper">
+              ${checkboxHTML}
               <span class="media-badge-type">Collection</span>
               <span class="media-badge-age">${escapeHTML(item.age)}</span>
               <img class="media-poster" style="cursor: pointer;" decoding="async" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
@@ -11300,8 +11757,15 @@
 
         const isRewatch = item._privateSource === "rewatch";
         const card = document.createElement("div");
-        card.className = "media-card";
-        card.onclick = () => showInfoModal(item, isRewatch);
+        const isSelected = showPersonalSelect && selectedLibraryItemIds.has(item.id);
+        card.className = `media-card${showPersonalSelect ? " selectable" : ""}${isSelected ? " selected" : ""}`;
+        card.onclick = () => {
+          if (showPersonalSelect) toggleLibraryItemSelection(item.id);
+          else showInfoModal(item, isRewatch);
+        };
+        const checkboxHTML = showPersonalSelect
+          ? `<div class="card-select-checkbox" aria-hidden="true">${isSelected ? `<i class="fa-solid fa-check"></i>` : ""}</div>`
+          : "";
 
         const displayYearSpan = item.type === "TV Show" ? formatTvSeriesYearSpan(item) : (item.year || "");
         const sourceBadgeHTML = isRewatch
@@ -11314,11 +11778,12 @@
 
         card.innerHTML = `
           <div class="media-poster-wrapper">
+            ${checkboxHTML}
             <span class="media-badge-type">${escapeHTML(item.type)}</span>
             <span class="media-badge-age">${escapeHTML(item.age || "12A")}</span>
             ${sourceBadgeHTML}
             ${ratingBadgeHTML}
-            <img class="media-poster" decoding="async" onclick="event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
+            <img class="media-poster" decoding="async" onclick="${showPersonalSelect ? "" : `event.stopPropagation(); openPosterLightbox(this.src, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})`}" onerror="handlePosterError(this)" src="${getPoster(item.poster, item.title)}" alt="${escapeHTML(item.title)}">
           </div>
           <div class="media-card-info">
             <div>
@@ -11327,6 +11792,7 @@
                 <span><i class="fa-solid fa-calendar-days"></i> ${escapeHTML(displayYearSpan)}</span>
                 <span><i class="fa-solid fa-clock"></i> ${escapeHTML(item.length || "")}</span>
               </div>
+              ${getGrimmlockCardBadgeHTML(item)}
               <div class="media-genres">${escapeHTML(Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || ""))}</div>
               ${getPlatformBadgesHTML(item.platforms)}
             </div>
@@ -11565,23 +12031,59 @@
           </div>
         `;
       }
-    }
 
-    function exportWatchlistData() {
-      try {
-        const snapshot = sanitizeLoadedState(appState);
-        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `roll-the-credits-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast("Watchlist backup downloaded!", "success");
-      } catch (e) {
-        showToast("Failed to export backup.", "error");
+      const grimmlockSection = document.getElementById("grimmlockInsightsSection");
+      const grimmlockGrid = document.getElementById("grimmlockInsightsGrid");
+      if (grimmlockSection && grimmlockGrid) {
+        if (!isGrimmlockViewEnabled()) {
+          grimmlockSection.style.display = "none";
+          grimmlockGrid.innerHTML = "";
+        } else {
+          grimmlockSection.style.display = "block";
+          const sectionHeaderIcon = grimmlockSection.querySelector(".insights-section-header h3 i");
+          if (sectionHeaderIcon) {
+            sectionHeaderIcon.className = "fa-solid fa-dragon";
+            sectionHeaderIcon.style.fontSize = "20px";
+          }
+          const libItems = getHouseholdLibrary();
+
+          const estimateItemHours = (item, isWatchedItem) => {
+            if (!item || item.isCollection) return 0;
+            if (item.type === "TV Show") {
+              const est = estimateRemainingTvHours(item);
+              if (est && !isWatchedItem) return Number(est.remainingHours || 0);
+              const seasonMatch = String(item.length || "").match(/(\d+)/);
+              const seasons = Math.max(Number(item._tmdbTotalSeasons || 0), parseInt(seasonMatch?.[1] || "1", 10) || 1, 1);
+              return (seasons * 10 * 44) / 60;
+            }
+            const minsMatch = String(item.length || "").match(/(\d+)/);
+            const mins = minsMatch ? parseInt(minsMatch[1], 10) : 115;
+            return (mins > 0 ? mins : 115) / 60;
+          };
+
+          const watchedHours = targetItems.reduce((sum, item) => sum + estimateItemHours(item, true), 0);
+          const backlogHours = libItems.reduce((sum, item) => sum + estimateItemHours(item, false), 0);
+          const totalCombinedHours = watchedHours + backlogHours;
+          const completionPct = totalCombinedHours > 0 ? Math.round((watchedHours / totalCombinedHours) * 100) : 0;
+
+          grimmlockGrid.innerHTML = `
+            <div class="debate-card">
+              <div class="debate-card-label"><i class="fa-solid fa-clock-rotate-left"></i> Time Watched</div>
+              <div class="debate-card-value">${watchedHours.toFixed(1)} hrs</div>
+              <div class="debate-card-note">Estimated across ${targetItems.length} watched title${targetItems.length === 1 ? "" : "s"}.</div>
+            </div>
+            <div class="debate-card">
+              <div class="debate-card-label"><i class="fa-solid fa-hourglass-half"></i> Backlog Remaining</div>
+              <div class="debate-card-value">${backlogHours.toFixed(1)} hrs</div>
+              <div class="debate-card-note">Estimated across ${libItems.length} unwatched title${libItems.length === 1 ? "" : "s"} (TV uses remaining episodes).</div>
+            </div>
+            <div class="debate-card">
+              <div class="debate-card-label"><i class="fa-solid fa-gauge-high"></i> Runtime Completion</div>
+              <div class="debate-card-value">${completionPct}%</div>
+              <div class="debate-card-note">${totalCombinedHours.toFixed(1)} total hours combined across watched &amp; backlog.</div>
+            </div>
+          `;
+        }
       }
     }
 
