@@ -1,0 +1,31 @@
+Roll the Credits — Patch List 18.12.2026
+
+Collections & Multi-Select
+
+Collection / Franchise Selector: Added #mediaInputCollectionSelect in the Add/Edit Title modal with existing collections and a + Create New Collection... inline input.
+
+Manual Collection Ordering: Added drag-and-drop, up/down step buttons, and Reset Order inside collection modals, persisted under appState.collectionOrders.
+
+Library Multi-Select: Added Select mode next to Filters in the Backlog toolbar, card selection checkboxes, and a floating bulk action bar (Select All, Collection, Share, Private, Watched, Delete, Done).
+
+Backlog, Private Library & Footer
+
+Library → Backlog Rename: Renamed user-facing shared watchlist labels to Backlog while keeping internal IDs and storage keys intact.
+
+Private Library Tab: Added a profile-scoped Library view combining the active profile's Backlog and bookmarked Rewatch picks from Watched (rewatchLibraryKeys), with source filtering and a footer Library counter.
+
+Randomizer & Poster Backdrops
+
+Source & Filter Layout: Added a Source selector (Backlog / Library) that disables Watchlist when Library is active, arranged in a 3-column responsive grid.
+
+Card & Full-Page Poster Backdrops: Added #randomizerBackdrop and #pagePosterBackdrop with theme-aware scrims that fade in on reveal and clear on spin/reset.
+
+Reduced Backdrop Blur: Lowered blur to 8px on the randomizer card and 12px on the full-page backdrop for better legibility.
+
+Responsive & Mobile Polish
+
+Mobile Multi-Select Bar: Docked .bulk-action-bar compactly near the bottom of mobile viewports instead of stretching in the center.
+
+Input Auto-Zoom & Tab Alignment: Enforced 16px mobile form/search font sizes and centered/scaled mobile navigation tabs and section titles.
+
+Single-Action Mobile Buttons: Allowed :only-child buttons in .section-actions-group (such as Refresh Recommendations) to span full width on mobile.
