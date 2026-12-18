@@ -1,25 +1,39 @@
-# 🎬 Roll the Credits
+Roll the Credits
 
-> A streaming companion app designed to decide what to watch next. Built with a sleek dark-mode aesthetic inspired by modern streaming platforms.
+Your one-stop shop when you don't know what to watch.
 
-## ✨ Features
+Roll the Credits is a single-file web application (rollthecredits.html) for tracking movies and TV shows across streaming platforms, managing household and private watchlists, syncing with Supabase, and picking what to watch next.
 
-- 🎲 **Roulette Randomizer**: Instantly pick a random TV Show or Movie from your custom library.
-- 📚 **Digital Library**: Catalog titles, filter by format (Movie vs. TV Show), genre, and available streaming platforms.
-- 📺 **Streaming Platform Tags**: Visual badges for Netflix, Disney+, Prime Video, Apple TV+, HBO Max, Paramount+, and more.
-- ✅ **Watched Archive & Ratings**: Mark completed titles with a 1–5 star rating.
-- ⚡ **IMDB Prefill Helper**: Pre-populate title metadata, UK age certifications, durations, release years, and descriptions.
-- 👤 **Customizable Profile**: Personalize your profile name, bio, and accent theme colors.
-- 💾 **Local Persistence**: Saves your library and watched lists locally in your browser storage (`localStorage`).
+Key Features
 
-## 🚀 Live Demo
+Randomizer & Atmospheric Poster Backdrops: Spin across Anything, Movies Only, TV Shows Only, or Collections, filter by Source (Backlog or Library), Watchlist, and Genre Limit, and reveal the picked title with blurred card and full-page poster backdrops (with theme-aware scrims and reduced blur for legibility).
 
-Check out the live web app hosted on GitHub Pages:
-**[Launch Roll the Credits](https://YOUR_USERNAME.github.io/roll-the-credits/)**
+Backlog (Shared & Private Watchlists): Search, sort, filter by media type, collection, genre, and streaming platform, refresh TMDB streaming availability, and use Multi-Select mode for bulk collection assignment, visibility updates, watched logging, or deletion.
 
-## 💻 Tech Stack
+Private Library (Rewatch Queue): Scoped strictly to the active profile, combining your Backlog with Watched titles bookmarked for rewatching (rewatchLibraryKeys), complete with source filtering and a footer Library counter.
 
-- **HTML5 & CSS3** (Vanilla CSS with custom properties & glassmorphism)
-- **JavaScript (ES6+)**
-- **Font Awesome 6** (Streaming UI icons)
-- **Browser LocalStorage API** for persistent offline data
+Collections & Custom Ordering: Group titles into franchises/collections using the dropdown or inline + Create New Collection... option, and reorder titles inside collection modals via drag-and-drop, arrow buttons, or Reset Order.
+
+Watched Vault & Household Ratings: Track half-star ratings out of 10 per household member, toggle household/private visibility, and track TV season and episode progress.
+
+Upcoming Releases & Suggested For You: Track release countdowns, refresh dates/posters, and browse curated and trending recommendations.
+
+Mass Import & Backup: Import titles from .txt, .csv, .json, .xlsx, or .xls files with OMDb/TMDB metadata lookups, and export or restore JSON backups.
+
+Cloud Sync & Local Storage Mode: Sign in with Supabase for cross-device sync and household invite codes, or continue offline in Local Storage Mode.
+
+Responsive & Mobile Polish
+
+Adaptive card grids and modal sizing across desktop and mobile viewports.
+
+Compact bottom-docked multi-select action bar on mobile.
+
+16px mobile form/search font sizes to prevent input auto-zoom, centered mobile tabs/headlines, and full-width single action buttons in .section-actions-group.
+
+Getting Started
+
+Open rollthecredits.html in a modern browser (or serve it over HTTPS for full cloud auth and sync).
+
+Sign in to Cloud Sync or choose Continue in Local Storage Mode.
+
+Create or select a profile, add titles manually or via mass import, and roll the credits.
