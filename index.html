@@ -1031,43 +1031,59 @@
       .user-profile-badge { padding: 4px 10px; gap: 6px; }
       .profile-avatar-circle { width: 24px; height: 24px; font-size: 11px; }
       .profile-name-label { font-size: 12px; max-width: 78px; }
-      .nav-tabs { width: 100%; gap: 3px; padding: 4px; justify-content: safe center; }
-      .nav-tab { padding: 6px 8px; font-size: clamp(10.5px, 2.8vw, 12px); line-height: 1.2; flex: 1 0 auto; align-items: center; justify-content: center; text-align: center; gap: 4px; min-height: 34px; }
-      .app-main { padding: 12px 10px; max-width: 100%; }
+      .header-right-controls { gap: 6px; }
+      .header-scope-pill { height: 32px; padding: 0 9px; font-size: 11px; gap: 5px; }
+      .header-scope-pill select { font-size: 11px; }
+      .grimmlock-header-badge, .brand-menu-trigger { width: 32px; height: 32px; font-size: 14px; }
+      .nav-tabs { width: 100%; gap: 3px; padding: 4px; justify-content: flex-start; -webkit-overflow-scrolling: touch; }
+      .nav-tab { padding: 7px 10px; font-size: clamp(11px, 2.9vw, 12px); line-height: 1.2; flex: 0 0 auto; align-items: center; justify-content: center; text-align: center; gap: 5px; min-height: 36px; }
+      .app-main { padding: 12px 10px calc(24px + env(safe-area-inset-bottom)) 10px; max-width: 100%; }
       .section-title-bar { flex-direction: column; align-items: center; gap: 10px; margin-bottom: 12px; }
       .section-headline { font-size: 18px; justify-content: center; text-align: center; width: 100%; }
+      .section-subbar { padding: 8px; gap: 8px; }
+      .section-meta-group { width: 100%; justify-content: center; }
+      .section-count-pill { height: 32px; padding: 0 11px; font-size: 11.5px; }
       .section-actions-group { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .section-actions-group .btn { width: 100%; justify-content: center; min-height: 38px; padding: 8px 10px; }
       .section-actions-group .btn:only-child { grid-column: 1 / -1; width: 100%; max-width: 100%; white-space: nowrap; }
       .unified-toolbar { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; padding: 8px; }
       .unified-toolbar .search-input-wrapper { width: 100%; min-width: 0; }
       .toolbar-controls-cluster { width: 100%; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
-      .toolbar-controls-cluster .form-select { width: 100%; min-width: 0; font-size: 14px; padding: 8px 10px; }
-      .toolbar-controls-cluster .btn { min-height: 36px; padding: 8px 12px; }
+      .toolbar-controls-cluster .form-select { width: 100%; min-width: 0; font-size: 14px; padding: 8px 10px; height: 38px; }
+      .toolbar-controls-cluster .btn { min-height: 38px; height: 38px; padding: 0 11px; font-size: 12px; }
       .cards-grid, .cards-grid.size-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
       #suggestedContainer, #newReleasesContainer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .modal-overlay { padding: 8px; align-items: flex-end; }
+      .modal-overlay { padding: 6px; align-items: flex-end; }
       .modal-card, .pv-detail-card { max-width: 100%; width: 100%; max-height: 92dvh; border-radius: var(--radius-md); }
-      .modal-body { padding: 16px; }
-      .modal-footer { padding: 12px 16px; }
-      .pv-hero-content { gap: 14px; align-items: center; }
-      .pv-poster-thumb { width: 96px; height: 142px; }
-      .pv-hero-title { font-size: 20px; }
-      .pv-detail-body { padding: 14px 16px 20px 16px; gap: 12px; }
+      .modal-body { padding: 14px; }
+      .modal-footer { padding: 12px 14px; flex-wrap: wrap; }
+      .pv-hero-banner { padding: 16px 14px; }
+      .pv-hero-content { gap: 12px; align-items: flex-start; }
+      .pv-poster-thumb { width: 92px; height: 136px; }
+      .pv-hero-details { padding-right: 32px; gap: 6px; }
+      .pv-hero-title { font-size: 19px; }
+      .pv-meta-strip { font-size: 11.5px; gap: 6px; }
+      .pv-action-row { gap: 8px; }
+      .pv-primary-cta { padding: 9px 14px; font-size: 13px; }
+      .pv-circle-btn { width: 38px; height: 38px; font-size: 14px; }
+      .pv-detail-body { padding: 14px 14px 20px 14px; gap: 12px; }
       .cards-grid.size-compact .media-card { min-height: 0; }
       .cards-grid.size-compact .media-poster-wrapper { aspect-ratio: 2 / 3; height: auto; flex: 0 0 auto; }
       .cards-grid.size-compact .media-card-info { padding: 8px; }
       .cards-grid.size-compact .card-actions-overlay { gap: 4px; }
       .cards-grid.size-compact .btn-card-action { padding: 6px 6px; font-size: 10px; min-height: 32px; }
       .cards-grid.size-compact .btn-card-action.btn-edit-platforms { flex: 0 0 28px; }
-      .randomizer-wrapper { margin: 12px auto; }
-      .randomizer-card { padding: 20px 14px; }
+      .randomizer-wrapper { margin: 10px auto; }
+      .randomizer-card { padding: 18px 12px; }
       .randomizer-title { font-size: 22px; }
+      .randomizer-subtitle { font-size: 13px; margin-bottom: 18px; }
       .randomizer-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
       .randomizer-filters-grid { grid-template-columns: 1fr; gap: 10px; padding: 12px; margin-bottom: 16px; }
       .selector-option { max-width: none; padding: 11px 8px; }
       .roulette-result-card { flex-wrap: wrap; gap: 10px; }
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .stat-box { padding: 14px 10px; }
+      .stat-number { font-size: 20px; }
       .fav-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       .fav-cards-grid .media-card { min-height: 0; }
       .fav-cards-grid .media-poster-wrapper { aspect-ratio: 2 / 3; height: auto; flex: 0 0 auto; }
@@ -1090,6 +1106,7 @@
       .profiles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
       .profile-card { width: 100%; min-width: 0; padding: 12px 8px; }
       .mass-preview-card { flex-direction: column; align-items: center; text-align: center; }
+      .stats-footer { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) 12px; font-size: 11.5px; justify-content: center; text-align: center; }
 
       .bulk-action-bar {
         bottom: calc(10px + env(safe-area-inset-bottom));
@@ -1109,6 +1126,21 @@
         font-size: 11px;
         padding: 3px 8px;
       }
+    }
+
+    @media (max-width: 480px) {
+      .brand-title { font-size: 14px; letter-spacing: 0.2px; }
+      .profile-name-label { display: none; }
+      .user-profile-badge { padding: 3px 7px 3px 4px; gap: 4px; }
+      .header-scope-pill { padding: 0 7px; font-size: 10.5px; }
+      .pv-hero-content { flex-direction: column; align-items: center; text-align: center; }
+      .pv-hero-details { padding-right: 0; align-items: center; }
+      .pv-meta-strip, .pv-genres-line, .pv-action-row { justify-content: center; }
+      .toolbar-controls-cluster { grid-template-columns: 1fr 1fr; }
+      .toolbar-controls-cluster .form-select { grid-column: 1 / -1; }
+      .cards-grid.size-compact .media-title { font-size: 12.5px; }
+      .cards-grid.size-compact .media-meta-row { font-size: 10px; }
+      .supabase-auth-container { padding: 22px 18px; }
     }
 
     /* Cinematic Opening Splash Screen */
@@ -1360,11 +1392,11 @@
         <button type="button" class="nav-tab active" onclick="switchView('randomizer')">
           <i class="fa-solid fa-shuffle"></i> Randomizer
         </button>
-        <button type="button" class="nav-tab" onclick="switchView('library')">
-          <i class="fa-solid fa-list"></i> Backlog
-        </button>
         <button type="button" class="nav-tab" onclick="switchView('personal-library')">
           <i class="fa-solid fa-book-bookmark"></i> Library
+        </button>
+        <button type="button" class="nav-tab" onclick="switchView('library')">
+          <i class="fa-solid fa-list"></i> Backlog
         </button>
         <button type="button" class="nav-tab" onclick="switchView('watched')">
           <i class="fa-solid fa-circle-check"></i> Watched
@@ -1375,6 +1407,15 @@
       </nav>
 
       <div class="header-right-controls">
+        <span class="header-scope-pill" title="Overarching view scope for Backlog, Library, Watched, Randomizer &amp; Insights">
+          <i class="fa-solid fa-users" id="globalScopeIcon" style="color: var(--accent);"></i>
+          <select id="globalScopeSelect" aria-label="Global Watchlist Scope" onchange="setGlobalScope(this.value)">
+            <option value="all">All</option>
+            <option value="household">Household</option>
+            <option value="private">Private</option>
+          </select>
+        </span>
+
         <button type="button" id="grimmlockHeaderBadge" class="grimmlock-header-badge" onclick="switchView('insights')" title="Grimmlock's View is Active — Click for Telemetry" aria-label="Grimmlock's View Active">
           <i class="fa-solid fa-dragon"></i>
         </button>
@@ -1386,7 +1427,7 @@
 
           <div id="topLeftNavDropdown" class="top-left-nav-dropdown" onclick="event.stopPropagation()">
             <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openAddMediaModal('library');">
-              <i class="fa-solid fa-plus" style="font-size: 12px; color: var(--brand);"></i> Add Title to Backlog
+              <i class="fa-solid fa-plus" style="font-size: 12px; color: var(--brand);"></i> Add Title
             </div>
             <div class="dropdown-item" onclick="closeTopLeftNavDropdown(); openMassImportModal();">
               <i class="fa-solid fa-file-import" style="font-size: 12px; color: var(--accent);"></i> Mass Backlog Upload
@@ -2333,7 +2374,7 @@
   <div class="modal-overlay" id="addMediaModal">
     <div class="modal-card" style="max-width: 680px;">
       <div class="modal-header">
-        <h3 class="modal-title"><i class="fa-solid fa-film"></i> Add Title to Backlog</h3>
+        <h3 class="modal-title"><i class="fa-solid fa-film"></i> Add Title</h3>
         <button type="button" class="btn-close-modal" onclick="closeAddMediaModal()">&times;</button>
       </div>
       <div class="modal-body" style="display: flex; flex-direction: column; gap: 16px;">
@@ -3121,6 +3162,7 @@
         randomType: "all",
         randomSource: "backlog",
         randomScope: "all",
+        globalScope: "all",
         insightsScope: "household",
         editingMediaId: null,
         pendingWatchedId: null,
@@ -6579,6 +6621,47 @@
       if (sel && sel.value !== normalized) sel.value = normalized;
     }
 
+    function setGlobalScope(scopeVal) {
+      const normalized = (scopeVal === "household" || scopeVal === "private") ? scopeVal : "all";
+      appState.globalScope = normalized;
+      appState.randomScope = normalized;
+      if (normalized === "private") appState.insightsScope = "me";
+      else if (normalized === "household") appState.insightsScope = "household";
+
+      syncGlobalScopeUI();
+      saveStateToLocalStorage(false, true);
+      renderLibrary();
+      renderPersonalLibrary();
+      renderWatched();
+      if (document.getElementById("view-insights")?.classList.contains("active")) renderInsights();
+      updateGlobalStats();
+    }
+
+    function syncGlobalScopeUI() {
+      const scope = (appState.globalScope === "household" || appState.globalScope === "private")
+        ? appState.globalScope
+        : "all";
+
+      const globalSel = document.getElementById("globalScopeSelect");
+      if (globalSel && globalSel.value !== scope) globalSel.value = scope;
+
+      const globalIcon = document.getElementById("globalScopeIcon");
+      if (globalIcon) {
+        globalIcon.className = scope === "private"
+          ? "fa-solid fa-lock"
+          : (scope === "household" ? "fa-solid fa-users" : "fa-solid fa-layer-group");
+      }
+
+      const libSel = document.getElementById("libraryFilterScope");
+      if (libSel && libSel.value !== scope) libSel.value = scope;
+
+      const watchedSel = document.getElementById("watchedFilterScope");
+      if (watchedSel && watchedSel.value !== scope) watchedSel.value = scope;
+
+      const randSel = document.getElementById("randomizerScopeSelect");
+      if (randSel && randSel.value !== scope) randSel.value = scope;
+    }
+
     function selectRandomSource(sourceVal) {
       const normalized = sourceVal === "library" ? "library" : "backlog";
       appState.randomSource = normalized;
@@ -8979,7 +9062,7 @@
       if (modalTitle) {
         modalTitle.innerHTML = addMediaTargetMode === "upcoming"
           ? `<i class="fa-solid fa-calendar-plus"></i> Add Upcoming UK Release`
-          : `<i class="fa-solid fa-film"></i> Add Title to Backlog`;
+          : `<i class="fa-solid fa-film"></i> Add Title`;
       }
       const saveBtn = document.querySelector("#addMediaForm button[type='submit']");
       if (saveBtn) {
@@ -9030,7 +9113,7 @@
       setModalPlatformCheckboxes(addMediaTargetMode === "upcoming" ? ["Cinema"] : []);
 
       document.getElementById("mediaInputType").value = "Movie";
-      document.getElementById("mediaInputScope").value = "household";
+      document.getElementById("mediaInputScope").value = appState.globalScope === "private" ? "private" : "household";
       updateAgeRatingOptions();
       toggleTypeFormLabels();
       updateAddMediaLivePreview();
@@ -10082,6 +10165,7 @@
       if (countryEl) countryEl.value = appState.settingsCountry || "uk";
       if (speedEl) speedEl.value = appState.settingsRollSpeed || "cinematic";
       if (grimmlockEl) grimmlockEl.checked = Boolean(appState.settingsGrimmlockView);
+      syncGlobalScopeUI();
       syncGrimmlockActiveDragonUI();
       applyAppTheme(appState.settingsTheme || "dark");
       updateAgeRatingOptions();
