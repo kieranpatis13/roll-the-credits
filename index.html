@@ -1350,17 +1350,17 @@
               </div>
               <div class="form-field form-grid-full">
                 <label><i class="fa-solid fa-tv" style="color:var(--accent);"></i> Top 3 Favourite TV Shows</label>
-            <button type="button" class="btn btn-primary" style="width:100%; height:48px; font-size:15px;" onclick="RTC.randomizer.roll()">
-              <i class="fa-solid fa-shuffle"></i> Roll the Credits!
-            </button>
-          </div>
-
-          <div id="currentlyWatchingShelf" class="currently-watching-shelf" style="display:none;">
-            <div class="currently-watching-header">
-              <span class="currently-watching-title"><i class="fa-solid fa-play-circle"></i> Currently Watching <span id="currentlyWatchingCount" class="section-count-pill" style="height:24px; padding:0 10px; font-size:11px;">0</span></span>
-              <button type="button" class="btn btn-secondary" style="height:30px; padding:0 12px; font-size:11.5px; border-radius:var(--r-full);" onclick="RTC.render.openLibraryWatching()">View All in Backlog</button>
-            </div>
-            <div id="currentlyWatchingGrid" class="currently-watching-strip"></div>
+                <div style="display:grid; gap:8px;">
+                  <div style="position:relative;"><input type="text" id="profileFavShow1" class="form-input" style="width:100%;" placeholder="Favourite TV Show 1" oninput="RTC.profile.searchFav(this.value,'profileFavShow1','series')"><div id="profileFavShow1-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <div style="position:relative;"><input type="text" id="profileFavShow2" class="form-input" style="width:100%;" placeholder="Favourite TV Show 2" oninput="RTC.profile.searchFav(this.value,'profileFavShow2','series')"><div id="profileFavShow2-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <div style="position:relative;"><input type="text" id="profileFavShow3" class="form-input" style="width:100%;" placeholder="Favourite TV Show 3" oninput="RTC.profile.searchFav(this.value,'profileFavShow3','series')"><div id="profileFavShow3-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                </div>
+              </div>
+              <div class="form-field form-grid-full" style="display:flex; flex-direction:row; justify-content:space-between; align-items:center; gap:10px; margin-top:8px;">
+                <button type="button" class="btn btn-danger-soft" id="btnDeleteProfile" onclick="RTC.profile.requestDeleteFromForm()" style="display:none;"><i class="fa-solid fa-user-minus"></i> Delete Profile</button>
+                <button type="submit" class="btn btn-primary" style="margin-left:auto;"><i class="fa-solid fa-circle-check"></i> Save Profile</button>
+              </div>
+            </form>
           </div>
         </div>
       </section>
@@ -1634,7 +1634,7 @@
             </div>
             <div class="pv-fact-tile" id="infoFactCollectionTile" style="display:none;"><span class="pv-fact-title">Collection</span><span class="pv-fact-value" id="infoFactCollection">-</span></div>
           </div>
-          <div id="infoSeasonsTrackerSection" class="pv-panel-card" style="display:none;">
+          <div id="infoSeasonsTrackerSection" class="pv-panel-card" style="display:none; overflow:hidden;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
               <strong id="infoTrackerSectionTitle" style="font-size:11px; text-transform:uppercase; color:#93a0b5;">Season &amp; Episode Tracker</strong>
               <span id="infoEpisodeProgressBadge" style="font-size:11px; font-weight:700; color:var(--accent);"></span>
@@ -1644,7 +1644,7 @@
               <select id="infoEpisodeSeasonSelect" class="form-select" style="height:32px; font-size:12px;"></select>
               <button type="button" id="infoToggleSeasonEpisodesBtn" class="btn btn-secondary" style="height:32px; font-size:11px;">Mark Season Watched</button>
             </div>
-            <div id="infoEpisodesList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
+            <div id="infoEpisodesList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto; padding-right:4px;"></div>
           </div>
         </div>
       </div>
@@ -2650,7 +2650,9 @@
           document.getElementById("infoTrackerSectionTitle").innerHTML = `<i class="fa-solid fa-list-check" style="color:var(--accent);"></i> Season &amp; Episode Tracker`;
           checklist.style.display = "grid";
           controlsRow.style.display = "flex";
-          epList.style.maxHeight = "220px";
+          epList.style.maxHeight = "240px";
+          epList.style.overflowY = "auto";
+          epList.style.paddingRight = "4px";
 
           const updateBadge = () => {
             const totalS = tvTracker.getTotalSeasons(item);
@@ -3749,7 +3751,63 @@
                 <span class="manage-profiles-badge" onclick="event.stopPropagation(); RTC.profile.openEdit(${p.id})"><i class="fa-solid fa-pen"></i> Edit</span>
               </div>`).join("")}
             </div>
+            <div id="profileFavouritesDisplay" style="margin:24px auto 20px auto; padding-top:20px; border-top:1px solid var(--border-subtle); text-align:left; display:none; max-width:560px;">
+              <h3 style="font-size:16px; font-weight:700; margin-bottom:14px; color:var(--accent); text-align:center;">
+                <i class="fa-solid fa-heart"></i> Profile Favourites
+              </h3>
+              <div style="margin-bottom:18px;">
+                <h4 style="font-size:13px; font-weight:700; margin-bottom:8px; color:var(--text-main); display:flex; align-items:center; gap:6px;">
+                  <i class="fa-solid fa-film" style="color:var(--accent);"></i> Top 3 Movies
+                </h4>
+                <div id="favMoviesCardsGrid" class="fav-cards-grid"></div>
+              </div>
+              <div>
+                <h4 style="font-size:13px; font-weight:700; margin-bottom:8px; color:var(--text-main); display:flex; align-items:center; gap:6px;">
+                  <i class="fa-solid fa-tv" style="color:var(--accent);"></i> Top 3 TV Shows
+                </h4>
+                <div id="favShowsCardsGrid" class="fav-cards-grid"></div>
+              </div>
+            </div>
             <button type="button" class="btn btn-primary" onclick="RTC.profile.openCreate()"><i class="fa-solid fa-user-plus"></i> Add Profile</button>`;
+          profile.renderFavourites(ap);
+        },
+        async renderFavourites(ap) {
+          const wrap = document.getElementById("profileFavouritesDisplay");
+          const mGrid = document.getElementById("favMoviesCardsGrid");
+          const sGrid = document.getElementById("favShowsCardsGrid");
+          if (!wrap || !mGrid || !sGrid || !ap) return;
+          const favMovies = [ap.favMovie1, ap.favMovie2, ap.favMovie3].filter(Boolean);
+          const favShows = [ap.favShow1, ap.favShow2, ap.favShow3].filter(Boolean);
+          if (!favMovies.length && !favShows.length) { wrap.style.display = "none"; return; }
+          wrap.style.display = "block";
+          const known = [...getHouseholdLibrary(), ...getConsolidatedWatched()];
+          const buildCard = async (title, typeHint) => {
+            const match = known.find(i => (i.title || "").trim().toLowerCase() === title.trim().toLowerCase());
+            let poster = match?.poster || "", year = match?.year || "", age = match?.age || (typeHint === "TV Show" ? "15" : "12A");
+            if (!poster) {
+              try {
+                const d = await api.fetchOmdb(`t=${encodeURIComponent(title)}&type=${typeHint === "TV Show" ? "series" : "movie"}`);
+                if (d?.Response === "True") {
+                  poster = d.Poster && d.Poster !== "N/A" ? d.Poster : "";
+                  year = extractYear(d.Year);
+                }
+              } catch {}
+            }
+            return `
+              <div class="media-card" onclick="RTC.ui.switchView('library'); const inp=document.getElementById('librarySearch'); if(inp){inp.value=${JSON.stringify(title).replace(/"/g, '&quot;')}; RTC.ui.syncClear('librarySearch','btnClearLibrarySearch'); RTC.render.library();}">
+                <div class="media-poster-wrapper">
+                  <span class="media-badge-type">${esc(typeHint)}</span>
+                  <span class="media-badge-age">${esc(age)}</span>
+                  <img class="media-poster" loading="lazy" src="${getPoster(poster)}" alt="${esc(title)}" onerror="handlePosterError(this)">
+                </div>
+                <div class="media-card-info" style="padding:8px 10px;">
+                  <h4 class="media-title" style="font-size:12px;">${esc(title)}</h4>
+                  ${year ? `<div class="media-meta-row" style="font-size:10px; margin-bottom:0;"><span>${esc(year)}</span></div>` : ""}
+                </div>
+              </div>`;
+          };
+          mGrid.innerHTML = favMovies.length ? (await Promise.all(favMovies.map(t => buildCard(t, "Movie")))).join("") : `<div style="font-size:12px;color:var(--text-muted);font-style:italic;grid-column:1/-1;">No favourite movies added yet.</div>`;
+          sGrid.innerHTML = favShows.length ? (await Promise.all(favShows.map(t => buildCard(t, "TV Show")))).join("") : `<div style="font-size:12px;color:var(--text-muted);font-style:italic;grid-column:1/-1;">No favourite TV shows added yet.</div>`;
         },
         select(id) { state.activeProfileId = id; saveLocal(false, true); ui.applyAll(true); ui.switchView("randomizer"); },
         showSwitcher() { document.getElementById("profileSwitcherArea").style.display = "block"; document.getElementById("profileFormArea").style.display = "none"; },
