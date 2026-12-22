@@ -1596,6 +1596,7 @@
                     <button type="button" class="challenge-view-btn active" id="btnChallengeViewList" onclick="RTC.challenge.setViewMode('list')"><i class="fa-solid fa-list"></i> List</button>
                     <button type="button" class="challenge-view-btn" id="btnChallengeViewGrid" onclick="RTC.challenge.setViewMode('grid')"><i class="fa-solid fa-grip"></i> Grid</button>
                   </div>
+                  <button type="button" class="btn btn-secondary" onclick="RTC.challenge.shareChallenge()" style="height:34px; font-size:12px; border-radius:var(--r-full);" title="Share or copy your challenge list"><i class="fa-solid fa-share-nodes"></i> Share</button>
                   <button type="button" class="btn btn-secondary" onclick="RTC.challenge.sortChronological()" style="height:34px; font-size:12px; border-radius:var(--r-full);" title="Sort oldest to newest release year"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological</button>
                   <button type="button" class="btn btn-secondary" onclick="RTC.challenge.editChallenge()" style="height:34px; font-size:12px; border-radius:var(--r-full);"><i class="fa-solid fa-pen"></i> Edit</button>
                   <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()" style="height:34px; font-size:12px; border-radius:var(--r-full);"><i class="fa-solid fa-trash-can"></i> Clear</button>
@@ -5332,6 +5333,50 @@
           saveLocal(false, true);
           challenge.render();
           ui.toast("Challenge list cleared.", "info");
+        },
+        shareChallenge() {
+          const ch = challenge.ensure();
+          if (!ch.items.length) {
+            ui.toast("Add at least one title before sharing.", "info");
+            return;
+          }
+          const title = ch.name || "Watch Challenge";
+          const done = ch.items.filter(i => i.done).length;
+          const total = ch.items.length;
+          const lines = [`🎬 ${title}`];
+          if (ch.endDate) lines.push(`📅 Target End Date: ${ch.endDate}`);
+          if (ch.endGoalTitle) lines.push(`🏆 End Goal: ${ch.endGoalTitle}`);
+          lines.push(`📊 Progress: ${done}/${total} watched`, "");
+          ch.items.forEach((item, idx) => {
+            const yr = extractYear(item.year);
+            lines.push(`${idx + 1}. [${item.done ? "x" : " "}] ${item.title}${yr ? ` (${yr})` : ""}`);
+          });
+          const text = lines.join("\n");
+
+          const copyFallback = () => {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = text;
+              ta.setAttribute("readonly", "");
+              ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+              document.body.appendChild(ta);
+              ta.select();
+              const ok = document.execCommand("copy");
+              document.body.removeChild(ta);
+              if (ok) ui.toast("Challenge list copied to clipboard!", "success");
+              else ui.toast("Could not copy challenge list.", "error");
+            } catch {
+              ui.toast("Could not copy challenge list.", "error");
+            }
+          };
+
+          if (navigator.share) {
+            navigator.share({ title, text }).catch((err) => {
+              if (err?.name !== "AbortError") copyFallback();
+            });
+          } else {
+            copyFallback();
+          }
         },
         renderStats() {
           const ch = challenge.ensure();
