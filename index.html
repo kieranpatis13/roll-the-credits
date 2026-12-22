@@ -37,10 +37,13 @@
       if (typeof window === "undefined" || typeof window.WebSocket !== "function") return;
       const isSandboxed =
         /\.scf\.usercontent\.goog$/i.test(window.location.hostname || "") ||
+        /googleusercontent\.com$/i.test(window.location.hostname || "") ||
         window.location.protocol === "about:" ||
+        window.location.protocol === "blob:" ||
         window.location.origin === "null" ||
         window.parent !== window ||
         Boolean(window.frameElement);
+      window.__RTC_IS_SANDBOXED__ = isSandboxed;
       if (!isSandboxed) return;
 
       const NativeWS = window.WebSocket;
@@ -52,12 +55,18 @@
         dispatchEvent() { return false; },
         onopen: null, onmessage: null, onerror: null, onclose: null
       });
-      window.WebSocket = function(url, protocols) {
+      const WrappedWebSocket = function(url, protocols) {
         const target = String(url || "");
         if (/^wss?:\/\//i.test(target) || /supabase\.co/i.test(target)) return dummySocket(target);
         try { return protocols !== undefined ? new NativeWS(url, protocols) : new NativeWS(url); }
         catch { return dummySocket(target); }
       };
+      WrappedWebSocket.CONNECTING = 0;
+      WrappedWebSocket.OPEN = 1;
+      WrappedWebSocket.CLOSING = 2;
+      WrappedWebSocket.CLOSED = 3;
+      WrappedWebSocket.prototype = NativeWS.prototype;
+      window.WebSocket = WrappedWebSocket;
     })();
   </script>
 
@@ -3522,7 +3531,7 @@
           realtimeChannels = [];
         },
         setupRealtime() {
-          if (!supabase || !isCloudConnected || !currentUser) return;
+          if (!supabase || !isCloudConnected || !currentUser || window.__RTC_IS_SANDBOXED__) return;
           sync.teardownRealtime();
           try {
             const ch1 = supabase.channel(`user-sync-${currentUser.id}`)
@@ -5965,7 +5974,11 @@
 
         if (window.supabase?.createClient) {
           try {
-            supabase = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+            const clientOpts = { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } };
+            if (window.__RTC_IS_SANDBOXED__) {
+              clientOpts.realtime = { params: { eventsPerSecond: 0 }, transport: function() { return { readyState: 3, send() {}, close() {}, addEventListener() {}, removeEventListener() {} }; } };
+            }
+            supabase = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, clientOpts);
             supabase.auth.onAuthStateChange(async (ev, sess) => {
               if (ev === "PASSWORD_RECOVERY") { auth.openOverlay(); auth.switchTab("recovery"); }
               else if (ev === "SIGNED_IN" && sess?.user) await auth.onAuthenticated(sess.user);
