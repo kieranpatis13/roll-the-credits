@@ -3473,9 +3473,20 @@
         },
         openModal(mode = "library", editItem = null) {
           if (!activeProfile()) { ui.toast("Create a profile first!", "error"); return ui.switchView("profile"); }
+          clearTimeout(searchTimer);
           modalMode = mode === "upcoming" ? "upcoming" : "library";
           state.editingMediaId = editItem?.id || null;
           document.getElementById("addMediaForm").reset();
+          const searchInp = document.getElementById("imdbSearchInput");
+          if (searchInp) searchInp.value = "";
+          const typeFilter = document.getElementById("imdbSearchTypeFilter");
+          if (typeFilter) typeFilter.value = "";
+          const yearFilter = document.getElementById("imdbSearchYearFilter");
+          if (yearFilter) yearFilter.value = "";
+          const searchDd = document.getElementById("imdbSearchDropdown");
+          if (searchDd) { searchDd.classList.remove("open"); searchDd.innerHTML = ""; }
+          const searchStatus = document.getElementById("imdbSearchLiveStatus");
+          if (searchStatus) searchStatus.textContent = "";
           document.getElementById("btnDeleteFromEditModal").style.display = editItem ? "inline-flex" : "none";
           document.getElementById("mediaDestinationCard").style.display = (editItem || modalMode === "upcoming") ? "none" : "flex";
           document.getElementById("mediaUkReleaseField").style.display = modalMode === "upcoming" ? "flex" : "none";
@@ -3506,7 +3517,12 @@
           }
           media.toggleTypeFields();
           media.updatePreview();
-          document.getElementById("addMediaModal").classList.add("open");
+          const modalOverlay = document.getElementById("addMediaModal");
+          modalOverlay.classList.add("open");
+          modalOverlay.scrollTop = 0;
+          const modalBody = modalOverlay.querySelector(".modal-body");
+          if (modalBody) modalBody.scrollTop = 0;
+          window.scrollTo({ top: 0, behavior: "instant" });
         },
         closeModal() { document.getElementById("addMediaModal").classList.remove("open"); state.editingMediaId = null; },
         saveForm(e) {
