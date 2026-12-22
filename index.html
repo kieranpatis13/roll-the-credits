@@ -1785,26 +1785,10 @@
                   <input type="url" id="settingsCustomServerUrl" class="form-input" placeholder="e.g. https://plex.yourdomain.com or http://192.168.1.50:8096" onchange="RTC.settings.save()">
                   <span style="font-size:11px; color:var(--text-muted);">When Hide Streaming Platforms is on, the detail modal shows a quick &ldquo;Search on Server&rdquo; link instead of JustWatch.</span>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab 4: Grimmlock's View -->
-          <div id="settings-panel-grimmlock" class="settings-tab-panel">
-            <div class="add-media-section-card">
-              <h4 class="add-media-section-heading"><i class="fa-solid fa-dragon"></i> Telemetry &amp; Runtime Estimates</h4>
-              <div class="form-grid">
-                <label class="checkbox-label form-grid-full" style="background:var(--accent-soft); border:1px solid var(--accent-border); padding:12px; border-radius:var(--r-md);">
-                  <input type="checkbox" id="settingsGrimmlockView" onchange="RTC.settings.save()">
-                  <span>
-                    <strong>Grimmlock's View <span id="grimmlockActiveDragonBadge" style="display:none; color:var(--accent); font-size:11px; margin-left:6px;"><i class="fa-solid fa-dragon"></i> Active</span></strong>
-                    <span style="display:block; font-size:11.5px; color:var(--text-muted);">Unlocks remaining TV runtime badges &amp; completion telemetry in Insights.</span>
-                  </span>
-                </label>
                 <div class="form-field form-grid-full">
-                  <label for="settingsGrimmlockEpRuntime">Grimmlock Default TV Episode Runtime (mins)</label>
-                  <input type="number" id="settingsGrimmlockEpRuntime" class="form-input" min="5" max="240" value="45" onchange="RTC.settings.save()">
-                  <span style="font-size:11px; color:var(--text-muted);">Fallback episode length (e.g. 24 for anime/sitcoms, 45–60 for dramas) when TMDB runtimes aren't cached.</span>
+                  <label for="settingsTpdbApiKey">The Poster Database (TPDB) API Key (Optional Backup)</label>
+                  <input type="password" id="settingsTpdbApiKey" class="form-input" placeholder="Paste your TPDB API token for backup collection posters" onchange="RTC.settings.save()">
+                  <span style="font-size:11px; color:var(--text-muted);">Used as a fallback when fetching collection posters if TMDB doesn't return a match.</span>
                 </div>
               </div>
             </div>
@@ -2068,7 +2052,7 @@
         <div style="display:flex; gap:12px; align-items:center;">
           <img id="editCollectionPosterPreview" src="" alt="Collection Poster" onerror="handlePosterError(this)" style="width:68px; height:102px; object-fit:cover; border-radius:8px; border:1px solid var(--border-strong); flex-shrink:0;">
           <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
-            <button type="button" class="btn btn-accent" id="btnFetchCollectionPoster" onclick="RTC.media.autoFetchCollectionPoster()" style="height:34px; font-size:12px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Fetch TMDB Collection Poster</button>
+            <button type="button" class="btn btn-accent" id="btnFetchCollectionPoster" onclick="RTC.media.autoFetchCollectionPoster()" style="height:34px; font-size:12px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Fetch Poster (TMDB / TPDB)</button>
             <button type="button" class="btn btn-secondary" onclick="RTC.media.clearCollectionPoster()" style="height:30px; font-size:11px;"><i class="fa-solid fa-rotate-left"></i> Reset to First Title Poster</button>
           </div>
         </div>
@@ -2162,6 +2146,7 @@
           <input type="file" id="massImportFileInput" accept=".txt,.csv,.json,.xlsx,.xls" style="display:none;" onchange="RTC.importer.handleFile(event)">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" onclick="document.getElementById('massImportFileInput').click()"><i class="fa-solid fa-folder-open"></i> Choose File</button>
+            <button type="button" class="btn btn-danger-soft" id="btnClearMassImport" onclick="RTC.importer.clear()" disabled><i class="fa-solid fa-trash-can"></i> Clear</button>
             <span id="massImportFileStatus" style="font-size:12px; color:var(--text-muted);">No file selected</span>
           </div>
           <div class="form-grid" style="margin-top:6px;">
@@ -2305,7 +2290,7 @@
         settingsRandomizerMaxRuntime: "all", settingsRandomizerExcludeWatching: false,
         settingsCardDensity: "standard",
         settingsTheme: "dark", settingsGrimmlockView: false, settingsGrimmlockEpRuntime: 45,
-        settingsHidePlatforms: false, settingsCustomServerUrl: "",
+        settingsHidePlatforms: false, settingsCustomServerUrl: "", settingsTpdbApiKey: "",
         accountUserId: null, accountEmail: null
       });
 
@@ -2884,7 +2869,8 @@
           const chTab = document.getElementById("navTabChallenge");
           if (chTab) chTab.style.display = state.settingsShowChallengeTab ? "inline-flex" : "none";
           document.getElementById("grimmlockHeaderBadge")?.classList.toggle("active", Boolean(state.settingsGrimmlockView));
-          document.getElementById("grimmlockActiveDragonBadge").style.display = state.settingsGrimmlockView ? "inline" : "none";
+          const grimmActiveBadge = document.getElementById("grimmlockActiveDragonBadge");
+          if (grimmActiveBadge) grimmActiveBadge.style.display = state.settingsGrimmlockView ? "inline" : "none";
           const hidePlats = Boolean(state.settingsHidePlatforms);
           const refreshPlatsBtn = document.getElementById("btnRefreshPlatforms");
           if (refreshPlatsBtn) refreshPlatsBtn.style.display = hidePlats ? "none" : "inline-flex";
@@ -2968,6 +2954,23 @@
               const hit = (res?.results || []).find(r => r.poster_path);
               if (hit?.poster_path) return `https://image.tmdb.org/t/p/w500${hit.poster_path}`;
             } catch {}
+          }
+          // Fallback to The Poster Database (TPDB) if an API key is configured
+          const tpdbKey = String(state.settingsTpdbApiKey || "").trim();
+          if (tpdbKey) {
+            for (const q of queries) {
+              try {
+                const res = await fetch(`https://api.theposterdb.com/v1/collections?query=${encodeURIComponent(q)}`, {
+                  headers: { Authorization: `Bearer ${tpdbKey}`, Accept: "application/json" }
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  const hit = (data?.data || []).find(c => c?.poster?.url || c?.poster?.thumb || c?.thumbnail);
+                  const url = hit?.poster?.url || hit?.poster?.thumb || hit?.thumbnail;
+                  if (url) return url;
+                }
+              } catch {}
+            }
           }
           return "";
         },
@@ -3953,20 +3956,20 @@
           const name = colDisplay(document.getElementById("editCollectionNameInput")?.value || media.editingCollectionKey || "");
           if (!name) return ui.toast("Enter a collection name first.", "error");
           const btn = document.getElementById("btnFetchCollectionPoster");
-          if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> Searching TMDB...`; }
+          if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> Searching TMDB / TPDB...`; }
           try {
             const url = await api.fetchCollectionPoster(name);
             if (url) {
               document.getElementById("editCollectionPosterInput").value = url;
               media.updateCollectionPosterPreview();
-              ui.toast(`Found TMDB poster for "${name} Collection"!`, "success");
+              ui.toast(`Found poster for "${name} Collection"!`, "success");
             } else {
-              ui.toast(`No TMDB collection poster found for "${name}".`, "info");
+              ui.toast(`No collection poster found for "${name}"${state.settingsTpdbApiKey ? "" : " (add a TPDB key in Settings for backup)"}.`, "info");
             }
           } catch {
-            ui.toast("Could not reach TMDB.", "error");
+            ui.toast("Could not reach TMDB / TPDB.", "error");
           } finally {
-            if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Fetch TMDB Collection Poster`; }
+            if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Fetch Poster (TMDB / TPDB)`; }
           }
         },
         openEditCollection(ck, currentName, isWatched = false) {
@@ -4556,10 +4559,23 @@
           saveLocal(false, true); ui.applyAll(true); importer.render();
           ui.toast(`Imported all titles to ${importer.destination}!`, "success");
         },
+        clear() {
+          importer.drafts = [];
+          importer.idx = -1;
+          importer.added = 0;
+          const fileInp = document.getElementById("massImportFileInput");
+          if (fileInp) fileInp.value = "";
+          const statusEl = document.getElementById("massImportFileStatus");
+          if (statusEl) statusEl.textContent = "No file selected";
+          importer.render();
+          ui.toast("Mass upload queue cleared.", "info");
+        },
         render() {
           document.getElementById("massImportProgressCounter").textContent = `${importer.added} of ${importer.added + importer.drafts.length} Added`;
           document.getElementById("btnAddAllRemainingMass").disabled = !importer.drafts.length;
           document.getElementById("btnAddActiveMassAndNext").disabled = importer.idx < 0;
+          const clearBtn = document.getElementById("btnClearMassImport");
+          if (clearBtn) clearBtn.disabled = !importer.drafts.length && importer.added === 0;
           const repullBtn = document.getElementById("btnMassRepullMetadata");
           if (repullBtn) repullBtn.disabled = importer.idx < 0 || !importer.drafts.length;
           importer.renderQueue();
@@ -4805,13 +4821,16 @@
           if (exclW) exclW.checked = Boolean(state.settingsRandomizerExcludeWatching);
           const cd = document.getElementById("settingsCardDensity");
           if (cd) cd.value = state.settingsCardDensity === "compact" ? "compact" : "standard";
-          document.getElementById("settingsGrimmlockView").checked = Boolean(state.settingsGrimmlockView);
+          const gView = document.getElementById("settingsGrimmlockView");
+          if (gView) gView.checked = Boolean(state.settingsGrimmlockView);
           const gEp = document.getElementById("settingsGrimmlockEpRuntime");
           if (gEp) gEp.value = String(state.settingsGrimmlockEpRuntime || 45);
           const hp = document.getElementById("settingsHidePlatforms");
           if (hp) hp.checked = Boolean(state.settingsHidePlatforms);
           const srv = document.getElementById("settingsCustomServerUrl");
           if (srv) srv.value = state.settingsCustomServerUrl || "";
+          const tpdb = document.getElementById("settingsTpdbApiKey");
+          if (tpdb) tpdb.value = state.settingsTpdbApiKey || "";
           settings.updateAgeRatings();
         },
         updateAgeRatings() {
@@ -4831,11 +4850,12 @@
           state.settingsRandomizerMaxRuntime = document.getElementById("settingsRandomizerMaxRuntime")?.value || "all";
           state.settingsRandomizerExcludeWatching = Boolean(document.getElementById("settingsRandomizerExcludeWatching")?.checked);
           state.settingsCardDensity = document.getElementById("settingsCardDensity")?.value === "compact" ? "compact" : "standard";
-          state.settingsGrimmlockView = document.getElementById("settingsGrimmlockView").checked;
+          state.settingsGrimmlockView = Boolean(document.getElementById("settingsGrimmlockView")?.checked);
           const rawEp = parseInt(document.getElementById("settingsGrimmlockEpRuntime")?.value || "45", 10);
           state.settingsGrimmlockEpRuntime = (!isNaN(rawEp) && rawEp >= 5 && rawEp <= 240) ? rawEp : 45;
           state.settingsHidePlatforms = Boolean(document.getElementById("settingsHidePlatforms")?.checked);
           state.settingsCustomServerUrl = (document.getElementById("settingsCustomServerUrl")?.value || "").trim();
+          state.settingsTpdbApiKey = (document.getElementById("settingsTpdbApiKey")?.value || "").trim();
           saveLocal(false, true);
           ui.applyAll(true);
           ui.toast("Settings saved.", "success");
