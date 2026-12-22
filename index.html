@@ -752,6 +752,20 @@
     .prefill-block { background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: var(--r-md); padding: 14px; position: relative; }
     .add-media-section-card { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .add-media-section-heading { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+    .add-media-preview-card {
+      display: flex; gap: 14px; align-items: flex-start;
+      background: linear-gradient(135deg, rgba(0, 176, 255, 0.08), rgba(229, 9, 20, 0.06));
+      border: 1px solid var(--accent-border); border-radius: var(--r-md); padding: 12px;
+    }
+    .add-media-preview-poster {
+      width: 72px; height: 108px; flex-shrink: 0; border-radius: 8px;
+      object-fit: cover; border: 1px solid var(--border-strong); background: #0b0d12; cursor: zoom-in;
+    }
+    .add-media-preview-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .add-media-preview-title { font-size: 15px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .add-media-preview-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--text-muted); }
+    .add-media-preview-pill { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 2px 7px; font-weight: 700; color: var(--text-main); }
+    .add-media-preview-desc { font-size: 12px; color: var(--text-muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .genre-picker-box { background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
     .genre-selected-chips, .genre-preset-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .genre-selected-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-main); font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: var(--r-full); }
@@ -924,6 +938,8 @@
       .profiles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
       .profile-card { width: 100%; padding: 12px 10px; }
       .profile-avatar-large { width: 60px; height: 60px; font-size: 24px; }
+      .add-media-preview-card { flex-direction: column; align-items: center; text-align: center; }
+      .add-media-preview-meta, .add-media-preview-desc { justify-content: center; }
       .mass-preview-card { flex-direction: column; align-items: center; text-align: center; }
       .stats-footer { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) 12px; font-size: 11.5px; }
       .bulk-action-bar { bottom: calc(52px + env(safe-area-inset-bottom)); border-radius: var(--r-md); padding: 6px 8px; gap: 5px; }
@@ -1513,7 +1529,7 @@
             <div class="add-media-section-card">
               <h4 class="add-media-section-heading"><i class="fa-solid fa-compass"></i> Navigation &amp; Watchlist Defaults</h4>
               <div class="form-grid">
-                <div class="form-field"><label for="settingsDefaultView">Default Starting View</label>
+                <div class="form-field"><label for="settingsDefaultView">Default Starting View (Launch Only)</label>
                   <select id="settingsDefaultView" class="form-select" onchange="RTC.settings.save()">
                     <option value="randomizer">Randomizer</option>
                     <option value="personal-library">Library (Private)</option>
@@ -1715,7 +1731,26 @@
           <div id="imdbSearchDropdown" class="dropdown-menu" style="left:14px; right:14px; width:auto; max-height:260px; overflow-y:auto;"></div>
         </div>
 
-        <form id="addMediaForm" onsubmit="RTC.media.saveForm(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="add-media-section-card" id="addMediaPreviewSection">
+          <h4 class="add-media-section-heading"><i class="fa-solid fa-eye"></i> Title Card Preview</h4>
+          <div class="add-media-preview-card">
+            <img id="addMediaPreviewPoster" class="add-media-preview-poster" src="" alt="Preview Poster" onerror="handlePosterError(this)" onclick="RTC.ui.openLightbox(this.src, document.getElementById('mediaInputTitle').value || 'Title Preview')">
+            <div class="add-media-preview-body">
+              <div class="add-media-preview-title" id="addMediaPreviewTitle">Untitled</div>
+              <div class="add-media-preview-meta">
+                <span class="add-media-preview-pill" id="addMediaPreviewType">Movie</span>
+                <span class="add-media-preview-pill" id="addMediaPreviewAge">12A</span>
+                <span id="addMediaPreviewYear">Year</span>
+                <span id="addMediaPreviewLength"></span>
+              </div>
+              <div class="add-media-preview-desc" id="addMediaPreviewDesc">Storyline preview will appear here as you type or auto-fill.</div>
+              <div id="addMediaPreviewGenres" style="font-size:11px; color:var(--accent); font-weight:600;"></div>
+              <div id="addMediaPreviewPlatforms"></div>
+            </div>
+          </div>
+        </div>
+
+        <form id="addMediaForm" onsubmit="RTC.media.saveForm(event)" oninput="RTC.media.updatePreview()" onchange="RTC.media.updatePreview()" style="display:flex; flex-direction:column; gap:12px;">
           <div id="mediaDestinationCard" class="add-media-section-card">
             <h4 class="add-media-section-heading"><i class="fa-solid fa-folder-plus"></i> Add To</h4>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
@@ -2078,6 +2113,7 @@
       });
 
       let state = freshState();
+      let hasAppliedInitialView = false;
       let supabase = null;
       let currentUser = null;
       let isCloudConnected = false;
@@ -2654,8 +2690,13 @@
           ui.updateGlobalStats();
           sync.updateStatusBadge();
           sync.updateBanner();
-          if (!ap && !skipView) ui.switchView("profile");
-          else if (!skipView && state.settingsDefaultView && document.getElementById(`view-${state.settingsDefaultView}`)) ui.switchView(state.settingsDefaultView);
+          if (!hasAppliedInitialView) {
+            hasAppliedInitialView = true;
+            if (!ap) ui.switchView("profile");
+            else if (!skipView && state.settingsDefaultView && document.getElementById(`view-${state.settingsDefaultView}`)) {
+              ui.switchView(state.settingsDefaultView);
+            }
+          }
         }
       };
 
@@ -2757,6 +2798,7 @@
           media.setGenres((d.Genre || "Drama").split(",").map(normalizeGenre));
           const plats = await api.fetchPlatforms(d.imdbID, d.Title, extractYear(d.Year), isTv ? "TV Show" : "Movie");
           media.setPlatforms(plats);
+          media.updatePreview();
           document.getElementById("imdbSearchLiveStatus").textContent = "Prefilled ✓";
           ui.toast(`Prefilled "${d.Title}"`, "success");
         },
@@ -3355,7 +3397,7 @@
           if (!el) return;
           el.innerHTML = CONFIG.PLATFORMS.map(p => `<label class="checkbox-label"><input type="checkbox" name="${name}" value="${esc(p)}" ${selected.includes(p) ? "checked" : ""}> ${esc(p)}</label>`).join("");
         },
-        setPlatforms(list) { media.renderPlatformBoxes("modalPlatformsGrid", "platformOption", list || []); },
+        setPlatforms(list) { media.renderPlatformBoxes("modalPlatformsGrid", "platformOption", list || []); media.updatePreview(); },
         getPlatforms(name) { return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value); },
         setGenres(list) {
           modalGenres = Array.from(new Set((list || []).map(normalizeGenre).filter(Boolean)));
@@ -3364,6 +3406,7 @@
             : `<span style="font-size:12px;color:var(--text-muted);">Select genres below...</span>`;
           document.getElementById("modalPresetGenresContainer").innerHTML = CONFIG.GENRES.map(g => `
             <button type="button" class="genre-preset-pill ${modalGenres.includes(g) ? 'selected' : ''}" onclick="RTC.media.toggleGenre('${esc(g)}')">${esc(g)}</button>`).join("");
+          media.updatePreview();
         },
         toggleGenre(g) {
           media.setGenres(modalGenres.includes(g) ? modalGenres.filter(x => x !== g) : [...modalGenres, g]);
@@ -3374,12 +3417,40 @@
           media.setGenres([...modalGenres, ...inp.value.split(",")]);
           inp.value = "";
         },
+        updatePreview() {
+          const posterEl = document.getElementById("addMediaPreviewPoster");
+          if (!posterEl) return;
+          const rawPoster = normalizeUrl(document.getElementById("mediaInputPoster")?.value || "");
+          const nextSrc = getPoster(rawPoster);
+          if (posterEl.src !== nextSrc) {
+            posterEl.dataset.fallbackApplied = "false";
+            posterEl.src = nextSrc;
+          }
+          const title = (document.getElementById("mediaInputTitle")?.value || "").trim() || "Untitled";
+          const type = document.getElementById("mediaInputType")?.value || "Movie";
+          const age = document.getElementById("mediaInputAge")?.value || "12A";
+          const year = (document.getElementById("mediaInputYear")?.value || "").trim() || "Year";
+          const length = (document.getElementById("mediaInputLength")?.value || "").trim();
+          const desc = (document.getElementById("mediaInputDesc")?.value || "").trim() || "Storyline preview will appear here as you type or auto-fill.";
+          const plats = media.getPlatforms("platformOption");
+
+          document.getElementById("addMediaPreviewTitle").textContent = title;
+          document.getElementById("addMediaPreviewType").textContent = type;
+          document.getElementById("addMediaPreviewAge").textContent = age;
+          document.getElementById("addMediaPreviewYear").textContent = year;
+          document.getElementById("addMediaPreviewLength").textContent = length ? `• ${length}` : "";
+          document.getElementById("addMediaPreviewDesc").textContent = desc;
+          document.getElementById("addMediaPreviewGenres").textContent = modalGenres.length ? modalGenres.join(", ") : "";
+          const platBox = document.getElementById("addMediaPreviewPlatforms");
+          if (platBox) platBox.innerHTML = state.settingsHidePlatforms ? "" : platformBadgesHTML(plats);
+        },
         toggleTypeFields() {
           const isTv = document.getElementById("mediaInputType").value === "TV Show";
           document.getElementById("mediaLengthLabel").textContent = isTv ? "Seasons / Episodes *" : "Length (mins) *";
           document.getElementById("mediaSeriesStartField").style.display = isTv ? "flex" : "none";
           document.getElementById("mediaSeriesEndField").style.display = isTv ? "flex" : "none";
           document.getElementById("mediaUpcomingSeasonField").style.display = (modalMode === "upcoming" && isTv) ? "flex" : "none";
+          media.updatePreview();
         },
         onCollectionSelect(val) {
           const txt = document.getElementById("mediaInputCollection");
@@ -3434,6 +3505,7 @@
             media.setDestination(mode === "personal-library" || mode === "watched" ? mode : "backlog");
           }
           media.toggleTypeFields();
+          media.updatePreview();
           document.getElementById("addMediaModal").classList.add("open");
         },
         closeModal() { document.getElementById("addMediaModal").classList.remove("open"); state.editingMediaId = null; },
@@ -4127,7 +4199,7 @@
           mGrid.innerHTML = favMovies.length ? (await Promise.all(favMovies.map(t => buildCard(t, "Movie")))).join("") : `<div style="font-size:12px;color:var(--text-muted);font-style:italic;grid-column:1/-1;">No favourite movies added yet.</div>`;
           sGrid.innerHTML = favShows.length ? (await Promise.all(favShows.map(t => buildCard(t, "TV Show")))).join("") : `<div style="font-size:12px;color:var(--text-muted);font-style:italic;grid-column:1/-1;">No favourite TV shows added yet.</div>`;
         },
-        select(id) { state.activeProfileId = id; saveLocal(false, true); ui.applyAll(true); ui.switchView(state.settingsDefaultView || "randomizer"); },
+        select(id) { state.activeProfileId = id; saveLocal(false, true); ui.applyAll(true); ui.switchView("randomizer"); },
         showSwitcher() { document.getElementById("profileSwitcherArea").style.display = "block"; document.getElementById("profileFormArea").style.display = "none"; },
         selectColor(c) {
           formColor = c;
@@ -4182,7 +4254,7 @@
           saveLocal(false, true);
           profile.showSwitcher();
           ui.applyAll(true);
-          ui.switchView(state.settingsDefaultView || "randomizer");
+          ui.switchView("randomizer");
         },
         requestDeleteFromForm() {
           const id = Number(document.getElementById("profileInputId").value);
@@ -4704,7 +4776,6 @@
               : `<div style="font-size:12px;color:var(--text-muted);">No ratings yet.</div>`;
           }
 
-          // Compute rich standard insights
           const movies = items.filter(i => i.type === "Movie");
           const tvShows = items.filter(i => i.type === "TV Show");
           const ratedMovies = movies.filter(i => (Number(i._avgRating) || 0) > 0);
@@ -4724,7 +4795,6 @@
             const privateCount = (ap?.watched || []).filter(w => (w.scope || "household") === "private").length;
             const sharedCount = consolidated.filter(w => w.hasHouseholdScope).length;
 
-            // Household rating spread (biggest disagreement)
             let biggestDebate = null;
             if (scope === "household" && members.length >= 2) {
               consolidated.forEach(w => {
