@@ -1,4 +1,4 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -141,6 +141,11 @@
        ===================================================================== */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       background-color: var(--bg-base);
       background-image:
@@ -169,8 +174,8 @@
     ::-webkit-scrollbar-track { background: var(--bg-base); }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--r-sm); }
 
-    .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
-    .app-main { flex: 1; padding: 24px clamp(14px, 3vw, 44px); max-width: min(1680px, 96vw); width: 100%; margin: 0 auto; }
+    .app-shell { display: flex; flex-direction: column; min-height: 100vh; max-width: 100%; overflow-x: clip; }
+    .app-main { flex: 1; padding: 24px clamp(14px, 3vw, 44px); max-width: min(1680px, 96vw); width: 100%; margin: 0 auto; overflow-x: clip; }
 
     .app-view { display: none; animation: fadeInUp var(--ease-smooth); }
     .app-view.active { display: block; }
@@ -972,18 +977,26 @@
     }
     @media (max-width: 768px) {
       .app-main { padding: 14px 12px 24px 12px; max-width: 100%; }
-      .app-header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px 12px; gap: 8px; }
-      .brand-title { font-size: 14.5px; letter-spacing: 0.4px; }
-      .brand-logo-icon { font-size: 20px; }
+      input, select, textarea, .form-input, .form-select { font-size: 16px !important; }
+      .app-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: calc(8px + env(safe-area-inset-top)) 10px 8px 10px;
+        gap: 6px;
+        max-width: 100%;
+      }
+      .brand-logo-container { min-width: 0; gap: 7px; }
+      .brand-title { font-size: 13.5px; letter-spacing: 0.3px; overflow: hidden; text-overflow: ellipsis; }
+      .brand-logo-icon { font-size: 19px; flex-shrink: 0; }
+      .nav-tabs { width: 100%; max-width: 100%; min-width: 0; }
       .nav-tab { font-size: 12px; padding: 6px 11px; gap: 5px; }
-      .header-right-controls { gap: 4px; padding: 2px 3px 2px 6px; }
+      .header-right-controls { gap: 4px; padding: 2px 3px 2px 5px; min-width: 0; }
       .header-utility-divider { height: 16px; }
-      .global-scope-pill { height: 28px; padding: 0 4px; font-size: 11px; }
-      .global-scope-pill select { font-size: 11px; max-width: 68px; }
+      .global-scope-pill { height: 28px; padding: 0 3px; font-size: 11px; gap: 3px; }
+      .global-scope-pill select { font-size: 11px; max-width: 62px; }
       .icon-btn-header { width: 28px; height: 28px; }
-      .user-profile-badge { padding: 2px 8px 2px 3px; gap: 5px; }
+      .user-profile-badge { padding: 2px 6px 2px 2px; gap: 4px; }
       .profile-avatar-circle { width: 22px; height: 22px; font-size: 10.5px; }
-      .profile-name-label { font-size: 11.5px; max-width: 64px; }
+      .profile-name-label { display: none; }
 
       .section-headline { font-size: 20px; }
       .section-subbar { padding: 6px 8px; gap: 6px; }
@@ -1024,8 +1037,8 @@
       .pv-poster-thumb { width: 84px; height: 126px; }
       .pv-hero-title { font-size: 18px; }
       .pv-detail-body { padding: 14px 14px 20px 14px; gap: 12px; }
-      .modal-overlay { align-items: flex-end; padding: 6px; }
-      .modal-card { max-height: 92dvh; border-radius: var(--r-md); }
+      .modal-overlay { align-items: center; justify-content: center; padding: 12px; }
+      .modal-card { max-height: 90dvh; border-radius: var(--r-md); }
       .modal-body { padding: 14px; }
       .modal-footer { padding: 10px 14px; flex-wrap: wrap; }
       .profiles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
@@ -1037,6 +1050,25 @@
       .stats-footer { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) 12px; font-size: 11.5px; }
       .bulk-action-bar { bottom: calc(52px + env(safe-area-inset-bottom)); border-radius: var(--r-md); padding: 6px 8px; gap: 5px; }
       .bulk-action-bar .btn { height: 28px; padding: 0 9px; font-size: 11px; }
+
+      /* Mobile scaling for Challenge tab */
+      #view-challenge .surface-panel { padding: 12px 10px; }
+      .challenge-hero-card { padding: 14px 12px; border-radius: var(--r-md); }
+      .challenge-hero-top { flex-direction: column; align-items: stretch; gap: 10px; }
+      .challenge-hero-top > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+      .challenge-hero-top .btn { height: 30px; padding: 0 10px; font-size: 11px; }
+      .challenge-view-toggle { width: 100%; justify-content: center; }
+      .challenge-view-btn { flex: 1; justify-content: center; padding: 5px 8px; font-size: 11px; }
+      #challengeActiveScreen .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+      #challengeActiveScreen .stat-box { padding: 12px 8px; }
+      #challengeActiveScreen .stat-number { font-size: 18px; }
+      .challenge-item-row { padding: 8px 9px; gap: 8px; }
+      .challenge-item-poster { width: 34px; height: 50px; }
+      .challenge-item-title { font-size: 12.5px; }
+      .challenge-end-goal-card { padding: 10px; gap: 10px; }
+      .challenge-end-goal-poster { width: 38px; height: 56px; }
+      .challenge-search-row { padding: 6px 8px; gap: 8px; }
+      .challenge-search-row .btn { height: 28px; padding: 0 9px; font-size: 10.5px; }
     }
   </style>
 </head>
@@ -2341,7 +2373,7 @@
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
         mediaTransitions: {}, collectionOrders: {}, collectionPosters: {}, dismissedSuggestions: [],
-        challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] },
+        challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", updatedAt: "", items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
         editingMediaId: null, pendingWatchedId: null, selectedRating: 10,
@@ -2520,9 +2552,10 @@
               endGoalDate: typeof merged.challenge.endGoalDate === "string" ? merged.challenge.endGoalDate : "",
               saved: Boolean(merged.challenge.saved),
               viewMode: merged.challenge.viewMode === "grid" ? "grid" : "list",
+              updatedAt: typeof merged.challenge.updatedAt === "string" ? merged.challenge.updatedAt : "",
               items: Array.isArray(merged.challenge.items) ? merged.challenge.items : []
             }
-          : { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] };
+          : { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", updatedAt: "", items: [] };
         return merged;
       };
 
@@ -3528,6 +3561,22 @@
           state.mediaTransitions = mergedTransitions;
           state.collectionOrders = { ...remote.collectionOrders, ...state.collectionOrders };
           state.collectionPosters = { ...remote.collectionPosters, ...state.collectionPosters };
+          if (typeof remote.settingsShowChallengeTab === "boolean" && remote.settingsShowChallengeTab) {
+            state.settingsShowChallengeTab = true;
+          }
+          if (remote.challenge) {
+            const localChTs = state.challenge?.updatedAt || "";
+            const remoteChTs = remote.challenge?.updatedAt || "";
+            const remoteHasItems = (remote.challenge.items?.length || 0) > 0;
+            const localHasItems = (state.challenge?.items?.length || 0) > 0;
+            if (
+              !state.challenge ||
+              remoteChTs > localChTs ||
+              (!localHasItems && remoteHasItems)
+            ) {
+              state.challenge = { ...remote.challenge };
+            }
+          }
           state.profiles = mergeProfiles(state.profiles, remote.profiles, state.deletedProfileIds);
           if (!state.sharedHouseholdCode && remote.sharedHouseholdCode) state.sharedHouseholdCode = remote.sharedHouseholdCode;
           if (!state.activeProfileId && remote.activeProfileId) state.activeProfileId = remote.activeProfileId;
@@ -4981,16 +5030,21 @@
         dragScrollRaf: null,
         ensure() {
           if (!state.challenge || typeof state.challenge !== "object") {
-            state.challenge = { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] };
+            state.challenge = { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", updatedAt: "", items: [] };
           }
           if (!Array.isArray(state.challenge.items)) state.challenge.items = [];
           if (state.challenge.viewMode !== "grid") state.challenge.viewMode = "list";
           return state.challenge;
         },
+        touch() {
+          const ch = challenge.ensure();
+          ch.updatedAt = new Date().toISOString();
+          saveLocal(false, true);
+        },
         setViewMode(mode) {
           const ch = challenge.ensure();
           ch.viewMode = mode === "grid" ? "grid" : "list";
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
         },
         openItem(idx) {
@@ -5025,7 +5079,7 @@
             ch.name = `Catch-Up for ${up.title}`;
             nameEl.value = ch.name;
           }
-          saveLocal(false, true);
+          challenge.touch();
           challenge.renderStats();
           ui.toast(`End goal set to "${up.title}"!`, "success");
         },
@@ -5034,7 +5088,7 @@
           ch.endGoalId = null; ch.endGoalTitle = ""; ch.endGoalPoster = ""; ch.endGoalDate = "";
           const sel = document.getElementById("challengeEndGoalSelect");
           if (sel) sel.value = "";
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
         },
         moveItem(fromIdx, toIdx) {
@@ -5042,7 +5096,7 @@
           if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= ch.items.length || toIdx >= ch.items.length) return;
           const [moved] = ch.items.splice(fromIdx, 1);
           ch.items.splice(toIdx, 0, moved);
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
         },
         sortChronological() {
@@ -5054,7 +5108,7 @@
             if (ya !== yb) return ya - yb;
             return String(a.title || "").localeCompare(String(b.title || ""));
           });
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
           ui.toast("Sorted challenge titles chronologically!", "success");
         },
@@ -5129,14 +5183,14 @@
           if (nameEl) ch.name = nameEl.value.trim() || "Watch Challenge";
           if (dateEl) ch.endDate = dateEl.value;
           ch.saved = true;
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
           ui.toast(`Saved "${ch.name}"!`, "success");
         },
         editChallenge() {
           const ch = challenge.ensure();
           ch.saved = false;
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
         },
         formatIso(dateObj) {
@@ -5170,7 +5224,7 @@
           const dateEl = document.getElementById("challengeEndDateInput");
           if (nameEl) ch.name = nameEl.value.trim();
           if (dateEl) ch.endDate = dateEl.value;
-          saveLocal(false, true);
+          challenge.touch();
           challenge.renderStats();
         },
         getAvailablePool() {
@@ -5199,7 +5253,7 @@
             poster: item.poster || "",
             done: false
           });
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
           ui.toast(`Added "${item.title}" to challenge!`, "success");
         },
@@ -5220,7 +5274,7 @@
               added++;
             }
           });
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
           ui.toast(`Added "${colName} Collection" (${added} title${added === 1 ? "" : "s"})!`, "success");
         },
@@ -5243,7 +5297,7 @@
               added++;
             }
           });
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
           ui.toast(`Added ${added} matching title${added === 1 ? "" : "s"} to challenge!`, "success");
         },
@@ -5317,20 +5371,20 @@
           const ch = challenge.ensure();
           if (!ch.items[idx]) return;
           ch.items[idx].done = !ch.items[idx].done;
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
         },
         remove(idx) {
           const ch = challenge.ensure();
           ch.items.splice(idx, 1);
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
         },
         clearAll() {
           const ch = challenge.ensure();
           if (!ch.items.length) return;
           ch.items = [];
-          saveLocal(false, true);
+          challenge.touch();
           challenge.render();
           ui.toast("Challenge list cleared.", "info");
         },
