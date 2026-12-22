@@ -195,56 +195,62 @@
        3. HEADER & NAVIGATION
        ===================================================================== */
     .app-header {
-      background: rgba(7, 9, 13, 0.8);
+      background: rgba(7, 9, 13, 0.84);
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
       border-bottom: 1px solid var(--border-subtle);
       position: sticky; top: 0; z-index: 100;
-      padding: calc(12px + env(safe-area-inset-top)) 26px 12px 26px;
-      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; width: 100%;
+      padding: calc(10px + env(safe-area-inset-top)) clamp(14px, 2.2vw, 28px) 10px clamp(14px, 2.2vw, 28px);
+      display: grid; grid-template-columns: minmax(170px, auto) 1fr auto; align-items: center; gap: 14px; width: 100%;
     }
-    :root[data-theme="light"] .app-header { background: rgba(243, 240, 234, 0.86); }
+    :root[data-theme="light"] .app-header { background: rgba(243, 240, 234, 0.88); }
 
     .brand-logo-container { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; flex-shrink: 0; }
-    .brand-logo-icon { font-size: 24px; color: var(--brand); }
+    .brand-logo-icon { font-size: 22px; color: var(--brand); }
     .brand-logo-container:hover .brand-logo-icon { animation: clap 0.55s ease; }
-    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; }
 
     .nav-tabs {
-      display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: nowrap;
       background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-subtle);
-      padding: 4px; border-radius: var(--r-full); justify-self: center;
+      padding: 3px; border-radius: var(--r-full); justify-self: center; max-width: 100%;
     }
     :root[data-theme="light"] .nav-tabs { background: rgba(20, 24, 33, 0.05); }
 
     .nav-tab {
       background: transparent; border: 1px solid transparent; color: var(--text-muted);
-      font-family: inherit; font-size: 13px; font-weight: 600;
-      padding: 7px 14px; border-radius: var(--r-full); cursor: pointer;
-      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      padding: 6px 13px; border-radius: var(--r-full); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
       transition: var(--ease-fast);
     }
     .nav-tab:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.06); }
     .nav-tab.active {
-      background: rgba(255, 255, 255, 0.12); color: #fff;
-      border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      background: rgba(255, 255, 255, 0.13); color: #fff;
+      border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
     }
     :root[data-theme="light"] .nav-tab.active { background: #fff; color: var(--text-main); border-color: var(--border-subtle); box-shadow: var(--shadow-sm); }
     .nav-tab.active i { color: var(--accent); }
 
-    .header-right-controls { display: flex; align-items: center; gap: 8px; justify-self: end; flex-shrink: 0; }
+    .header-right-controls {
+      display: flex; align-items: center; gap: 8px; justify-self: end; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-subtle);
+      padding: 3px 4px 3px 8px; border-radius: var(--r-full);
+    }
+    :root[data-theme="light"] .header-right-controls { background: rgba(20, 24, 33, 0.035); }
+    .header-utility-divider { width: 1px; height: 20px; background: var(--border-subtle); flex-shrink: 0; }
     .brand-header-left { position: relative; display: flex; align-items: center; }
 
     .icon-btn-header {
       background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-subtle);
-      color: var(--text-main); width: 34px; height: 34px; border-radius: var(--r-md);
+      color: var(--text-main); width: 32px; height: 32px; border-radius: var(--r-full);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
       transition: var(--ease-fast); flex-shrink: 0;
     }
     :root[data-theme="light"] .icon-btn-header { background: rgba(20, 24, 33, 0.06); }
     .icon-btn-header:hover { background: var(--bg-surface-hover); border-color: var(--accent); color: var(--accent); }
 
-    .grimmlock-header-badge { display: none; background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 16px; }
+    .grimmlock-header-badge { display: none; background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 15px; }
     .grimmlock-header-badge.active { display: inline-flex; }
 
     .dropdown-menu {
@@ -265,17 +271,26 @@
     :root[data-theme="light"] .dropdown-item:hover { background: rgba(20, 24, 33, 0.06); }
 
     .user-profile-badge {
-      position: relative; display: flex; align-items: center; gap: 8px;
-      padding: 4px 12px 4px 5px; border-radius: var(--r-full);
+      position: relative; display: flex; align-items: center; gap: 7px;
+      padding: 3px 10px 3px 4px; border-radius: var(--r-full);
       background: var(--bg-surface); border: 1px solid var(--border-subtle);
       cursor: pointer; transition: var(--ease-fast);
     }
     .user-profile-badge:hover { border-color: var(--border-strong); }
     .profile-avatar-circle {
-      width: 26px; height: 26px; border-radius: 50%; background: var(--accent);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 12px;
+      width: 25px; height: 25px; border-radius: 50%; background: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 11.5px;
     }
-    .profile-name-label { font-size: 13px; font-weight: 600; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-name-label { font-size: 12.5px; font-weight: 600; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Global Scope Header Pill */
+    .global-scope-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: transparent; border: none;
+      border-radius: var(--r-full); height: 30px; padding: 0 6px; font-size: 12px; font-weight: 700;
+    }
+    .global-scope-pill select { background: transparent; border: none; color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; outline: none; padding-right: 2px; }
+    .global-scope-pill select option { background: var(--bg-surface); color: var(--text-main); }
 
     /* =====================================================================
        4. BUTTONS, FORMS & TOOLBARS
@@ -839,37 +854,80 @@
     @keyframes splashDividerExpand { 0% { width: 0; opacity: 0; } 100% { width: 165px; opacity: 1; } }
     @keyframes splashRiseIn { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 1; transform: translateY(0); } }
     @keyframes splashFadeOnly { 0% { opacity: 0; } 100% { opacity: 0.9; } }
-    /* Global Scope Header Pill */
-    .global-scope-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle);
-      border-radius: var(--r-full); height: 34px; padding: 0 11px; font-size: 12px; font-weight: 700;
-    }
-    :root[data-theme="light"] .global-scope-pill { background: rgba(20,24,33,0.06); }
-    .global-scope-pill select { background: transparent; border: none; color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; outline: none; }
-    .global-scope-pill select option { background: var(--bg-surface); color: var(--text-main); }
 
     /* =====================================================================
        8. RESPONSIVE BREAKPOINTS
        ===================================================================== */
-    @media (max-width: 1080px) {
+    @media (max-width: 1160px) {
       .app-header { grid-template-columns: 1fr auto; grid-template-rows: auto auto; padding: calc(10px + env(safe-area-inset-top)) 16px 10px 16px; gap: 10px; }
       .nav-tabs { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
       .nav-tabs::-webkit-scrollbar { display: none; }
     }
     @media (max-width: 768px) {
-      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .randomizer-filters-grid, .form-grid { grid-template-columns: 1fr; }
+      .app-main { padding: 14px 12px 24px 12px; max-width: 100%; }
+      .app-header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px 12px; gap: 8px; }
+      .brand-title { font-size: 14.5px; letter-spacing: 0.4px; }
+      .brand-logo-icon { font-size: 20px; }
+      .nav-tab { font-size: 12px; padding: 6px 11px; gap: 5px; }
+      .header-right-controls { gap: 4px; padding: 2px 3px 2px 6px; }
+      .header-utility-divider { height: 16px; }
+      .global-scope-pill { height: 28px; padding: 0 4px; font-size: 11px; }
+      .global-scope-pill select { font-size: 11px; max-width: 68px; }
+      .icon-btn-header { width: 28px; height: 28px; }
+      .user-profile-badge { padding: 2px 8px 2px 3px; gap: 5px; }
+      .profile-avatar-circle { width: 22px; height: 22px; font-size: 10.5px; }
+      .profile-name-label { font-size: 11.5px; max-width: 64px; }
+
+      .section-headline { font-size: 20px; }
+      .section-subbar { padding: 6px 8px; gap: 6px; }
+      .section-subbar .btn, .section-count-pill, .header-scope-pill { height: 30px; font-size: 11.5px; padding: 0 10px; }
+      .unified-toolbar { gap: 6px; padding: 6px; }
+      .search-input-wrapper { flex: 1 1 100%; min-width: 0; }
+      .toolbar-controls-cluster { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .toolbar-controls-cluster .form-select,
+      .toolbar-controls-cluster .btn { width: 100%; height: 36px; font-size: 12px; padding: 0 10px; }
+      .filters-bar { padding: 10px 12px; gap: 8px; }
+
+      .cards-grid,
+      :root[data-density="compact"] .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .media-card-info { padding: 9px; }
+      .media-title { font-size: 12.5px; }
+      .media-meta-row, .media-genres { font-size: 10px; }
+      .card-actions-overlay { gap: 4px; margin-top: 7px; }
+      .btn-card-action { padding: 5px 6px; font-size: 10px; }
+      .btn-card-action.btn-icon { flex: 0 0 26px; }
+      .platform-badge { font-size: 8.5px; padding: 2px 5px; }
+
+      .randomizer-wrapper { margin: 8px auto; }
+      .randomizer-card { padding: 18px 14px; }
+      .randomizer-filters-grid, .form-grid { grid-template-columns: 1fr; gap: 10px; }
       .form-grid-full { grid-column: span 1; }
-      .randomizer-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .selector-option { max-width: none; }
-      .pv-hero-content { gap: 14px; align-items: center; }
-      .pv-poster-thumb { width: 96px; height: 142px; }
-      .pv-hero-title { font-size: 20px; }
-      .modal-overlay { align-items: flex-end; padding: 8px; }
-      .profiles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .profile-card { width: 100%; }
+      .randomizer-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .selector-option { max-width: none; padding: 11px 8px; }
+      .roulette-result-card { flex-wrap: wrap; gap: 10px; }
+      .roulette-result-poster { width: 48px; height: 70px; }
+
+      .surface-panel { padding: 14px 12px; border-radius: var(--r-md); }
+      .settings-tabs-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 4px; }
+      .settings-tabs-bar::-webkit-scrollbar { display: none; }
+      .settings-tab-btn { flex: 0 0 auto; font-size: 11.5px; padding: 6px 10px; }
+
+      .pv-hero-banner { padding: 16px 14px; }
+      .pv-hero-content { gap: 12px; align-items: flex-start; }
+      .pv-poster-thumb { width: 84px; height: 126px; }
+      .pv-hero-title { font-size: 18px; }
+      .pv-detail-body { padding: 14px 14px 20px 14px; gap: 12px; }
+      .modal-overlay { align-items: flex-end; padding: 6px; }
+      .modal-card { max-height: 92dvh; border-radius: var(--r-md); }
+      .modal-body { padding: 14px; }
+      .modal-footer { padding: 10px 14px; flex-wrap: wrap; }
+      .profiles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
+      .profile-card { width: 100%; padding: 12px 10px; }
+      .profile-avatar-large { width: 60px; height: 60px; font-size: 24px; }
       .mass-preview-card { flex-direction: column; align-items: center; text-align: center; }
+      .stats-footer { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) 12px; font-size: 11.5px; }
+      .bulk-action-bar { bottom: calc(52px + env(safe-area-inset-bottom)); border-radius: var(--r-md); padding: 6px 8px; gap: 5px; }
+      .bulk-action-bar .btn { height: 28px; padding: 0 9px; font-size: 11px; }
     }
   </style>
 </head>
@@ -960,7 +1018,7 @@
         <span class="brand-title">Roll the Credits</span>
       </a>
 
-      <nav class="nav-tabs">
+      <nav class="nav-tabs" aria-label="Primary Navigation">
         <button type="button" class="nav-tab active" data-view="randomizer" onclick="RTC.ui.switchView('randomizer')"><i class="fa-solid fa-shuffle"></i> Randomizer</button>
         <button type="button" class="nav-tab" data-view="personal-library" onclick="RTC.ui.switchView('personal-library')"><i class="fa-solid fa-book-bookmark"></i> Library</button>
         <button type="button" class="nav-tab" data-view="library" onclick="RTC.ui.switchView('library')"><i class="fa-solid fa-list"></i> Backlog</button>
@@ -968,7 +1026,7 @@
         <button type="button" class="nav-tab" data-view="upcoming" onclick="RTC.ui.switchView('upcoming')"><i class="fa-solid fa-calendar-plus"></i> Upcoming</button>
       </nav>
 
-      <div class="header-right-controls">
+      <div class="header-right-controls" aria-label="Workspace Controls">
         <span class="global-scope-pill" title="Global Watchlist Scope (applies across Backlog, Watched, Randomizer &amp; Insights)">
           <i class="fa-solid fa-users" id="globalScopeIcon" style="color:var(--accent); font-size:11px;"></i>
           <select id="globalScopeSelect" aria-label="Global Watchlist Scope" onchange="RTC.ui.setGlobalScope(this.value)">
@@ -981,6 +1039,8 @@
         <button type="button" id="grimmlockHeaderBadge" class="icon-btn-header grimmlock-header-badge" onclick="RTC.ui.switchView('insights')" title="Grimmlock's View Active — Telemetry">
           <i class="fa-solid fa-dragon"></i>
         </button>
+
+        <span class="header-utility-divider" aria-hidden="true"></span>
 
         <div class="brand-header-left">
           <button type="button" class="icon-btn-header" id="btnTopNavMenu" onclick="RTC.ui.toggleMenu('topNavDropdown', event)" title="Quick Actions">
@@ -1419,7 +1479,6 @@
             <button type="button" class="settings-tab-btn" data-settings-tab="media-server" onclick="RTC.settings.switchTab('media-server')"><i class="fa-solid fa-server"></i> Media Server</button>
             <button type="button" class="settings-tab-btn" data-settings-tab="grimmlock" onclick="RTC.settings.switchTab('grimmlock')"><i class="fa-solid fa-dragon"></i> Grimmlock</button>
             <button type="button" class="settings-tab-btn" data-settings-tab="household" onclick="RTC.settings.switchTab('household')"><i class="fa-solid fa-users"></i> Household</button>
-            <button type="button" class="settings-tab-btn" data-settings-tab="backup" onclick="RTC.settings.switchTab('backup')"><i class="fa-solid fa-database"></i> Backup</button>
           </div>
 
           <!-- Tab 1: General -->
@@ -1480,6 +1539,16 @@
                     <option value="au">Australia (G, PG, M, MA15+, R18+)</option>
                   </select>
                 </div>
+              </div>
+            </div>
+
+            <div class="add-media-section-card" style="border-color:rgba(229,9,20,0.3);">
+              <h4 class="add-media-section-heading" style="color:#ff5c5c;"><i class="fa-solid fa-triangle-exclamation"></i> Backup &amp; Danger Zone</h4>
+              <input type="file" id="importBackupFileInput" accept=".json,application/json" style="display:none;" onchange="RTC.settings.handleImportBackup(event)">
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="RTC.settings.exportBackup()"><i class="fa-solid fa-download"></i> Export Backup</button>
+                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('importBackupFileInput').click()"><i class="fa-solid fa-upload"></i> Import Backup</button>
+                <button type="button" class="btn btn-primary" style="flex:1;" onclick="RTC.modals.confirmResetHousehold()"><i class="fa-solid fa-trash-arrow-up"></i> Reset Database</button>
               </div>
             </div>
           </div>
@@ -1582,19 +1651,6 @@
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="text" id="settingsJoinInput" class="form-input" style="flex:1; min-width:200px; font-family:monospace;" placeholder="Paste invite code (RTC-XXXXXX) or link...">
                 <button type="button" class="btn btn-primary" id="btnJoinHousehold" onclick="RTC.sync.joinFromInput()"><i class="fa-solid fa-right-to-bracket"></i> Join</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab 6: Backup & Danger Zone -->
-          <div id="settings-panel-backup" class="settings-tab-panel">
-            <div class="add-media-section-card" style="border-color:rgba(229,9,20,0.3);">
-              <h4 class="add-media-section-heading" style="color:#ff5c5c;"><i class="fa-solid fa-triangle-exclamation"></i> Backup &amp; Danger Zone</h4>
-              <input type="file" id="importBackupFileInput" accept=".json,application/json" style="display:none;" onchange="RTC.settings.handleImportBackup(event)">
-              <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="RTC.settings.exportBackup()"><i class="fa-solid fa-download"></i> Export Backup</button>
-                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('importBackupFileInput').click()"><i class="fa-solid fa-upload"></i> Import Backup</button>
-                <button type="button" class="btn btn-primary" style="flex:1;" onclick="RTC.modals.confirmResetHousehold()"><i class="fa-solid fa-trash-arrow-up"></i> Reset Database</button>
               </div>
             </div>
           </div>
@@ -4109,7 +4165,7 @@
       const settings = {
         activeTab: "general",
         switchTab(tab) {
-          const valid = ["general", "randomizer", "media-server", "grimmlock", "household", "backup"];
+          const valid = ["general", "randomizer", "media-server", "grimmlock", "household"];
           settings.activeTab = valid.includes(tab) ? tab : "general";
           document.querySelectorAll(".settings-tab-btn").forEach(btn => {
             btn.classList.toggle("active", btn.dataset.settingsTab === settings.activeTab);
