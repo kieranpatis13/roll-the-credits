@@ -2062,9 +2062,20 @@
 
   <!-- MODAL: EDIT COLLECTION -->
   <div class="modal-overlay" id="editCollectionModal">
-    <div class="modal-card" style="max-width:440px;">
+    <div class="modal-card" style="max-width:460px;">
       <div class="modal-header"><h3 class="modal-title"><i class="fa-solid fa-layer-group"></i> Edit Collection</h3><button type="button" class="btn-close-modal" onclick="RTC.modals.close('editCollectionModal')">&times;</button></div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:12px; align-items:center;">
+          <img id="editCollectionPosterPreview" src="" alt="Collection Poster" onerror="handlePosterError(this)" style="width:68px; height:102px; object-fit:cover; border-radius:8px; border:1px solid var(--border-strong); flex-shrink:0;">
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn btn-accent" id="btnFetchCollectionPoster" onclick="RTC.media.autoFetchCollectionPoster()" style="height:34px; font-size:12px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Fetch TMDB Collection Poster</button>
+            <button type="button" class="btn btn-secondary" onclick="RTC.media.clearCollectionPoster()" style="height:30px; font-size:11px;"><i class="fa-solid fa-rotate-left"></i> Reset to First Title Poster</button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="editCollectionPosterInput">Custom Collection Poster URL</label>
+          <input type="text" id="editCollectionPosterInput" class="form-input" placeholder="https://... (leave blank for default)" oninput="RTC.media.updateCollectionPosterPreview()">
+        </div>
         <div class="form-field">
           <label for="editCollectionNameInput">Collection Name</label>
           <input type="text" id="editCollectionNameInput" class="form-input" placeholder="e.g. Marvel Phase 1">
@@ -2076,7 +2087,7 @@
             <option value="private">Private (Just Me)</option>
           </select>
         </div>
-        <p style="font-size:12px; color:var(--text-muted);">Saving updates the name and visibility for every title inside this collection across your household.</p>
+        <p style="font-size:12px; color:var(--text-muted);">Saving updates the name, poster, and visibility for this collection across your household.</p>
       </div>
       <div class="modal-footer" style="justify-content:space-between;">
         <button type="button" class="btn btn-danger-soft" onclick="RTC.media.ungroupCollection()"><i class="fa-solid fa-link-slash"></i> Ungroup All</button>
@@ -2282,7 +2293,7 @@
 
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
-        mediaTransitions: {}, collectionOrders: {}, dismissedSuggestions: [],
+        mediaTransitions: {}, collectionOrders: {}, collectionPosters: {}, dismissedSuggestions: [],
         challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
@@ -2451,6 +2462,7 @@
         merged.deletedProfileIds = Array.isArray(merged.deletedProfileIds) ? merged.deletedProfileIds : [];
         merged.mediaTransitions = (merged.mediaTransitions && typeof merged.mediaTransitions === "object") ? merged.mediaTransitions : {};
         merged.collectionOrders = (merged.collectionOrders && typeof merged.collectionOrders === "object") ? merged.collectionOrders : {};
+        merged.collectionPosters = (merged.collectionPosters && typeof merged.collectionPosters === "object") ? merged.collectionPosters : {};
         merged.challenge = (merged.challenge && typeof merged.challenge === "object")
           ? {
               name: typeof merged.challenge.name === "string" ? merged.challenge.name : "Watch Challenge",
@@ -2946,6 +2958,19 @@
           try { localStorage.setItem(CONFIG.CACHE_PLATFORMS, JSON.stringify(platformCache)); } catch {}
           return list;
         },
+        async fetchCollectionPoster(collectionName) {
+          const clean = colDisplay(collectionName);
+          if (!clean) return "";
+          const queries = [`${clean} Collection`, clean];
+          for (const q of queries) {
+            try {
+              const res = await api.fetchTmdb(`/search/collection?query=${encodeURIComponent(q)}`);
+              const hit = (res?.results || []).find(r => r.poster_path);
+              if (hit?.poster_path) return `https://image.tmdb.org/t/p/w500${hit.poster_path}`;
+            } catch {}
+          }
+          return "";
+        },
         searchTitles(raw, page = 1) {
           clearTimeout(searchTimer);
           const dd = document.getElementById("imdbSearchDropdown");
@@ -3406,6 +3431,7 @@
           state.deletedProfileIds = Array.from(new Set([...state.deletedProfileIds, ...remote.deletedProfileIds]));
           state.mediaTransitions = { ...remote.mediaTransitions, ...state.mediaTransitions };
           state.collectionOrders = { ...remote.collectionOrders, ...state.collectionOrders };
+          state.collectionPosters = { ...remote.collectionPosters, ...state.collectionPosters };
           state.profiles = mergeProfiles(state.profiles, remote.profiles, state.deletedProfileIds);
           if (!state.sharedHouseholdCode && remote.sharedHouseholdCode) state.sharedHouseholdCode = remote.sharedHouseholdCode;
           if (!state.activeProfileId && remote.activeProfileId) state.activeProfileId = remote.activeProfileId;
@@ -3911,10 +3937,45 @@
         },
         editingCollectionKey: null,
         editingCollectionIsWatched: false,
+        updateCollectionPosterPreview() {
+          const img = document.getElementById("editCollectionPosterPreview");
+          const inp = document.getElementById("editCollectionPosterInput");
+          if (!img) return;
+          img.dataset.fallbackApplied = "false";
+          img.src = getPoster(normalizeUrl(inp?.value || ""));
+        },
+        clearCollectionPoster() {
+          const inp = document.getElementById("editCollectionPosterInput");
+          if (inp) inp.value = "";
+          media.updateCollectionPosterPreview();
+        },
+        async autoFetchCollectionPoster() {
+          const name = colDisplay(document.getElementById("editCollectionNameInput")?.value || media.editingCollectionKey || "");
+          if (!name) return ui.toast("Enter a collection name first.", "error");
+          const btn = document.getElementById("btnFetchCollectionPoster");
+          if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> Searching TMDB...`; }
+          try {
+            const url = await api.fetchCollectionPoster(name);
+            if (url) {
+              document.getElementById("editCollectionPosterInput").value = url;
+              media.updateCollectionPosterPreview();
+              ui.toast(`Found TMDB poster for "${name} Collection"!`, "success");
+            } else {
+              ui.toast(`No TMDB collection poster found for "${name}".`, "info");
+            }
+          } catch {
+            ui.toast("Could not reach TMDB.", "error");
+          } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Fetch TMDB Collection Poster`; }
+          }
+        },
         openEditCollection(ck, currentName, isWatched = false) {
           media.editingCollectionKey = colKey(ck);
           media.editingCollectionIsWatched = Boolean(isWatched);
           document.getElementById("editCollectionNameInput").value = colDisplay(currentName || "");
+          const posterInp = document.getElementById("editCollectionPosterInput");
+          if (posterInp) posterInp.value = state.collectionPosters?.[media.editingCollectionKey] || "";
+          media.updateCollectionPosterPreview();
           const matching = state.profiles.flatMap(p => ["library", "watched", "upcoming"].flatMap(lk => (p[lk] || []).filter(i => colKey(i.collection) === media.editingCollectionKey)));
           const allPrivate = matching.length > 0 && matching.every(i => (i.scope || "household") === "private");
           document.getElementById("editCollectionScopeSelect").value = allPrivate ? "private" : "household";
@@ -3924,6 +3985,7 @@
           const oldKey = media.editingCollectionKey;
           const newName = colDisplay(document.getElementById("editCollectionNameInput").value);
           const newScope = document.getElementById("editCollectionScopeSelect")?.value || "household";
+          const newPoster = normalizeUrl(document.getElementById("editCollectionPosterInput")?.value || "");
           if (!oldKey || !newName) return ui.toast("Enter a valid collection name.", "error");
           const newKey = colKey(newName);
           const now = new Date().toISOString();
@@ -3942,6 +4004,10 @@
             state.collectionOrders[newKey] = state.collectionOrders[oldKey];
             delete state.collectionOrders[oldKey];
           }
+          if (!state.collectionPosters) state.collectionPosters = {};
+          if (oldKey !== newKey) delete state.collectionPosters[oldKey];
+          if (newPoster) state.collectionPosters[newKey] = newPoster;
+          else delete state.collectionPosters[newKey];
           saveLocal(false, true);
           modals.close("editCollectionModal");
           modals.close("infoMediaModal");
@@ -3960,6 +4026,7 @@
             });
           });
           delete state.collectionOrders[oldKey];
+          if (state.collectionPosters) delete state.collectionPosters[oldKey];
           saveLocal(false, true);
           modals.close("editCollectionModal");
           modals.close("infoMediaModal");
@@ -5364,7 +5431,9 @@
         });
         Object.values(map).forEach(grp => {
           grp.items = sortCollectionItems(grp.items, grp.collectionKey);
-          if (grp.items[0]?.poster) grp.poster = grp.items[0].poster;
+          const customPoster = state.collectionPosters?.[grp.collectionKey];
+          if (customPoster) grp.poster = customPoster;
+          else if (grp.items[0]?.poster) grp.poster = grp.items[0].poster;
           const yrs = grp.items.map(i => parseInt(extractYear(i.year), 10)).filter(n => !isNaN(n) && n > 0);
           if (yrs.length) {
             const min = Math.min(...yrs), max = Math.max(...yrs);
