@@ -2520,12 +2520,35 @@
       const mergeProfiles = (local = [], remote = [], deleted = []) => {
         const delSet = new Set(deleted.map(String));
         const map = new Map();
-        remote.forEach(rp => { if (rp && !delSet.has(String(rp.id))) map.set(String(rp.id), { ...rp }); });
+        const isDeletedTombstone = (item) => {
+          if (!item?.title) return false;
+          const t = state.mediaTransitions?.[mediaKey(item.title, item.type, item.year)];
+          if (!t || t.status !== "deleted") return false;
+          return !item.updatedAt || (t.updatedAt || "") >= item.updatedAt;
+        };
+        const filterActive = (arr) => (arr || []).filter(item => !isDeletedTombstone(item));
+        remote.forEach(rp => {
+          if (!rp || delSet.has(String(rp.id))) return;
+          map.set(String(rp.id), {
+            ...rp,
+            library: filterActive(rp.library),
+            watched: filterActive(rp.watched),
+            upcoming: filterActive(rp.upcoming)
+          });
+        });
         local.forEach(lp => {
           if (!lp || delSet.has(String(lp.id))) return;
           const k = String(lp.id);
           const prev = map.get(k);
-          if (!prev) { map.set(k, { ...lp }); return; }
+          if (!prev) {
+            map.set(k, {
+              ...lp,
+              library: filterActive(lp.library),
+              watched: filterActive(lp.watched),
+              upcoming: filterActive(lp.upcoming)
+            });
+            return;
+          }
           const newer = (lp.updatedAt || "") >= (prev.updatedAt || "") ? lp : prev;
           map.set(k, {
             ...prev,
@@ -2534,9 +2557,9 @@
             color: newer.color,
             household: newer.household || prev.household || "Main Household",
             householdCode: newer.householdCode || prev.householdCode || state.sharedHouseholdCode || null,
-            library: mergeLists(lp.library || [], prev.library || []),
-            watched: mergeLists(lp.watched || [], prev.watched || []),
-            upcoming: mergeLists(lp.upcoming || [], prev.upcoming || []),
+            library: filterActive(mergeLists(lp.library || [], prev.library || [])),
+            watched: filterActive(mergeLists(lp.watched || [], prev.watched || [])),
+            upcoming: filterActive(mergeLists(lp.upcoming || [], prev.upcoming || [])),
             rewatchLibraryKeys: Array.from(new Set([...(prev.rewatchLibraryKeys || []), ...(lp.rewatchLibraryKeys || [])]))
           });
         });
@@ -3432,7 +3455,14 @@
         applyPayload(payload) {
           const remote = sanitizeState(payload);
           state.deletedProfileIds = Array.from(new Set([...state.deletedProfileIds, ...remote.deletedProfileIds]));
-          state.mediaTransitions = { ...remote.mediaTransitions, ...state.mediaTransitions };
+          const mergedTransitions = { ...remote.mediaTransitions };
+          Object.entries(state.mediaTransitions || {}).forEach(([k, localT]) => {
+            const remoteT = mergedTransitions[k];
+            if (!remoteT || (localT?.updatedAt || "") >= (remoteT?.updatedAt || "")) {
+              mergedTransitions[k] = localT;
+            }
+          });
+          state.mediaTransitions = mergedTransitions;
           state.collectionOrders = { ...remote.collectionOrders, ...state.collectionOrders };
           state.collectionPosters = { ...remote.collectionPosters, ...state.collectionPosters };
           state.profiles = mergeProfiles(state.profiles, remote.profiles, state.deletedProfileIds);
@@ -4363,6 +4393,7 @@
               if (ap && item) {
                 const k = mediaKey(item.title, item.type, item.year);
                 state.profiles.filter(p => sameHousehold(ap, p)).forEach(p => { p.library = (p.library || []).filter(i => mediaKey(i.title, i.type, i.year) !== k); p.watched = (p.watched || []).filter(i => mediaKey(i.title, i.type, i.year) !== k); });
+                recordTransition(item.title, item.type, "deleted", "household", item.year);
               }
             });
             saveLocal(false, true); modals.close("confirmDeleteModal"); bulk.toggleMode(null, false); ui.applyAll(true);
