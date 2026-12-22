@@ -637,10 +637,25 @@
       border-radius: var(--r-md); background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border-subtle); transition: var(--ease-fast);
     }
+    .challenge-item-row.dragging { opacity: 0.45; border-color: var(--accent); }
+    .challenge-item-row.drag-over-top { border-top: 2px solid var(--accent); }
     .challenge-item-row.done { background: rgba(0, 230, 118, 0.08); border-color: rgba(0, 230, 118, 0.32); }
     .challenge-item-row.done .challenge-item-title { text-decoration: line-through; opacity: 0.72; }
     .challenge-item-poster { width: 38px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); }
     .challenge-item-title { font-size: 13.5px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .challenge-search-results {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 240px; overflow-y: auto; padding-right: 4px;
+    }
+    .challenge-search-row {
+      display: flex; align-items: center; gap: 10px; padding: 7px 10px;
+      border-radius: var(--r-sm); background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle); transition: var(--ease-fast);
+    }
+    .challenge-search-row:hover { background: rgba(255, 255, 255, 0.07); border-color: var(--accent-border); }
+    .challenge-search-poster { width: 30px; height: 44px; border-radius: 4px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); }
+    .challenge-search-row.collection-row { background: var(--accent-soft); border-color: var(--accent-border); }
 
     /* Theme Toggle */
     .theme-toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(128, 128, 128, 0.08); border: 1px solid var(--border-subtle); padding: 4px; border-radius: var(--r-md); }
@@ -1439,58 +1454,95 @@
       <!-- 5b. HIDDEN CATCH-UP / CHALLENGE / PROJECT VIEW -->
       <section id="view-challenge" class="app-view">
         <div class="surface-panel" style="max-width:860px;">
-          <div class="section-title-bar" style="margin-bottom:16px;">
-            <h2 class="section-headline"><i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> Catch-Up / Challenge</h2>
-            <p style="font-size:13px; color:var(--text-muted); max-width:540px;">Set a target end date, pick titles from your backlog or library, and track your pace until every title is checked off.</p>
-          </div>
+          <!-- Screen A: Setup / Edit Challenge -->
+          <div id="challengeSetupScreen">
+            <div class="section-title-bar" style="margin-bottom:16px;">
+              <h2 class="section-headline"><i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> Catch-Up / Challenge</h2>
+              <p style="font-size:13px; color:var(--text-muted); max-width:540px;">Set a target end date, pick titles or collections from your backlog or library, and click <strong>Save Challenge</strong> to open your tracker.</p>
+            </div>
 
-          <div class="add-media-section-card" style="margin-bottom:16px;">
-            <h4 class="add-media-section-heading"><i class="fa-solid fa-bullseye"></i> Challenge Setup</h4>
-            <div class="form-grid">
-              <div class="form-field">
-                <label for="challengeNameInput">Challenge / Project Name</label>
-                <input type="text" id="challengeNameInput" class="form-input" placeholder="e.g. Oscars Catch-Up, Spooky Season..." oninput="RTC.challenge.updateMeta()">
-              </div>
-              <div class="form-field">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                  <label for="challengeEndDateInput" style="margin:0;">Target End Date</label>
-                  <span id="challengeEndDateFriendly" style="font-size:11px; font-weight:700; color:var(--accent);"></span>
+            <div class="add-media-section-card" style="margin-bottom:16px;">
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-bullseye"></i> Challenge Setup</h4>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="challengeNameInput">Challenge / Project Name</label>
+                  <input type="text" id="challengeNameInput" class="form-input" placeholder="e.g. Oscars Catch-Up, Spooky Season..." oninput="RTC.challenge.updateMeta()">
                 </div>
-                <input type="date" id="challengeEndDateInput" class="form-input" onchange="RTC.challenge.updateMeta()" oninput="RTC.challenge.updateMeta()">
-                <div class="date-presets-row">
-                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(7)">+7 Days</button>
-                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(14)">+14 Days</button>
-                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(30)">+30 Days</button>
-                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setEndOfMonth()">End of Month</button>
-                  <button type="button" class="date-preset-pill clear" onclick="RTC.challenge.clearEndDate()">Clear</button>
+                <div class="form-field">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <label for="challengeEndDateInput" style="margin:0;">Target End Date</label>
+                    <span id="challengeEndDateFriendly" style="font-size:11px; font-weight:700; color:var(--accent);"></span>
+                  </div>
+                  <input type="date" id="challengeEndDateInput" class="form-input" onchange="RTC.challenge.updateMeta()" oninput="RTC.challenge.updateMeta()">
+                  <div class="date-presets-row">
+                    <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(7)">+7 Days</button>
+                    <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(14)">+14 Days</button>
+                    <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(30)">+30 Days</button>
+                    <button type="button" class="date-preset-pill" onclick="RTC.challenge.setEndOfMonth()">End of Month</button>
+                    <button type="button" class="date-preset-pill clear" onclick="RTC.challenge.clearEndDate()">Clear</button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="stats-grid" style="margin-bottom:14px;">
-            <div class="stat-box"><div class="stat-number" id="challengeStatCompleted">0 / 0</div><div class="stat-label">Completed</div></div>
-            <div class="stat-box"><div class="stat-number" id="challengeStatPct">0%</div><div class="stat-label">Progress</div></div>
-            <div class="stat-box"><div class="stat-number" id="challengeStatDaysLeft">-</div><div class="stat-label">Days Remaining</div></div>
-            <div class="stat-box"><div class="stat-number" id="challengeStatPace" style="font-size:17px;">-</div><div class="stat-label">Needed Pace</div></div>
-          </div>
+            <div class="add-media-section-card" style="margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <h4 class="add-media-section-heading" style="margin:0;"><i class="fa-solid fa-plus-circle"></i> Search &amp; Add Titles or Collections</h4>
+                <span id="challengeSearchMeta" style="font-size:11px; color:var(--text-muted); font-weight:600;"></span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <div class="search-input-wrapper" style="flex:1 1 240px;">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="text" id="challengeSearchInput" class="form-input" placeholder="Search by title, collection, genre or year..." oninput="RTC.ui.syncClear('challengeSearchInput','btnClearChallengeSearch'); RTC.challenge.renderSearchResults();">
+                  <button type="button" id="btnClearChallengeSearch" class="btn-clear-search" onclick="RTC.ui.clearSearch('challengeSearchInput','btnClearChallengeSearch', RTC.challenge.renderSearchResults)">&times;</button>
+                </div>
+                <button type="button" class="btn btn-accent" id="btnChallengeAddMatches" onclick="RTC.challenge.addAllMatches()" style="display:none; height:40px;"><i class="fa-solid fa-plus"></i> Add All Matches</button>
+                <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()" style="height:40px;"><i class="fa-solid fa-trash-can"></i> Clear List</button>
+              </div>
+              <div id="challengeSearchResults" class="challenge-search-results"></div>
+            </div>
 
-          <div class="bar-chart-track" style="height:10px; margin-bottom:20px;">
-            <div id="challengeProgressBar" class="bar-chart-fill" style="width:0%;"></div>
-          </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Selected Titles</span>
+              <span id="challengeSetupCountBadge" class="section-count-pill" style="height:28px; font-size:11px;">0 Titles</span>
+            </div>
+            <div id="challengeSetupListContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;"></div>
 
-          <div class="add-media-section-card" style="margin-bottom:16px;">
-            <h4 class="add-media-section-heading"><i class="fa-solid fa-plus-circle"></i> Add Title to Challenge</h4>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <select id="challengeAddSelect" class="form-select" style="flex:1; min-width:220px;">
-                <option value="">Choose a title from your Backlog / Library...</option>
-              </select>
-              <button type="button" class="btn btn-primary" onclick="RTC.challenge.addSelected()"><i class="fa-solid fa-plus"></i> Add</button>
-              <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+            <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:14px; border-top:1px solid var(--border-subtle); flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="RTC.challenge.saveAndView()" style="min-width:190px;">
+                <i class="fa-solid fa-circle-check"></i> Save Challenge
+              </button>
             </div>
           </div>
 
-          <div id="challengeListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <!-- Screen B: Saved / Active Challenge Tracker -->
+          <div id="challengeActiveScreen" style="display:none;">
+            <div class="section-title-bar" style="margin-bottom:16px;">
+              <h2 class="section-headline" id="challengeActiveTitle"><i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> Watch Challenge</h2>
+              <div class="section-subbar" style="max-width:720px;">
+                <div class="section-meta-group">
+                  <span id="challengeActiveDateBadge" class="section-count-pill" style="display:none;"><i class="fa-regular fa-calendar" style="margin-right:6px;"></i></span>
+                </div>
+                <div class="section-actions-group">
+                  <button type="button" class="btn btn-secondary" onclick="RTC.challenge.editChallenge()"><i class="fa-solid fa-pen"></i> Edit Challenge</button>
+                  <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stats-grid" style="margin-bottom:14px;">
+              <div class="stat-box"><div class="stat-number" id="challengeStatCompleted">0 / 0</div><div class="stat-label">Completed</div></div>
+              <div class="stat-box"><div class="stat-number" id="challengeStatPct">0%</div><div class="stat-label">Progress</div></div>
+              <div class="stat-box"><div class="stat-number" id="challengeStatDaysLeft">-</div><div class="stat-label">Days Remaining</div></div>
+              <div class="stat-box"><div class="stat-number" id="challengeStatPace" style="font-size:17px;">-</div><div class="stat-label">Needed Pace</div></div>
+            </div>
+
+            <div class="bar-chart-track" style="height:10px; margin-bottom:20px;">
+              <div id="challengeProgressBar" class="bar-chart-fill" style="width:0%;"></div>
+            </div>
+
+            <div id="challengeListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
         </div>
       </section>
 
@@ -1794,7 +1846,7 @@
     <button type="button" class="btn btn-secondary" id="btnBulkPrivate" onclick="RTC.bulk.setVisibility('private')"><i class="fa-solid fa-lock"></i> Private</button>
     <button type="button" class="btn btn-secondary" id="btnBulkToBacklog" onclick="RTC.bulk.moveWatchedToBacklog()" style="display:none;"><i class="fa-solid fa-rotate-left"></i> To Backlog</button>
     <button type="button" class="btn btn-secondary" id="btnBulkWatched" onclick="RTC.bulk.openRateModal()"><i class="fa-solid fa-circle-check"></i> Watched</button>
-    <button type="button" class="btn btn-danger-soft" onclick="RTC.bulk.requestDelete()"><i class="fa-solid fa-trash-can"></i> Delete</button>
+    <button type="button" class="btn btn-danger-soft" id="btnBulkDelete" onclick="RTC.bulk.requestDelete()"><i class="fa-solid fa-trash-can"></i> Delete</button>
     <button type="button" class="btn btn-secondary" onclick="RTC.bulk.toggleMode(null, false)">&times; Done</button>
   </div>
 
@@ -2069,7 +2121,7 @@
 
   <!-- MODAL: MASS IMPORT -->
   <div class="modal-overlay" id="massImportModal">
-    <div class="modal-card" style="max-width:760px;">
+    <div class="modal-card" style="max-width:780px;">
       <div class="modal-header"><h3 class="modal-title"><i class="fa-solid fa-file-import"></i> Mass Library Upload</h3><button type="button" class="btn-close-modal" onclick="RTC.modals.close('massImportModal')">&times;</button></div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
         <div class="mass-import-section">
@@ -2082,13 +2134,34 @@
             <button type="button" class="btn btn-primary" onclick="document.getElementById('massImportFileInput').click()"><i class="fa-solid fa-folder-open"></i> Choose File</button>
             <span id="massImportFileStatus" style="font-size:12px; color:var(--text-muted);">No file selected</span>
           </div>
+          <div class="form-grid" style="margin-top:6px;">
+            <div class="form-field">
+              <label for="massImportDestination">Upload Destination</label>
+              <select id="massImportDestination" class="form-select" onchange="RTC.importer.setDestination(this.value)">
+                <option value="backlog">Backlog</option>
+                <option value="personal-library">Library (Watched + Rewatch)</option>
+                <option value="watched">Watched Vault</option>
+                <option value="upcoming">Upcoming Releases</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="massImportScope">Watchlist Visibility</label>
+              <select id="massImportScope" class="form-select" onchange="RTC.importer.setScope(this.value)">
+                <option value="household">Share with Household</option>
+                <option value="private">Private (Just Me)</option>
+              </select>
+            </div>
+          </div>
         </div>
         <div class="mass-import-section">
           <strong style="font-size:12px; color:var(--accent); text-transform:uppercase;">2. Extracted Queue</strong>
           <div id="massImportQueueList" class="mass-queue-list"></div>
         </div>
         <div class="mass-import-section">
-          <strong style="font-size:12px; color:var(--accent); text-transform:uppercase;">3. Active Preview</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:12px; color:var(--accent); text-transform:uppercase;">3. Active Preview &amp; Edit</strong>
+            <span style="font-size:11px; color:var(--text-muted);">Edit any field below if auto-fill pulled the wrong details.</span>
+          </div>
           <div id="massImportDraftsList"></div>
         </div>
       </div>
@@ -2191,7 +2264,7 @@
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
         mediaTransitions: {}, collectionOrders: {}, dismissedSuggestions: [],
-        challenge: { name: "Watch Challenge", endDate: "", items: [] },
+        challenge: { name: "Watch Challenge", endDate: "", saved: false, items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
         editingMediaId: null, pendingWatchedId: null, selectedRating: 10,
@@ -2363,9 +2436,10 @@
           ? {
               name: typeof merged.challenge.name === "string" ? merged.challenge.name : "Watch Challenge",
               endDate: typeof merged.challenge.endDate === "string" ? merged.challenge.endDate : "",
+              saved: Boolean(merged.challenge.saved),
               items: Array.isArray(merged.challenge.items) ? merged.challenge.items : []
             }
-          : { name: "Watch Challenge", endDate: "", items: [] };
+          : { name: "Watch Challenge", endDate: "", saved: false, items: [] };
         return merged;
       };
 
@@ -4207,8 +4281,49 @@
 
       // --- 9.11 MASS IMPORTER ---
       const importer = {
-        drafts: [], idx: -1, added: 0,
-        openModal() { if (!activeProfile()) return ui.switchView("profile"); document.getElementById("massImportModal").classList.add("open"); importer.render(); },
+        drafts: [], idx: -1, added: 0, destination: "backlog", scope: "household",
+        openModal() {
+          if (!activeProfile()) return ui.switchView("profile");
+          const destEl = document.getElementById("massImportDestination");
+          const scopeEl = document.getElementById("massImportScope");
+          if (destEl) destEl.value = importer.destination;
+          if (scopeEl) {
+            importer.scope = state.settingsDefaultVisibility === "private" ? "private" : "household";
+            scopeEl.value = importer.scope;
+          }
+          document.getElementById("massImportModal").classList.add("open");
+          importer.render();
+        },
+        setDestination(val) {
+          const valid = ["backlog", "personal-library", "watched", "upcoming"];
+          importer.destination = valid.includes(val) ? val : "backlog";
+          importer.render();
+        },
+        setScope(val) {
+          importer.scope = val === "private" ? "private" : "household";
+        },
+        updateDraft(field, value) {
+          const cur = importer.drafts[importer.idx];
+          if (!cur) return;
+          if (field === "genres") {
+            cur.genres = String(value || "").split(",").map(normalizeGenre).filter(Boolean);
+          } else if (field === "rating") {
+            cur.rating = Math.min(10, Math.max(0.5, Number(value) || 8));
+          } else if (field === "poster") {
+            cur.poster = value;
+            const img = document.getElementById("massDraftPosterPreview");
+            if (img) { img.dataset.fallbackApplied = "false"; img.src = getPoster(normalizeUrl(value)); }
+          } else {
+            cur[field] = value;
+          }
+          // Keep the queue label in sync when title/type/year change
+          if (field === "title" || field === "type" || field === "year") {
+            const qList = document.getElementById("massImportQueueList");
+            if (qList) {
+              qList.innerHTML = importer.drafts.map((d, i) => `<div class="mass-queue-item ${i === importer.idx ? 'active' : ''}" onclick="RTC.importer.idx=${i};RTC.importer.render();"><strong>#${i + 1} ${esc(d.title)}</strong><span style="font-size:11px;color:var(--text-muted);">${esc(d.type)} ${esc(d.year)}</span></div>`).join("");
+            }
+          }
+        },
         async handleFile(e) {
           const file = e.target?.files?.[0]; if (!file) return;
           const lower = file.name.toLowerCase();
@@ -4225,7 +4340,10 @@
               } else lines = txt.split(/\r?\n/).map(r => r.split(",")[0]);
             }
           } catch { return ui.toast("Could not parse file.", "error"); }
-          importer.drafts = lines.map(s => s.replace(/^["'\s\d.\-*]+|["'\s]+$/g, "").trim()).filter(Boolean).map(title => ({ title, type: "Movie", year: "", desc: "", poster: "", genres: ["Drama"], platforms: [] }));
+          importer.drafts = lines.map(s => s.replace(/^["'\s\d.\-*]+|["'\s]+$/g, "").trim()).filter(Boolean).map(title => ({
+            title, type: "Movie", year: "", length: "120 mins", age: "12A", collection: "",
+            desc: "", poster: "", imdb: "", ukReleaseDate: "", rating: 8, genres: ["Drama"], platforms: []
+          }));
           importer.idx = importer.drafts.length ? 0 : -1;
           importer.added = 0;
           document.getElementById("massImportFileStatus").textContent = `${file.name} (${importer.drafts.length} titles)`;
@@ -4233,17 +4351,56 @@
           for (const d of importer.drafts) {
             const res = await api.fetchOmdb(`t=${encodeURIComponent(d.title)}`);
             if (res?.Response === "True") {
-              d.title = res.Title; d.type = res.Type === "series" ? "TV Show" : "Movie";
-              d.year = extractYear(res.Year); d.desc = res.Plot !== "N/A" ? res.Plot : "";
+              d.title = res.Title;
+              d.type = res.Type === "series" ? "TV Show" : "Movie";
+              d.year = extractYear(res.Year);
+              d.length = d.type === "TV Show" ? `${res.totalSeasons || 1} ${(Number(res.totalSeasons) || 1) === 1 ? "Season" : "Seasons"}` : (res.Runtime !== "N/A" ? res.Runtime : "120 mins");
+              d.desc = res.Plot !== "N/A" ? res.Plot : "";
               d.poster = res.Poster !== "N/A" ? res.Poster : "";
+              d.imdb = res.imdbID ? `https://www.imdb.com/title/${res.imdbID}/` : "";
               d.genres = res.Genre !== "N/A" ? res.Genre.split(",").map(normalizeGenre) : ["Drama"];
+              if (res.Released && res.Released !== "N/A") {
+                const dt = new Date(res.Released);
+                if (!isNaN(dt)) d.ukReleaseDate = dt.toISOString().split("T")[0];
+              }
               importer.render();
             }
           }
         },
         insert(d) {
           const ap = activeProfile(); if (!ap || !d?.title) return;
-          ap.library.unshift({ id: Date.now() + Math.floor(Math.random() * 9999), title: d.title, type: d.type, year: d.year || String(new Date().getFullYear()), length: d.type === "TV Show" ? "1 Season" : "120 mins", age: "12A", scope: "household", desc: d.desc || `Imported: ${d.title}`, poster: d.poster, genres: d.genres, platforms: d.platforms, addedByProfileId: ap.id, addedByProfileName: ap.name, updatedAt: new Date().toISOString() });
+          const scope = importer.scope || "household";
+          const entry = {
+            id: Date.now() + Math.floor(Math.random() * 9999),
+            title: String(d.title).trim(),
+            type: d.type === "TV Show" ? "TV Show" : "Movie",
+            year: String(d.year || new Date().getFullYear()).trim(),
+            length: String(d.length || (d.type === "TV Show" ? "1 Season" : "120 mins")).trim(),
+            age: d.age || "12A",
+            scope,
+            collection: colDisplay(d.collection || ""),
+            desc: String(d.desc || `Imported: ${d.title}`).trim(),
+            poster: normalizeUrl(d.poster || ""),
+            imdb: normalizeUrl(d.imdb || ""),
+            genres: Array.isArray(d.genres) && d.genres.length ? [...d.genres] : ["Drama"],
+            platforms: Array.isArray(d.platforms) ? [...d.platforms] : [],
+            addedByProfileId: ap.id,
+            addedByProfileName: ap.name,
+            updatedAt: new Date().toISOString()
+          };
+          if (importer.destination === "upcoming") {
+            entry.ukReleaseDate = d.ukReleaseDate || "";
+            if (!entry.platforms.length) entry.platforms = ["Cinema"];
+            ap.upcoming.unshift(entry);
+          } else if (importer.destination === "watched") {
+            syncWatchedAcrossHousehold(ap, entry, Number(d.rating) || 8, scope);
+          } else if (importer.destination === "personal-library") {
+            syncWatchedAcrossHousehold(ap, entry, Number(d.rating) || 8, scope);
+            ap.rewatchLibraryKeys = Array.from(new Set([...(ap.rewatchLibraryKeys || []), mediaKey(entry.title, entry.type, entry.year)]));
+          } else {
+            ap.library.unshift(entry);
+            recordTransition(entry.title, entry.type, "library", scope, entry.year);
+          }
         },
         addActiveAndNext() {
           if (importer.idx < 0 || !importer.drafts.length) return;
@@ -4251,13 +4408,13 @@
           importer.insert(d); importer.added++;
           if (importer.idx >= importer.drafts.length) importer.idx = importer.drafts.length - 1;
           saveLocal(false, true); ui.applyAll(true); importer.render();
-          ui.toast(`Added "${d.title}"!`, "success");
+          ui.toast(`Added "${d.title}" to ${importer.destination}!`, "success");
         },
         addAll() {
           importer.drafts.forEach(d => { importer.insert(d); importer.added++; });
           importer.drafts = []; importer.idx = -1;
           saveLocal(false, true); ui.applyAll(true); importer.render();
-          ui.toast("Imported all titles!", "success");
+          ui.toast(`Imported all titles to ${importer.destination}!`, "success");
         },
         render() {
           document.getElementById("massImportProgressCounter").textContent = `${importer.added} of ${importer.added + importer.drafts.length} Added`;
@@ -4267,8 +4424,53 @@
             ? importer.drafts.map((d, i) => `<div class="mass-queue-item ${i === importer.idx ? 'active' : ''}" onclick="RTC.importer.idx=${i};RTC.importer.render();"><strong>#${i + 1} ${esc(d.title)}</strong><span style="font-size:11px;color:var(--text-muted);">${esc(d.type)} ${esc(d.year)}</span></div>`).join("")
             : `<div style="font-size:12px;color:var(--text-muted);padding:6px;">Queue is empty.</div>`;
           const cur = importer.drafts[importer.idx];
+          const showRate = importer.destination === "watched" || importer.destination === "personal-library";
+          const showRelease = importer.destination === "upcoming";
           document.getElementById("massImportDraftsList").innerHTML = cur
-            ? `<div class="mass-preview-card"><img src="${getPoster(cur.poster)}" onerror="handlePosterError(this)" style="width:74px;height:110px;object-fit:cover;border-radius:6px;"><div><h4 style="margin-bottom:4px;">${esc(cur.title)} (${esc(cur.year)})</h4><p style="font-size:12px;color:var(--text-muted);">${esc(cur.desc || "Loading metadata...")}</p></div></div>`
+            ? `<div class="mass-preview-card" style="flex-wrap:wrap;">
+                <img id="massDraftPosterPreview" src="${getPoster(cur.poster)}" onerror="handlePosterError(this)" style="width:86px;height:128px;object-fit:cover;border-radius:8px;border:1px solid var(--border-strong);flex-shrink:0;">
+                <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px;">
+                  <div class="form-grid" style="gap:8px;">
+                    <div class="form-field form-grid-full">
+                      <label>Title</label>
+                      <input type="text" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.title)}" oninput="RTC.importer.updateDraft('title', this.value)">
+                    </div>
+                    <div class="form-field">
+                      <label>Type</label>
+                      <select class="form-select" style="height:34px;font-size:12.5px;" onchange="RTC.importer.updateDraft('type', this.value)">
+                        <option value="Movie" ${cur.type !== 'TV Show' ? 'selected' : ''}>Movie</option>
+                        <option value="TV Show" ${cur.type === 'TV Show' ? 'selected' : ''}>TV Show</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label>Year</label>
+                      <input type="text" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.year || '')}" placeholder="e.g. 2024" oninput="RTC.importer.updateDraft('year', this.value)">
+                    </div>
+                    <div class="form-field">
+                      <label>Length / Seasons</label>
+                      <input type="text" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.length || '')}" placeholder="e.g. 120 mins" oninput="RTC.importer.updateDraft('length', this.value)">
+                    </div>
+                    <div class="form-field">
+                      <label>Collection</label>
+                      <input type="text" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.collection || '')}" placeholder="Optional" oninput="RTC.importer.updateDraft('collection', this.value)">
+                    </div>
+                    <div class="form-field form-grid-full">
+                      <label>Genres (comma separated)</label>
+                      <input type="text" class="form-input" style="height:34px;font-size:12.5px;" value="${esc((cur.genres || []).join(', '))}" oninput="RTC.importer.updateDraft('genres', this.value)">
+                    </div>
+                    <div class="form-field form-grid-full">
+                      <label>Poster URL</label>
+                      <input type="text" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.poster || '')}" placeholder="https://..." oninput="RTC.importer.updateDraft('poster', this.value)">
+                    </div>
+                    ${showRate ? `<div class="form-field form-grid-full"><label>Rating (0.5 - 10)</label><input type="number" step="0.5" min="0.5" max="10" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.rating ?? 8)}" oninput="RTC.importer.updateDraft('rating', this.value)"></div>` : ""}
+                    ${showRelease ? `<div class="form-field form-grid-full"><label>Release Date</label><input type="date" class="form-input" style="height:34px;font-size:12.5px;" value="${esc(cur.ukReleaseDate || '')}" onchange="RTC.importer.updateDraft('ukReleaseDate', this.value)"></div>` : ""}
+                    <div class="form-field form-grid-full">
+                      <label>Description</label>
+                      <textarea class="form-input" rows="2" style="font-size:12px;" oninput="RTC.importer.updateDraft('desc', this.value)">${esc(cur.desc || '')}</textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>`
             : `<div style="font-size:12px;color:var(--text-muted);padding:6px;">No active draft.</div>`;
         }
       };
@@ -4520,12 +4722,66 @@
 
       // --- 9.12b HIDDEN CATCH-UP / CHALLENGE / PROJECT ---
       const challenge = {
+        draggedIdx: null,
         ensure() {
           if (!state.challenge || typeof state.challenge !== "object") {
-            state.challenge = { name: "Watch Challenge", endDate: "", items: [] };
+            state.challenge = { name: "Watch Challenge", endDate: "", saved: false, items: [] };
           }
           if (!Array.isArray(state.challenge.items)) state.challenge.items = [];
           return state.challenge;
+        },
+        moveItem(fromIdx, toIdx) {
+          const ch = challenge.ensure();
+          if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= ch.items.length || toIdx >= ch.items.length) return;
+          const [moved] = ch.items.splice(fromIdx, 1);
+          ch.items.splice(toIdx, 0, moved);
+          saveLocal(false, true);
+          challenge.render();
+        },
+        bindDragRows(container) {
+          if (!container) return;
+          container.querySelectorAll(".challenge-item-row[draggable='true']").forEach(row => {
+            row.addEventListener("dragstart", () => {
+              challenge.draggedIdx = Number(row.dataset.idx);
+              row.classList.add("dragging");
+            });
+            row.addEventListener("dragover", (e) => {
+              e.preventDefault();
+              if (challenge.draggedIdx !== null && challenge.draggedIdx !== Number(row.dataset.idx)) {
+                row.classList.add("drag-over-top");
+              }
+            });
+            row.addEventListener("dragleave", () => row.classList.remove("drag-over-top"));
+            row.addEventListener("drop", (e) => {
+              e.preventDefault();
+              row.classList.remove("drag-over-top");
+              const toIdx = Number(row.dataset.idx);
+              if (challenge.draggedIdx !== null && challenge.draggedIdx !== toIdx) {
+                challenge.moveItem(challenge.draggedIdx, toIdx);
+              }
+            });
+            row.addEventListener("dragend", () => {
+              challenge.draggedIdx = null;
+              container.querySelectorAll(".challenge-item-row").forEach(r => r.classList.remove("dragging", "drag-over-top"));
+            });
+          });
+        },
+        saveAndView() {
+          const ch = challenge.ensure();
+          const nameEl = document.getElementById("challengeNameInput");
+          const dateEl = document.getElementById("challengeEndDateInput");
+          if (nameEl) ch.name = nameEl.value.trim() || "Watch Challenge";
+          if (dateEl) ch.endDate = dateEl.value;
+          ch.saved = true;
+          saveLocal(false, true);
+          challenge.render();
+          ui.toast(`Saved "${ch.name}"!`, "success");
+        },
+        editChallenge() {
+          const ch = challenge.ensure();
+          ch.saved = false;
+          saveLocal(false, true);
+          challenge.render();
         },
         formatIso(dateObj) {
           const y = dateObj.getFullYear();
@@ -4561,10 +4817,17 @@
           saveLocal(false, true);
           challenge.renderStats();
         },
-        addSelected() {
-          const sel = document.getElementById("challengeAddSelect");
-          const rawId = sel?.value;
-          if (!rawId) return ui.toast("Pick a title to add first.", "info");
+        getAvailablePool() {
+          const ch = challenge.ensure();
+          const existingKeys = new Set(ch.items.map(x => x.key));
+          const poolMap = new Map();
+          [...getHouseholdLibrary(), ...getLibraryPool("all"), ...getConsolidatedWatched()].forEach(item => {
+            const k = mediaKey(item.title, item.type, item.year);
+            if (!existingKeys.has(k) && !poolMap.has(k)) poolMap.set(k, item);
+          });
+          return Array.from(poolMap.values()).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+        },
+        addById(rawId) {
           const item = findItemById(Number(rawId)) || findItemById(rawId);
           if (!item) return;
           const ch = challenge.ensure();
@@ -4580,10 +4843,119 @@
             poster: item.poster || "",
             done: false
           });
-          sel.value = "";
           saveLocal(false, true);
           challenge.render();
           ui.toast(`Added "${item.title}" to challenge!`, "success");
+        },
+        addCollection(ck) {
+          const pool = challenge.getAvailablePool().filter(i => colKey(i.collection) === ck);
+          if (!pool.length) return ui.toast("All titles in that collection are already added.", "info");
+          const ordered = sortCollectionItems(pool, ck);
+          const ch = challenge.ensure();
+          const colName = colDisplay(ordered[0].collection);
+          let added = 0;
+          ordered.forEach(item => {
+            const k = mediaKey(item.title, item.type, item.year);
+            if (!ch.items.some(x => x.key === k)) {
+              ch.items.push({
+                key: k, id: item.id, title: item.title, type: item.type || "Movie",
+                year: item.year || "", length: item.length || "", poster: item.poster || "", done: false
+              });
+              added++;
+            }
+          });
+          saveLocal(false, true);
+          challenge.render();
+          ui.toast(`Added "${colName} Collection" (${added} title${added === 1 ? "" : "s"})!`, "success");
+        },
+        addAllMatches() {
+          const q = (document.getElementById("challengeSearchInput")?.value || "").trim().toLowerCase();
+          if (!q) return;
+          const matches = challenge.getAvailablePool().filter(i =>
+            `${i.title} ${i.collection || ""} ${extractYear(i.year)} ${(Array.isArray(i.genres) ? i.genres : []).join(" ")}`.toLowerCase().includes(q)
+          );
+          if (!matches.length) return ui.toast("No matching titles to add.", "info");
+          const ch = challenge.ensure();
+          let added = 0;
+          matches.forEach(item => {
+            const k = mediaKey(item.title, item.type, item.year);
+            if (!ch.items.some(x => x.key === k)) {
+              ch.items.push({
+                key: k, id: item.id, title: item.title, type: item.type || "Movie",
+                year: item.year || "", length: item.length || "", poster: item.poster || "", done: false
+              });
+              added++;
+            }
+          });
+          saveLocal(false, true);
+          challenge.render();
+          ui.toast(`Added ${added} matching title${added === 1 ? "" : "s"} to challenge!`, "success");
+        },
+        renderSearchResults() {
+          const box = document.getElementById("challengeSearchResults");
+          const meta = document.getElementById("challengeSearchMeta");
+          const addAllBtn = document.getElementById("btnChallengeAddMatches");
+          if (!box) return;
+          const q = (document.getElementById("challengeSearchInput")?.value || "").trim().toLowerCase();
+          const pool = challenge.getAvailablePool();
+          const matches = q
+            ? pool.filter(i => `${i.title} ${i.collection || ""} ${extractYear(i.year)} ${(Array.isArray(i.genres) ? i.genres : []).join(" ")}`.toLowerCase().includes(q))
+            : pool;
+
+          const colMap = new Map();
+          matches.forEach(item => {
+            const ck = colKey(item.collection);
+            if (!ck) return;
+            if (!colMap.has(ck)) colMap.set(ck, { key: ck, name: colDisplay(item.collection), items: [] });
+            colMap.get(ck).items.push(item);
+          });
+          const colMatches = Array.from(colMap.values())
+            .filter(c => c.items.length > 0 && (!q || `${c.name} collection`.toLowerCase().includes(q)))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          const limit = 25;
+          const shown = matches.slice(0, limit);
+          if (meta) {
+            const colTxt = colMatches.length ? `${colMatches.length} collection${colMatches.length === 1 ? "" : "s"} • ` : "";
+            meta.textContent = q
+              ? `${colTxt}${matches.length} title${matches.length === 1 ? "" : "s"}${matches.length > limit ? ` (showing first ${limit})` : ""}`
+              : `${colTxt}${pool.length} available${pool.length > limit ? ` (type to search, showing ${limit})` : ""}`;
+          }
+          if (addAllBtn) {
+            addAllBtn.style.display = (q && matches.length > 1) ? "inline-flex" : "none";
+            addAllBtn.innerHTML = `<i class="fa-solid fa-plus"></i> Add All (${matches.length})`;
+          }
+
+          if (!shown.length && !colMatches.length) {
+            box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:10px; text-align:center;">${q ? "No matching titles or collections found in your library." : "All available titles are already in your challenge."}</div>`;
+            return;
+          }
+
+          const colHtml = colMatches.slice(0, 6).map(c => {
+            const ordered = sortCollectionItems(c.items, c.key);
+            return `
+              <div class="challenge-search-row collection-row">
+                <img class="challenge-search-poster" src="${getPoster(ordered[0]?.poster)}" alt="${esc(c.name)}" onerror="handlePosterError(this)">
+                <div style="flex:1; min-width:0;">
+                  <div class="challenge-item-title" style="font-size:13px;"><i class="fa-solid fa-layer-group" style="color:var(--accent); margin-right:5px;"></i>${esc(c.name)} Collection</div>
+                  <div style="font-size:11px; color:var(--text-muted);">${c.items.length} unadded title${c.items.length === 1 ? "" : "s"}</div>
+                </div>
+                <button type="button" class="btn btn-accent" style="height:30px; padding:0 12px; font-size:11.5px; border-radius:var(--r-full);" onclick="RTC.challenge.addCollection('${esc(c.key)}')"><i class="fa-solid fa-plus"></i> Add Collection</button>
+              </div>`;
+          }).join("");
+
+          const itemHtml = shown.map(item => `
+            <div class="challenge-search-row">
+              <img class="challenge-search-poster" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
+              <div style="flex:1; min-width:0;">
+                <div class="challenge-item-title" style="font-size:13px;">${esc(item.title)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${esc([item.type, extractYear(item.year), item.collection ? `${colDisplay(item.collection)} Collection` : ""].filter(Boolean).join(" • "))}</div>
+              </div>
+              <button type="button" class="btn btn-primary" style="height:30px; padding:0 12px; font-size:11.5px; border-radius:var(--r-full);" onclick="RTC.challenge.addById('${esc(item.id)}')"><i class="fa-solid fa-plus"></i> Add</button>
+            </div>
+          `).join("");
+
+          box.innerHTML = colHtml + itemHtml;
         },
         toggleDone(idx) {
           const ch = challenge.ensure();
@@ -4661,43 +5033,89 @@
         },
         render() {
           const ch = challenge.ensure();
+          const setupScreen = document.getElementById("challengeSetupScreen");
+          const activeScreen = document.getElementById("challengeActiveScreen");
+          if (setupScreen && activeScreen) {
+            setupScreen.style.display = ch.saved ? "none" : "block";
+            activeScreen.style.display = ch.saved ? "block" : "none";
+          }
+
           const nameEl = document.getElementById("challengeNameInput");
           const dateEl = document.getElementById("challengeEndDateInput");
           if (nameEl && document.activeElement !== nameEl) nameEl.value = ch.name || "";
           if (dateEl && document.activeElement !== dateEl) dateEl.value = ch.endDate || "";
 
-          const sel = document.getElementById("challengeAddSelect");
-          if (sel) {
-            const existingKeys = new Set(ch.items.map(x => x.key));
-            const poolMap = new Map();
-            [...getHouseholdLibrary(), ...getLibraryPool("all"), ...getConsolidatedWatched()].forEach(item => {
-              const k = mediaKey(item.title, item.type, item.year);
-              if (!existingKeys.has(k) && !poolMap.has(k)) poolMap.set(k, item);
-            });
-            const options = Array.from(poolMap.values()).sort((a, b) => String(a.title).localeCompare(String(b.title)));
-            sel.innerHTML = `<option value="">Choose a title from your Backlog / Library...</option>` +
-              options.map(i => `<option value="${esc(i.id)}">${esc(i.title)} (${esc(i.type)}${i.year ? ` • ${esc(extractYear(i.year))}` : ""})</option>`).join("");
+          const activeTitle = document.getElementById("challengeActiveTitle");
+          if (activeTitle) activeTitle.innerHTML = `<i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> ${esc(ch.name || "Watch Challenge")}`;
+
+          const activeDateBadge = document.getElementById("challengeActiveDateBadge");
+          if (activeDateBadge) {
+            const iso = (ch.endDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+            const endMs = iso ? Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : NaN;
+            if (!isNaN(endMs)) {
+              const fmt = new Date(endMs).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+              activeDateBadge.innerHTML = `<i class="fa-regular fa-calendar" style="margin-right:6px;"></i> Target: ${esc(fmt)}`;
+              activeDateBadge.style.display = "inline-flex";
+            } else {
+              activeDateBadge.style.display = "none";
+            }
           }
 
+          const setupCount = document.getElementById("challengeSetupCountBadge");
+          if (setupCount) setupCount.textContent = `${ch.items.length} Title${ch.items.length === 1 ? "" : "s"}`;
+
+          challenge.renderSearchResults();
           challenge.renderStats();
+
+          const setupListEl = document.getElementById("challengeSetupListContainer");
+          if (setupListEl) {
+            if (!ch.items.length) {
+              setupListEl.innerHTML = `<div class="empty-state" style="padding:26px 18px;"><i class="fa-solid fa-flag-checkered empty-state-icon" style="font-size:30px;"></i><p class="empty-state-text">No titles selected yet. Search above to add titles or collections.</p></div>`;
+            } else {
+              setupListEl.innerHTML = ch.items.map((item, idx) => `
+                <div class="challenge-item-row" draggable="true" data-idx="${idx}">
+                  <span style="color:var(--text-muted); cursor:grab; padding:0 2px;" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
+                  <span class="collection-order-num">#${idx + 1}</span>
+                  <img class="challenge-item-poster" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
+                  <div style="flex:1; min-width:0;">
+                    <div class="challenge-item-title">${esc(item.title)}</div>
+                    <div style="font-size:11px; color:var(--text-muted);">${esc([item.type, extractYear(item.year), item.length].filter(Boolean).join(" • "))}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                    <button type="button" class="collection-order-btn" onclick="RTC.challenge.moveItem(${idx}, ${idx - 1})" ${idx === 0 ? "disabled" : ""} title="Move up"><i class="fa-solid fa-chevron-up"></i></button>
+                    <button type="button" class="collection-order-btn" onclick="RTC.challenge.moveItem(${idx}, ${idx + 1})" ${idx === ch.items.length - 1 ? "disabled" : ""} title="Move down"><i class="fa-solid fa-chevron-down"></i></button>
+                    <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.challenge.remove(${idx})" title="Remove"><i class="fa-solid fa-trash-can"></i></button>
+                  </div>
+                </div>
+              `).join("");
+              challenge.bindDragRows(setupListEl);
+            }
+          }
 
           const listEl = document.getElementById("challengeListContainer");
           if (!listEl) return;
           if (!ch.items.length) {
-            listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-flag-checkered empty-state-icon"></i><h4 class="empty-state-title">No challenge titles yet</h4><p class="empty-state-text">Set a target end date above and add titles from your Backlog or Library.</p></div>`;
+            listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-flag-checkered empty-state-icon"></i><h4 class="empty-state-title">No challenge titles yet</h4><p class="empty-state-text">Click <strong>Edit Challenge</strong> above to add titles or collections from your Backlog or Library.</p></div>`;
             return;
           }
           listEl.innerHTML = ch.items.map((item, idx) => `
-            <div class="challenge-item-row ${item.done ? "done" : ""}">
+            <div class="challenge-item-row ${item.done ? "done" : ""}" draggable="true" data-idx="${idx}">
+              <span style="color:var(--text-muted); cursor:grab; padding:0 2px;" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
+              <span class="collection-order-num">#${idx + 1}</span>
               <input type="checkbox" ${item.done ? "checked" : ""} onchange="RTC.challenge.toggleDone(${idx})" style="accent-color:var(--success); width:18px; height:18px; cursor:pointer; flex-shrink:0;">
               <img class="challenge-item-poster" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
               <div style="flex:1; min-width:0;">
                 <div class="challenge-item-title">${esc(item.title)}</div>
                 <div style="font-size:11px; color:var(--text-muted);">${esc([item.type, extractYear(item.year), item.length].filter(Boolean).join(" • "))}</div>
               </div>
-              <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.challenge.remove(${idx})" title="Remove from Challenge"><i class="fa-solid fa-trash-can"></i></button>
+              <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                <button type="button" class="collection-order-btn" onclick="RTC.challenge.moveItem(${idx}, ${idx - 1})" ${idx === 0 ? "disabled" : ""} title="Move up"><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" class="collection-order-btn" onclick="RTC.challenge.moveItem(${idx}, ${idx + 1})" ${idx === ch.items.length - 1 ? "disabled" : ""} title="Move down"><i class="fa-solid fa-chevron-down"></i></button>
+                <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.challenge.remove(${idx})" title="Remove from Challenge"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
             </div>
           `).join("");
+          challenge.bindDragRows(listEl);
         }
       };
 
