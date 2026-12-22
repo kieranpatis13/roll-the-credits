@@ -322,6 +322,18 @@
     }
     textarea.form-input { height: auto; padding: 10px 12px; resize: vertical; }
     .form-select:focus, .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    input[type="date"].form-input { color-scheme: dark; cursor: pointer; }
+    :root[data-theme="light"] input[type="date"].form-input { color-scheme: light; }
+
+    .date-presets-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+    .date-preset-pill {
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-subtle);
+      color: var(--text-muted); font-family: inherit; font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: var(--r-full); cursor: pointer; transition: var(--ease-fast);
+    }
+    .date-preset-pill:hover { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-main); }
+    .date-preset-pill.clear { color: #ff8a8a; }
+    .date-preset-pill.clear:hover { background: rgba(229, 9, 20, 0.14); border-color: rgba(229, 9, 20, 0.4); color: #ff6b6b; }
 
     .section-title-bar { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; margin-bottom: 18px; }
     .section-headline { font-size: clamp(22px, 2.5vw, 28px); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -618,6 +630,17 @@
     .debate-card-value { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
     .debate-card-note { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
     .fav-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+
+    /* Challenge / Catch-Up Rows */
+    .challenge-item-row {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: var(--r-md); background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle); transition: var(--ease-fast);
+    }
+    .challenge-item-row.done { background: rgba(0, 230, 118, 0.08); border-color: rgba(0, 230, 118, 0.32); }
+    .challenge-item-row.done .challenge-item-title { text-decoration: line-through; opacity: 0.72; }
+    .challenge-item-poster { width: 38px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); }
+    .challenge-item-title { font-size: 13.5px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Theme Toggle */
     .theme-toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(128, 128, 128, 0.08); border: 1px solid var(--border-subtle); padding: 4px; border-radius: var(--r-md); }
@@ -1040,6 +1063,7 @@
         <button type="button" class="nav-tab" data-view="library" onclick="RTC.ui.switchView('library')"><i class="fa-solid fa-list"></i> Backlog</button>
         <button type="button" class="nav-tab" data-view="watched" onclick="RTC.ui.switchView('watched')"><i class="fa-solid fa-circle-check"></i> Watched</button>
         <button type="button" class="nav-tab" data-view="upcoming" onclick="RTC.ui.switchView('upcoming')"><i class="fa-solid fa-calendar-plus"></i> Upcoming</button>
+        <button type="button" class="nav-tab" id="navTabChallenge" data-view="challenge" onclick="RTC.ui.switchView('challenge')" style="display:none;"><i class="fa-solid fa-flag-checkered"></i> Challenge</button>
       </nav>
 
       <div class="header-right-controls" aria-label="Workspace Controls">
@@ -1412,6 +1436,64 @@
         <div id="upcomingContainer" class="cards-grid"></div>
       </section>
 
+      <!-- 5b. HIDDEN CATCH-UP / CHALLENGE / PROJECT VIEW -->
+      <section id="view-challenge" class="app-view">
+        <div class="surface-panel" style="max-width:860px;">
+          <div class="section-title-bar" style="margin-bottom:16px;">
+            <h2 class="section-headline"><i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> Catch-Up / Challenge</h2>
+            <p style="font-size:13px; color:var(--text-muted); max-width:540px;">Set a target end date, pick titles from your backlog or library, and track your pace until every title is checked off.</p>
+          </div>
+
+          <div class="add-media-section-card" style="margin-bottom:16px;">
+            <h4 class="add-media-section-heading"><i class="fa-solid fa-bullseye"></i> Challenge Setup</h4>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="challengeNameInput">Challenge / Project Name</label>
+                <input type="text" id="challengeNameInput" class="form-input" placeholder="e.g. Oscars Catch-Up, Spooky Season..." oninput="RTC.challenge.updateMeta()">
+              </div>
+              <div class="form-field">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <label for="challengeEndDateInput" style="margin:0;">Target End Date</label>
+                  <span id="challengeEndDateFriendly" style="font-size:11px; font-weight:700; color:var(--accent);"></span>
+                </div>
+                <input type="date" id="challengeEndDateInput" class="form-input" onchange="RTC.challenge.updateMeta()" oninput="RTC.challenge.updateMeta()">
+                <div class="date-presets-row">
+                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(7)">+7 Days</button>
+                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(14)">+14 Days</button>
+                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setPresetDate(30)">+30 Days</button>
+                  <button type="button" class="date-preset-pill" onclick="RTC.challenge.setEndOfMonth()">End of Month</button>
+                  <button type="button" class="date-preset-pill clear" onclick="RTC.challenge.clearEndDate()">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stat-box"><div class="stat-number" id="challengeStatCompleted">0 / 0</div><div class="stat-label">Completed</div></div>
+            <div class="stat-box"><div class="stat-number" id="challengeStatPct">0%</div><div class="stat-label">Progress</div></div>
+            <div class="stat-box"><div class="stat-number" id="challengeStatDaysLeft">-</div><div class="stat-label">Days Remaining</div></div>
+            <div class="stat-box"><div class="stat-number" id="challengeStatPace" style="font-size:17px;">-</div><div class="stat-label">Needed Pace</div></div>
+          </div>
+
+          <div class="bar-chart-track" style="height:10px; margin-bottom:20px;">
+            <div id="challengeProgressBar" class="bar-chart-fill" style="width:0%;"></div>
+          </div>
+
+          <div class="add-media-section-card" style="margin-bottom:16px;">
+            <h4 class="add-media-section-heading"><i class="fa-solid fa-plus-circle"></i> Add Title to Challenge</h4>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="challengeAddSelect" class="form-select" style="flex:1; min-width:220px;">
+                <option value="">Choose a title from your Backlog / Library...</option>
+              </select>
+              <button type="button" class="btn btn-primary" onclick="RTC.challenge.addSelected()"><i class="fa-solid fa-plus"></i> Add</button>
+              <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+            </div>
+          </div>
+
+          <div id="challengeListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </section>
+
       <!-- 6. INSIGHTS VIEW -->
       <section id="view-insights" class="app-view">
         <div class="section-title-bar">
@@ -1536,6 +1618,7 @@
                     <option value="library">Backlog</option>
                     <option value="watched">Watched Vault</option>
                     <option value="upcoming">Upcoming Releases</option>
+                    <option value="challenge">Catch-Up / Challenge</option>
                   </select>
                 </div>
                 <div class="form-field"><label for="settingsDefaultVisibility">Default Watchlist Visibility</label>
@@ -1544,6 +1627,13 @@
                     <option value="private">Private (Just Me)</option>
                   </select>
                 </div>
+                <label class="checkbox-label form-grid-full" style="background:rgba(255,215,0,0.06); border:1px solid rgba(255,215,0,0.28); padding:12px; border-radius:var(--r-md);">
+                  <input type="checkbox" id="settingsShowChallengeTab" onchange="RTC.settings.save()">
+                  <span>
+                    <strong>Show Catch-Up / Challenge Tab in Nav</strong>
+                    <span style="display:block; font-size:11.5px; color:var(--text-muted);">Keeps the niche Challenge tab hidden from the top bar when unchecked.</span>
+                  </span>
+                </label>
               </div>
             </div>
 
@@ -1738,6 +1828,8 @@
             <div class="add-media-preview-body">
               <div class="add-media-preview-title" id="addMediaPreviewTitle">Untitled</div>
               <div class="add-media-preview-meta">
+                <span class="pv-imdb-pill" id="addMediaPreviewImdbScore" style="display:none;"></span>
+                <span class="pv-rt-pill" id="addMediaPreviewRtScore" style="display:none;"></span>
                 <span class="add-media-preview-pill" id="addMediaPreviewType">Movie</span>
                 <span class="add-media-preview-pill" id="addMediaPreviewAge">12A</span>
                 <span id="addMediaPreviewYear">Year</span>
@@ -2099,12 +2191,14 @@
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
         mediaTransitions: {}, collectionOrders: {}, dismissedSuggestions: [],
+        challenge: { name: "Watch Challenge", endDate: "", items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
         editingMediaId: null, pendingWatchedId: null, selectedRating: 10,
         omdbApiKey: CONFIG.OMDB_KEY, tmdbApiKey: CONFIG.TMDB_KEY,
         settingsLanguage: "en", settingsCountry: "uk", settingsRollSpeed: "cinematic",
         settingsDefaultView: "randomizer", settingsDefaultVisibility: "household",
+        settingsShowChallengeTab: false,
         settingsRandomizerMaxRuntime: "all", settingsRandomizerExcludeWatching: false,
         settingsCardDensity: "standard",
         settingsTheme: "dark", settingsGrimmlockView: false, settingsGrimmlockEpRuntime: 45,
@@ -2265,6 +2359,13 @@
         merged.deletedProfileIds = Array.isArray(merged.deletedProfileIds) ? merged.deletedProfileIds : [];
         merged.mediaTransitions = (merged.mediaTransitions && typeof merged.mediaTransitions === "object") ? merged.mediaTransitions : {};
         merged.collectionOrders = (merged.collectionOrders && typeof merged.collectionOrders === "object") ? merged.collectionOrders : {};
+        merged.challenge = (merged.challenge && typeof merged.challenge === "object")
+          ? {
+              name: typeof merged.challenge.name === "string" ? merged.challenge.name : "Watch Challenge",
+              endDate: typeof merged.challenge.endDate === "string" ? merged.challenge.endDate : "",
+              items: Array.isArray(merged.challenge.items) ? merged.challenge.items : []
+            }
+          : { name: "Watch Challenge", endDate: "", items: [] };
         return merged;
       };
 
@@ -2580,6 +2681,7 @@
             if (name === "personal-library") render.personalLibrary();
             else if (name === "watched") render.watched();
             else if (name === "upcoming") render.upcoming();
+            else if (name === "challenge") challenge.render();
             else if (name === "insights") render.insights();
             else if (name === "profile") profile.renderSwitcher();
             else if (name === "settings") { sync.updateBanner(); sync.refreshLocalSummary(); }
@@ -2670,6 +2772,8 @@
           document.documentElement.setAttribute("data-density", state.settingsCardDensity === "compact" ? "compact" : "standard");
           document.getElementById("btnThemeDark")?.classList.toggle("active", state.settingsTheme !== "light");
           document.getElementById("btnThemeLight")?.classList.toggle("active", state.settingsTheme === "light");
+          const chTab = document.getElementById("navTabChallenge");
+          if (chTab) chTab.style.display = state.settingsShowChallengeTab ? "inline-flex" : "none";
           document.getElementById("grimmlockHeaderBadge")?.classList.toggle("active", Boolean(state.settingsGrimmlockView));
           document.getElementById("grimmlockActiveDragonBadge").style.display = state.settingsGrimmlockView ? "inline" : "none";
           const hidePlats = Boolean(state.settingsHidePlatforms);
@@ -2686,6 +2790,7 @@
           render.personalLibrary();
           render.watched();
           render.upcoming();
+          challenge.render();
           render.currentlyWatchingShelf();
           ui.updateGlobalStats();
           sync.updateStatusBadge();
@@ -2795,6 +2900,11 @@
             const parsed = new Date(d.Released);
             if (!isNaN(parsed)) document.getElementById("mediaInputUkRelease").value = parsed.toISOString().split("T")[0];
           }
+          const rtObj = Array.isArray(d.Ratings) ? d.Ratings.find(r => r.Source === "Rotten Tomatoes") : null;
+          media.setPreviewRatings(
+            (d.imdbRating && d.imdbRating !== "N/A") ? d.imdbRating : "",
+            (rtObj?.Value && rtObj.Value !== "N/A") ? rtObj.Value : ""
+          );
           media.setGenres((d.Genre || "Drama").split(",").map(normalizeGenre));
           const plats = await api.fetchPlatforms(d.imdbID, d.Title, extractYear(d.Year), isTv ? "TV Show" : "Movie");
           media.setPlatforms(plats);
@@ -3390,8 +3500,13 @@
       };
 
       // --- 9.8 MEDIA FORM & ACTIONS ---
-      let modalMode = "library", modalDest = "backlog", modalGenres = [], inlineRating = 10;
+      let modalMode = "library", modalDest = "backlog", modalGenres = [], inlineRating = 10, previewImdbRating = "", previewRtScore = "";
       const media = {
+        setPreviewRatings(imdbRating = "", rtScore = "") {
+          previewImdbRating = String(imdbRating || "").trim();
+          previewRtScore = String(rtScore || "").trim();
+          media.updatePreview();
+        },
         renderPlatformBoxes(containerId, name, selected = []) {
           const el = document.getElementById(containerId);
           if (!el) return;
@@ -3433,6 +3548,28 @@
           const length = (document.getElementById("mediaInputLength")?.value || "").trim();
           const desc = (document.getElementById("mediaInputDesc")?.value || "").trim() || "Storyline preview will appear here as you type or auto-fill.";
           const plats = media.getPlatforms("platformOption");
+
+          const imdbPill = document.getElementById("addMediaPreviewImdbScore");
+          if (imdbPill) {
+            if (previewImdbRating && previewImdbRating !== "N/A") {
+              imdbPill.innerHTML = `<i class="fa-brands fa-imdb" style="font-size:13px;"></i> ${esc(previewImdbRating)}`;
+              imdbPill.style.display = "inline-flex";
+            } else {
+              imdbPill.style.display = "none";
+            }
+          }
+          const rtPill = document.getElementById("addMediaPreviewRtScore");
+          if (rtPill) {
+            if (previewRtScore && previewRtScore !== "N/A") {
+              const pct = parseInt(previewRtScore, 10);
+              const isRotten = !isNaN(pct) && pct < 60;
+              rtPill.className = `pv-rt-pill${isRotten ? " rotten" : ""}`;
+              rtPill.innerHTML = `<i class="fa-solid ${isRotten ? "fa-splat" : "fa-tomato"}"></i> RT ${esc(previewRtScore)}`;
+              rtPill.style.display = "inline-flex";
+            } else {
+              rtPill.style.display = "none";
+            }
+          }
 
           document.getElementById("addMediaPreviewTitle").textContent = title;
           document.getElementById("addMediaPreviewType").textContent = type;
@@ -3506,11 +3643,13 @@
             document.getElementById("mediaInputUkRelease").value = editItem.ukReleaseDate || "";
             document.getElementById("mediaInputUpcomingSeason").value = editItem.upcomingSeason || "";
             document.getElementById("mediaInputCollection").value = colDisplay(editItem.collection);
+            media.setPreviewRatings(editItem.imdbRating || "", editItem.rtScore || "");
             media.setGenres(Array.isArray(editItem.genres) ? editItem.genres : String(editItem.genres || "").split(","));
             media.setPlatforms(editItem.platforms || []);
           } else {
             document.getElementById("addMediaModalTitle").innerHTML = `<i class="fa-solid fa-film"></i> ${modalMode === "upcoming" ? "Add Upcoming Release" : "Add Title"}`;
             document.getElementById("mediaInputScope").value = state.settingsDefaultVisibility === "private" ? "private" : "household";
+            media.setPreviewRatings("", "");
             media.setGenres([]);
             media.setPlatforms(modalMode === "upcoming" ? ["Cinema"] : []);
             media.setDestination(mode === "personal-library" || mode === "watched" ? mode : "backlog");
@@ -3539,6 +3678,8 @@
             desc: document.getElementById("mediaInputDesc").value.trim(),
             poster: normalizeUrl(document.getElementById("mediaInputPoster").value),
             imdb: normalizeUrl(document.getElementById("mediaInputImdb").value),
+            imdbRating: previewImdbRating || "",
+            rtScore: previewRtScore || "",
             collection: colDisplay(document.getElementById("mediaInputCollection").value),
             platforms: media.getPlatforms("platformOption"),
             genres: modalGenres.length ? [...modalGenres] : ["Drama"],
@@ -4314,6 +4455,8 @@
           if (dv) dv.value = state.settingsDefaultView || "randomizer";
           const dvis = document.getElementById("settingsDefaultVisibility");
           if (dvis) dvis.value = state.settingsDefaultVisibility === "private" ? "private" : "household";
+          const showCh = document.getElementById("settingsShowChallengeTab");
+          if (showCh) showCh.checked = Boolean(state.settingsShowChallengeTab);
           const maxRt = document.getElementById("settingsRandomizerMaxRuntime");
           if (maxRt) maxRt.value = state.settingsRandomizerMaxRuntime || "all";
           const exclW = document.getElementById("settingsRandomizerExcludeWatching");
@@ -4342,6 +4485,7 @@
           state.settingsRollSpeed = document.getElementById("settingsRollSpeed").value;
           state.settingsDefaultView = document.getElementById("settingsDefaultView")?.value || "randomizer";
           state.settingsDefaultVisibility = document.getElementById("settingsDefaultVisibility")?.value === "private" ? "private" : "household";
+          state.settingsShowChallengeTab = Boolean(document.getElementById("settingsShowChallengeTab")?.checked);
           state.settingsRandomizerMaxRuntime = document.getElementById("settingsRandomizerMaxRuntime")?.value || "all";
           state.settingsRandomizerExcludeWatching = Boolean(document.getElementById("settingsRandomizerExcludeWatching")?.checked);
           state.settingsCardDensity = document.getElementById("settingsCardDensity")?.value === "compact" ? "compact" : "standard";
@@ -4371,6 +4515,189 @@
             catch { ui.toast("Invalid backup file.", "error"); }
           };
           reader.readAsText(file);
+        }
+      };
+
+      // --- 9.12b HIDDEN CATCH-UP / CHALLENGE / PROJECT ---
+      const challenge = {
+        ensure() {
+          if (!state.challenge || typeof state.challenge !== "object") {
+            state.challenge = { name: "Watch Challenge", endDate: "", items: [] };
+          }
+          if (!Array.isArray(state.challenge.items)) state.challenge.items = [];
+          return state.challenge;
+        },
+        formatIso(dateObj) {
+          const y = dateObj.getFullYear();
+          const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+          const d = String(dateObj.getDate()).padStart(2, "0");
+          return `${y}-${m}-${d}`;
+        },
+        setPresetDate(daysAhead) {
+          const dt = new Date();
+          dt.setDate(dt.getDate() + Number(daysAhead || 0));
+          const el = document.getElementById("challengeEndDateInput");
+          if (el) el.value = challenge.formatIso(dt);
+          challenge.updateMeta();
+        },
+        setEndOfMonth() {
+          const now = new Date();
+          const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          const el = document.getElementById("challengeEndDateInput");
+          if (el) el.value = challenge.formatIso(end);
+          challenge.updateMeta();
+        },
+        clearEndDate() {
+          const el = document.getElementById("challengeEndDateInput");
+          if (el) el.value = "";
+          challenge.updateMeta();
+        },
+        updateMeta() {
+          const ch = challenge.ensure();
+          const nameEl = document.getElementById("challengeNameInput");
+          const dateEl = document.getElementById("challengeEndDateInput");
+          if (nameEl) ch.name = nameEl.value.trim();
+          if (dateEl) ch.endDate = dateEl.value;
+          saveLocal(false, true);
+          challenge.renderStats();
+        },
+        addSelected() {
+          const sel = document.getElementById("challengeAddSelect");
+          const rawId = sel?.value;
+          if (!rawId) return ui.toast("Pick a title to add first.", "info");
+          const item = findItemById(Number(rawId)) || findItemById(rawId);
+          if (!item) return;
+          const ch = challenge.ensure();
+          const k = mediaKey(item.title, item.type, item.year);
+          if (ch.items.some(x => x.key === k)) return ui.toast("That title is already in your challenge.", "info");
+          ch.items.push({
+            key: k,
+            id: item.id,
+            title: item.title,
+            type: item.type || "Movie",
+            year: item.year || "",
+            length: item.length || "",
+            poster: item.poster || "",
+            done: false
+          });
+          sel.value = "";
+          saveLocal(false, true);
+          challenge.render();
+          ui.toast(`Added "${item.title}" to challenge!`, "success");
+        },
+        toggleDone(idx) {
+          const ch = challenge.ensure();
+          if (!ch.items[idx]) return;
+          ch.items[idx].done = !ch.items[idx].done;
+          saveLocal(false, true);
+          challenge.render();
+        },
+        remove(idx) {
+          const ch = challenge.ensure();
+          ch.items.splice(idx, 1);
+          saveLocal(false, true);
+          challenge.render();
+        },
+        clearAll() {
+          const ch = challenge.ensure();
+          if (!ch.items.length) return;
+          ch.items = [];
+          saveLocal(false, true);
+          challenge.render();
+          ui.toast("Challenge list cleared.", "info");
+        },
+        renderStats() {
+          const ch = challenge.ensure();
+          const total = ch.items.length;
+          const done = ch.items.filter(i => i.done).length;
+          const remaining = Math.max(0, total - done);
+          const pct = total ? Math.round((done / total) * 100) : 0;
+
+          const statComp = document.getElementById("challengeStatCompleted");
+          const statPct = document.getElementById("challengeStatPct");
+          const statDays = document.getElementById("challengeStatDaysLeft");
+          const statPace = document.getElementById("challengeStatPace");
+          const bar = document.getElementById("challengeProgressBar");
+          const friendly = document.getElementById("challengeEndDateFriendly");
+
+          if (statComp) statComp.textContent = `${done} / ${total}`;
+          if (statPct) statPct.textContent = `${pct}%`;
+          if (bar) bar.style.width = `${pct}%`;
+
+          if (!ch.endDate) {
+            if (friendly) friendly.textContent = "";
+            if (statDays) statDays.textContent = "-";
+            if (statPace) statPace.textContent = "-";
+            return;
+          }
+          const iso = ch.endDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          const endMs = iso ? Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : NaN;
+          if (friendly) {
+            friendly.textContent = isNaN(endMs)
+              ? ""
+              : new Date(endMs).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+          }
+          const now = new Date();
+          const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+          const daysLeft = isNaN(endMs) ? NaN : Math.ceil((endMs - todayMs) / 86400000);
+
+          if (isNaN(daysLeft)) {
+            if (statDays) statDays.textContent = "-";
+            if (statPace) statPace.textContent = "-";
+          } else if (daysLeft < 0) {
+            if (statDays) statDays.textContent = "Past Due";
+            if (statPace) statPace.textContent = remaining === 0 ? "Done!" : `${remaining} left`;
+          } else if (daysLeft === 0) {
+            if (statDays) statDays.textContent = "Today";
+            if (statPace) statPace.textContent = remaining === 0 ? "Done!" : `${remaining} today`;
+          } else {
+            if (statDays) statDays.textContent = `${daysLeft}d`;
+            if (statPace) {
+              if (remaining === 0) statPace.textContent = "Done!";
+              else if (daysLeft >= 14) statPace.textContent = `${(remaining / (daysLeft / 7)).toFixed(1)} / wk`;
+              else statPace.textContent = `${(remaining / daysLeft).toFixed(1)} / day`;
+            }
+          }
+        },
+        render() {
+          const ch = challenge.ensure();
+          const nameEl = document.getElementById("challengeNameInput");
+          const dateEl = document.getElementById("challengeEndDateInput");
+          if (nameEl && document.activeElement !== nameEl) nameEl.value = ch.name || "";
+          if (dateEl && document.activeElement !== dateEl) dateEl.value = ch.endDate || "";
+
+          const sel = document.getElementById("challengeAddSelect");
+          if (sel) {
+            const existingKeys = new Set(ch.items.map(x => x.key));
+            const poolMap = new Map();
+            [...getHouseholdLibrary(), ...getLibraryPool("all"), ...getConsolidatedWatched()].forEach(item => {
+              const k = mediaKey(item.title, item.type, item.year);
+              if (!existingKeys.has(k) && !poolMap.has(k)) poolMap.set(k, item);
+            });
+            const options = Array.from(poolMap.values()).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+            sel.innerHTML = `<option value="">Choose a title from your Backlog / Library...</option>` +
+              options.map(i => `<option value="${esc(i.id)}">${esc(i.title)} (${esc(i.type)}${i.year ? ` • ${esc(extractYear(i.year))}` : ""})</option>`).join("");
+          }
+
+          challenge.renderStats();
+
+          const listEl = document.getElementById("challengeListContainer");
+          if (!listEl) return;
+          if (!ch.items.length) {
+            listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-flag-checkered empty-state-icon"></i><h4 class="empty-state-title">No challenge titles yet</h4><p class="empty-state-text">Set a target end date above and add titles from your Backlog or Library.</p></div>`;
+            return;
+          }
+          listEl.innerHTML = ch.items.map((item, idx) => `
+            <div class="challenge-item-row ${item.done ? "done" : ""}">
+              <input type="checkbox" ${item.done ? "checked" : ""} onchange="RTC.challenge.toggleDone(${idx})" style="accent-color:var(--success); width:18px; height:18px; cursor:pointer; flex-shrink:0;">
+              <img class="challenge-item-poster" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
+              <div style="flex:1; min-width:0;">
+                <div class="challenge-item-title">${esc(item.title)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${esc([item.type, extractYear(item.year), item.length].filter(Boolean).join(" • "))}</div>
+              </div>
+              <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.challenge.remove(${idx})" title="Remove from Challenge"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+          `).join("");
         }
       };
 
@@ -4917,7 +5244,7 @@
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
       else init();
 
-      return { ui, api, auth, sync, randomizer, media, modals, bulk, importer, profile, settings, render, findItemById };
+      return { ui, api, auth, sync, randomizer, media, modals, bulk, importer, profile, settings, challenge, render, findItemById };
     })();
   </script>
 </body>
