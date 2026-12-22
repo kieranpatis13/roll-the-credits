@@ -680,6 +680,14 @@
     .challenge-item-row.done .challenge-item-title { text-decoration: line-through; opacity: 0.72; }
     .challenge-item-poster { width: 42px; height: 62px; border-radius: 7px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-strong); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
     .challenge-item-title { font-size: 13.5px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .challenge-item-clickable { cursor: pointer; }
+    .challenge-item-clickable:hover .challenge-item-title { color: var(--accent); }
+    .challenge-view-toggle { display: inline-flex; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-subtle); border-radius: var(--r-full); padding: 2px; gap: 2px; }
+    .challenge-view-btn { background: transparent; border: none; color: var(--text-muted); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: var(--r-full); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: var(--ease-fast); }
+    .challenge-view-btn.active { background: var(--accent); color: #07090d; }
+    .challenge-grid-order-badge { position: absolute; top: 10px; left: 10px; z-index: 3; background: rgba(7, 9, 13, 0.86); border: 1px solid var(--accent-border); color: var(--accent); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    .challenge-card-done { opacity: 0.68; border-color: rgba(0, 230, 118, 0.4) !important; }
+    .challenge-card-done .media-title { text-decoration: line-through; }
 
     .challenge-search-results {
       display: flex; flex-direction: column; gap: 6px;
@@ -1584,6 +1592,10 @@
                   </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div class="challenge-view-toggle" role="group" aria-label="Challenge View Mode">
+                    <button type="button" class="challenge-view-btn active" id="btnChallengeViewList" onclick="RTC.challenge.setViewMode('list')"><i class="fa-solid fa-list"></i> List</button>
+                    <button type="button" class="challenge-view-btn" id="btnChallengeViewGrid" onclick="RTC.challenge.setViewMode('grid')"><i class="fa-solid fa-grip"></i> Grid</button>
+                  </div>
                   <button type="button" class="btn btn-secondary" onclick="RTC.challenge.sortChronological()" style="height:34px; font-size:12px; border-radius:var(--r-full);" title="Sort oldest to newest release year"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological</button>
                   <button type="button" class="btn btn-secondary" onclick="RTC.challenge.editChallenge()" style="height:34px; font-size:12px; border-radius:var(--r-full);"><i class="fa-solid fa-pen"></i> Edit</button>
                   <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()" style="height:34px; font-size:12px; border-radius:var(--r-full);"><i class="fa-solid fa-trash-can"></i> Clear</button>
@@ -2328,7 +2340,7 @@
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
         mediaTransitions: {}, collectionOrders: {}, collectionPosters: {}, dismissedSuggestions: [],
-        challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] },
+        challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
         editingMediaId: null, pendingWatchedId: null, selectedRating: 10,
@@ -2506,9 +2518,10 @@
               endGoalPoster: typeof merged.challenge.endGoalPoster === "string" ? merged.challenge.endGoalPoster : "",
               endGoalDate: typeof merged.challenge.endGoalDate === "string" ? merged.challenge.endGoalDate : "",
               saved: Boolean(merged.challenge.saved),
+              viewMode: merged.challenge.viewMode === "grid" ? "grid" : "list",
               items: Array.isArray(merged.challenge.items) ? merged.challenge.items : []
             }
-          : { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] };
+          : { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] };
         return merged;
       };
 
@@ -4965,10 +4978,25 @@
         draggedIdx: null,
         ensure() {
           if (!state.challenge || typeof state.challenge !== "object") {
-            state.challenge = { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] };
+            state.challenge = { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] };
           }
           if (!Array.isArray(state.challenge.items)) state.challenge.items = [];
+          if (state.challenge.viewMode !== "grid") state.challenge.viewMode = "list";
           return state.challenge;
+        },
+        setViewMode(mode) {
+          const ch = challenge.ensure();
+          ch.viewMode = mode === "grid" ? "grid" : "list";
+          saveLocal(false, true);
+          challenge.render();
+        },
+        openItem(idx) {
+          const ch = challenge.ensure();
+          const entry = ch.items[idx];
+          if (!entry) return;
+          const live = (entry.id != null ? findItemById(entry.id) : null) || [...getHouseholdLibrary(), ...getLibraryPool("all"), ...getConsolidatedWatched()].find(i => mediaKey(i.title, i.type, i.year) === entry.key);
+          const isWatched = Boolean(live && getConsolidatedWatched().some(w => w.id === live.id || mediaKey(w.title, w.type, w.year) === entry.key));
+          modals.showInfo(live || entry, isWatched);
         },
         setEndGoal(rawId) {
           const ch = challenge.ensure();
@@ -5404,8 +5432,8 @@
                 <div class="challenge-item-row" draggable="true" data-idx="${idx}">
                   <span style="color:var(--text-muted); cursor:grab; padding:0 2px;" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
                   <span class="collection-order-num">#${idx + 1}</span>
-                  <img class="challenge-item-poster" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
-                  <div style="flex:1; min-width:0;">
+                  <img class="challenge-item-poster challenge-item-clickable" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)" onclick="RTC.challenge.openItem(${idx})">
+                  <div class="challenge-item-clickable" style="flex:1; min-width:0;" onclick="RTC.challenge.openItem(${idx})">
                     <div class="challenge-item-title">${esc(item.title)}</div>
                     <div style="font-size:11px; color:var(--text-muted);">${esc([item.type, extractYear(item.year), item.length].filter(Boolean).join(" • "))}</div>
                   </div>
@@ -5422,17 +5450,54 @@
 
           const listEl = document.getElementById("challengeListContainer");
           if (!listEl) return;
+          const isGrid = ch.viewMode === "grid";
+          document.getElementById("btnChallengeViewList")?.classList.toggle("active", !isGrid);
+          document.getElementById("btnChallengeViewGrid")?.classList.toggle("active", isGrid);
           if (!ch.items.length) {
-            listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-flag-checkered empty-state-icon"></i><h4 class="empty-state-title">No challenge titles yet</h4><p class="empty-state-text">Click <strong>Edit Challenge</strong> above to add titles or collections from your Backlog or Library.</p></div>`;
+            listEl.className = "";
+            listEl.style.display = "flex";
+            listEl.style.flexDirection = "column";
+            listEl.style.gap = "8px";
+            listEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-flag-checkered empty-state-icon"></i><h4 class="empty-state-title">No challenge titles yet</h4><p class="empty-state-text">Click <strong>Edit</strong> above to add titles or collections from your Backlog or Library.</p></div>`;
             return;
           }
+          if (isGrid) {
+            listEl.className = "cards-grid";
+            listEl.style.display = "";
+            listEl.style.flexDirection = "";
+            listEl.style.gap = "";
+            listEl.innerHTML = ch.items.map((item, idx) => `
+              <div class="media-card${item.done ? " challenge-card-done" : ""}" onclick="RTC.challenge.openItem(${idx})">
+                <div class="media-poster-wrapper">
+                  <span class="challenge-grid-order-badge">#${idx + 1}</span>
+                  <span class="media-badge-age">${esc(item.type === "TV Show" ? "TV" : "Film")}</span>
+                  <img class="media-poster" loading="lazy" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
+                </div>
+                <div class="media-card-info">
+                  <div>
+                    <h4 class="media-title">${esc(item.title)}</h4>
+                    <div class="media-meta-row"><span>${esc(extractYear(item.year) || "")}</span><span>${esc(item.length || "")}</span></div>
+                  </div>
+                  <div class="card-actions-overlay" onclick="event.stopPropagation()">
+                    <button type="button" class="btn-card-action ${item.done ? "btn-filter-active" : "btn-mark-watched"}" onclick="RTC.challenge.toggleDone(${idx})"><i class="fa-solid ${item.done ? "fa-circle-check" : "fa-check"}"></i> ${item.done ? "Done" : "Mark Done"}</button>
+                    <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.challenge.remove(${idx})" title="Remove from Challenge"><i class="fa-solid fa-trash-can"></i></button>
+                  </div>
+                </div>
+              </div>
+            `).join("");
+            return;
+          }
+          listEl.className = "";
+          listEl.style.display = "flex";
+          listEl.style.flexDirection = "column";
+          listEl.style.gap = "8px";
           listEl.innerHTML = ch.items.map((item, idx) => `
             <div class="challenge-item-row ${item.done ? "done" : ""}" draggable="true" data-idx="${idx}">
               <span style="color:var(--text-muted); cursor:grab; padding:0 2px;" title="Drag to reorder"><i class="fa-solid fa-grip-vertical"></i></span>
               <span class="collection-order-num">#${idx + 1}</span>
               <input type="checkbox" ${item.done ? "checked" : ""} onchange="RTC.challenge.toggleDone(${idx})" style="accent-color:var(--success); width:18px; height:18px; cursor:pointer; flex-shrink:0;">
-              <img class="challenge-item-poster" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)">
-              <div style="flex:1; min-width:0;">
+              <img class="challenge-item-poster challenge-item-clickable" src="${getPoster(item.poster)}" alt="${esc(item.title)}" onerror="handlePosterError(this)" onclick="RTC.challenge.openItem(${idx})">
+              <div class="challenge-item-clickable" style="flex:1; min-width:0;" onclick="RTC.challenge.openItem(${idx})">
                 <div class="challenge-item-title">${esc(item.title)}</div>
                 <div style="font-size:11px; color:var(--text-muted);">${esc([item.type, extractYear(item.year), item.length].filter(Boolean).join(" • "))}</div>
               </div>
