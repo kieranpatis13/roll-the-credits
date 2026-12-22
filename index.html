@@ -4976,6 +4976,8 @@
       // --- 9.12b HIDDEN CATCH-UP / CHALLENGE / PROJECT ---
       const challenge = {
         draggedIdx: null,
+        dragScrollSpeed: 0,
+        dragScrollRaf: null,
         ensure() {
           if (!state.challenge || typeof state.challenge !== "object") {
             state.challenge = { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", items: [] };
@@ -5057,6 +5059,39 @@
         },
         bindDragRows(container) {
           if (!container) return;
+          const stopAutoScroll = () => {
+            challenge.dragScrollSpeed = 0;
+            if (challenge.dragScrollRaf) {
+              cancelAnimationFrame(challenge.dragScrollRaf);
+              challenge.dragScrollRaf = null;
+            }
+          };
+          const tickAutoScroll = () => {
+            if (!challenge.dragScrollSpeed || challenge.draggedIdx === null) {
+              stopAutoScroll();
+              return;
+            }
+            window.scrollBy(0, challenge.dragScrollSpeed);
+            challenge.dragScrollRaf = requestAnimationFrame(tickAutoScroll);
+          };
+          const handleAutoScroll = (clientY) => {
+            const threshold = 90;
+            const vh = window.innerHeight || document.documentElement.clientHeight;
+            if (clientY < threshold) {
+              challenge.dragScrollSpeed = -Math.max(4, Math.round(((threshold - clientY) / threshold) * 18));
+              if (!challenge.dragScrollRaf) tickAutoScroll();
+            } else if (clientY > vh - threshold) {
+              challenge.dragScrollSpeed = Math.max(4, Math.round(((clientY - (vh - threshold)) / threshold) * 18));
+              if (!challenge.dragScrollRaf) tickAutoScroll();
+            } else {
+              stopAutoScroll();
+            }
+          };
+
+          container.ondragover = (e) => {
+            if (challenge.draggedIdx !== null) handleAutoScroll(e.clientY);
+          };
+
           container.querySelectorAll(".challenge-item-row[draggable='true']").forEach(row => {
             row.addEventListener("dragstart", () => {
               challenge.draggedIdx = Number(row.dataset.idx);
@@ -5064,6 +5099,7 @@
             });
             row.addEventListener("dragover", (e) => {
               e.preventDefault();
+              handleAutoScroll(e.clientY);
               if (challenge.draggedIdx !== null && challenge.draggedIdx !== Number(row.dataset.idx)) {
                 row.classList.add("drag-over-top");
               }
@@ -5071,6 +5107,7 @@
             row.addEventListener("dragleave", () => row.classList.remove("drag-over-top"));
             row.addEventListener("drop", (e) => {
               e.preventDefault();
+              stopAutoScroll();
               row.classList.remove("drag-over-top");
               const toIdx = Number(row.dataset.idx);
               if (challenge.draggedIdx !== null && challenge.draggedIdx !== toIdx) {
@@ -5078,6 +5115,7 @@
               }
             });
             row.addEventListener("dragend", () => {
+              stopAutoScroll();
               challenge.draggedIdx = null;
               container.querySelectorAll(".challenge-item-row").forEach(r => r.classList.remove("dragging", "drag-over-top"));
             });
