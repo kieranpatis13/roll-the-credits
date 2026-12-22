@@ -632,16 +632,44 @@
     .fav-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
 
     /* Challenge / Catch-Up Rows */
+    .challenge-hero-card {
+      position: relative; overflow: hidden; border-radius: var(--r-lg);
+      padding: 20px 22px; margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.08) 0%, rgba(0, 176, 255, 0.08) 55%, rgba(229, 9, 20, 0.06) 100%);
+      border: 1px solid rgba(255, 215, 0, 0.25);
+      box-shadow: var(--shadow-sm);
+    }
+    .challenge-hero-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap;
+    }
+    .challenge-kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;
+      color: var(--gold); margin-bottom: 6px;
+    }
+    .challenge-progress-wrap {
+      margin-top: 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .challenge-progress-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+    }
     .challenge-item-row {
-      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-      border-radius: var(--r-md); background: rgba(255, 255, 255, 0.03);
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      border-radius: var(--r-md); background: rgba(255, 255, 255, 0.035);
       border: 1px solid var(--border-subtle); transition: var(--ease-fast);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+    }
+    .challenge-item-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--accent-border);
     }
     .challenge-item-row.dragging { opacity: 0.45; border-color: var(--accent); }
     .challenge-item-row.drag-over-top { border-top: 2px solid var(--accent); }
-    .challenge-item-row.done { background: rgba(0, 230, 118, 0.08); border-color: rgba(0, 230, 118, 0.32); }
+    .challenge-item-row.done { background: rgba(0, 230, 118, 0.08); border-color: rgba(0, 230, 118, 0.34); }
     .challenge-item-row.done .challenge-item-title { text-decoration: line-through; opacity: 0.72; }
-    .challenge-item-poster { width: 38px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); }
+    .challenge-item-poster { width: 42px; height: 62px; border-radius: 7px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-strong); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
     .challenge-item-title { font-size: 13.5px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .challenge-search-results {
@@ -1521,7 +1549,10 @@
 
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
               <span style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Selected Titles</span>
-              <span id="challengeSetupCountBadge" class="section-count-pill" style="height:28px; font-size:11px;">0 Titles</span>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" onclick="RTC.challenge.sortChronological()" style="height:28px; padding:0 11px; font-size:11px; border-radius:var(--r-full);" title="Sort oldest to newest release year"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological</button>
+                <span id="challengeSetupCountBadge" class="section-count-pill" style="height:28px; font-size:11px;">0 Titles</span>
+              </div>
             </div>
             <div id="challengeSetupListContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;"></div>
 
@@ -1534,30 +1565,39 @@
 
           <!-- Screen B: Saved / Active Challenge Tracker -->
           <div id="challengeActiveScreen" style="display:none;">
-            <div class="section-title-bar" style="margin-bottom:16px;">
-              <h2 class="section-headline" id="challengeActiveTitle"><i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> Watch Challenge</h2>
-              <div class="section-subbar" style="max-width:720px;">
-                <div class="section-meta-group">
-                  <span id="challengeActiveDateBadge" class="section-count-pill" style="display:none;"><i class="fa-regular fa-calendar" style="margin-right:6px;"></i></span>
+            <div class="challenge-hero-card">
+              <div class="challenge-hero-top">
+                <div style="min-width:0; flex:1;">
+                  <div class="challenge-kicker"><i class="fa-solid fa-flag-checkered"></i> Active Watch Challenge</div>
+                  <h2 class="section-headline" id="challengeActiveTitle" style="justify-content:flex-start; text-align:left; font-size:clamp(22px,2.8vw,30px);">Watch Challenge</h2>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                    <span id="challengeActiveDateBadge" class="section-count-pill" style="display:none; height:28px; font-size:11.5px;"><i class="fa-regular fa-calendar" style="margin-right:6px;"></i></span>
+                  </div>
                 </div>
-                <div class="section-actions-group">
-                  <button type="button" class="btn btn-secondary" onclick="RTC.challenge.editChallenge()"><i class="fa-solid fa-pen"></i> Edit Challenge</button>
-                  <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary" onclick="RTC.challenge.sortChronological()" style="height:34px; font-size:12px; border-radius:var(--r-full);" title="Sort oldest to newest release year"><i class="fa-solid fa-arrow-down-1-9"></i> Chronological</button>
+                  <button type="button" class="btn btn-secondary" onclick="RTC.challenge.editChallenge()" style="height:34px; font-size:12px; border-radius:var(--r-full);"><i class="fa-solid fa-pen"></i> Edit</button>
+                  <button type="button" class="btn btn-danger-soft" onclick="RTC.challenge.clearAll()" style="height:34px; font-size:12px; border-radius:var(--r-full);"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                </div>
+              </div>
+              <div class="challenge-progress-wrap">
+                <div class="challenge-progress-label">
+                  <span>Overall Progress</span>
+                  <span id="challengeProgressLabelPct" style="color:var(--accent);">0%</span>
+                </div>
+                <div class="bar-chart-track" style="height:11px; background:rgba(255,255,255,0.08);">
+                  <div id="challengeProgressBar" class="bar-chart-fill" style="width:0%;"></div>
                 </div>
               </div>
             </div>
 
             <div id="challengeActiveEndGoalCard" style="display:none;"></div>
 
-            <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stats-grid" style="margin-bottom:18px;">
               <div class="stat-box"><div class="stat-number" id="challengeStatCompleted">0 / 0</div><div class="stat-label">Completed</div></div>
               <div class="stat-box"><div class="stat-number" id="challengeStatPct">0%</div><div class="stat-label">Progress</div></div>
               <div class="stat-box"><div class="stat-number" id="challengeStatDaysLeft">-</div><div class="stat-label">Days Remaining</div></div>
               <div class="stat-box"><div class="stat-number" id="challengeStatPace" style="font-size:17px;">-</div><div class="stat-label">Needed Pace</div></div>
-            </div>
-
-            <div class="bar-chart-track" style="height:10px; margin-bottom:20px;">
-              <div id="challengeProgressBar" class="bar-chart-fill" style="width:0%;"></div>
             </div>
 
             <div id="challengeListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -4965,6 +5005,19 @@
           saveLocal(false, true);
           challenge.render();
         },
+        sortChronological() {
+          const ch = challenge.ensure();
+          if (ch.items.length < 2) return;
+          ch.items.sort((a, b) => {
+            const ya = parseInt(extractYear(a.year), 10) || 9999;
+            const yb = parseInt(extractYear(b.year), 10) || 9999;
+            if (ya !== yb) return ya - yb;
+            return String(a.title || "").localeCompare(String(b.title || ""));
+          });
+          saveLocal(false, true);
+          challenge.render();
+          ui.toast("Sorted challenge titles chronologically!", "success");
+        },
         bindDragRows(container) {
           if (!container) return;
           container.querySelectorAll(".challenge-item-row[draggable='true']").forEach(row => {
@@ -5222,7 +5275,8 @@
           if (statComp) statComp.textContent = `${done} / ${total}`;
           if (statPct) statPct.textContent = `${pct}%`;
           if (bar) bar.style.width = `${pct}%`;
-
+          const lblPct = document.getElementById("challengeProgressLabelPct");
+          if (lblPct) lblPct.textContent = `${pct}%`;
           if (!ch.endDate) {
             if (friendly) friendly.textContent = "";
             if (statDays) statDays.textContent = "-";
@@ -5311,7 +5365,7 @@
           if (dateEl && document.activeElement !== dateEl) dateEl.value = ch.endDate || "";
 
           const activeTitle = document.getElementById("challengeActiveTitle");
-          if (activeTitle) activeTitle.innerHTML = `<i class="fa-solid fa-flag-checkered" style="color:var(--gold);"></i> ${esc(ch.name || "Watch Challenge")}`;
+          if (activeTitle) activeTitle.textContent = ch.name || "Watch Challenge";
 
           const activeDateBadge = document.getElementById("challengeActiveDateBadge");
           if (activeDateBadge) {
