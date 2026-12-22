@@ -379,17 +379,17 @@
       display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(165px, 14vw, 225px), 1fr));
       gap: clamp(12px, 1.4vw, 20px); margin-top: 14px;
     }
-
-    .media-card {
-      background: var(--bg-surface); border-radius: var(--r-md); overflow: hidden;
-      border: 1px solid var(--border-subtle); position: relative; cursor: pointer;
-      display: flex; flex-direction: column; height: 100%; min-width: 0;
-      transition: transform var(--ease-smooth), box-shadow var(--ease-smooth), border-color var(--ease-smooth);
+    :root[data-density="compact"] .cards-grid {
+      grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 10.5vw, 175px), 1fr));
+      gap: clamp(8px, 1vw, 12px);
     }
-    .media-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-card); border-color: var(--border-strong); }
-    .media-card.selected { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-card) !important; }
-    .media-card.selectable .media-badge-type { left: 40px; }
-
+    :root[data-density="compact"] .media-card-info { padding: 8px 9px; }
+    :root[data-density="compact"] .media-title { font-size: 12px; }
+    :root[data-density="compact"] .media-meta-row,
+    :root[data-density="compact"] .media-genres { font-size: 10px; }
+    :root[data-density="compact"] .card-actions-overlay { margin-top: 7px; gap: 4px; }
+    :root[data-density="compact"] .btn-card-action { padding: 5px 6px; font-size: 10px; }
+    :root[data-density="compact"] .btn-card-action.btn-icon { flex: 0 0 26px; }
     .card-select-checkbox {
       position: absolute; top: 10px; left: 10px; width: 24px; height: 24px; border-radius: 6px;
       background: rgba(7, 9, 13, 0.85); border: 2px solid rgba(255, 255, 255, 0.65); color: #07090d;
@@ -609,6 +609,29 @@
     .theme-toggle-btn { height: 36px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
     .theme-toggle-btn.active { background: var(--bg-surface); color: var(--text-main); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
     .theme-toggle-btn.active i { color: var(--accent); }
+
+    /* Settings Category Tabs */
+    .settings-tabs-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 5px; margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
+    }
+    :root[data-theme="light"] .settings-tabs-bar { background: rgba(20, 24, 33, 0.04); }
+    .settings-tab-btn {
+      background: transparent; border: 1px solid transparent; color: var(--text-muted);
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 7px 13px; border-radius: var(--r-sm); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px; transition: var(--ease-fast);
+    }
+    .settings-tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.06); }
+    .settings-tab-btn.active {
+      background: var(--accent-soft); color: var(--text-main);
+      border-color: var(--accent-border);
+    }
+    .settings-tab-btn.active i { color: var(--accent); }
+    .settings-tab-panel { display: none; flex-direction: column; gap: 16px; animation: fadeInUp var(--ease-fast); }
+    .settings-tab-panel.active { display: flex; }
 
     /* Empty State & Footer */
     .empty-state { padding: 54px 22px; text-align: center; background: var(--bg-surface); border-radius: var(--r-lg); border: 1px dashed var(--border-strong); display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -1157,7 +1180,7 @@
         <div class="unified-toolbar">
           <div class="search-input-wrapper">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="personalLibrarySearch" class="form-input" placeholder="Search backlog &amp; rewatch titles..." oninput="RTC.ui.syncClear('personalLibrarySearch','btnClearPersonalLibrarySearch'); RTC.render.personalLibrary();">
+            <input type="text" id="personalLibrarySearch" class="form-input" placeholder="Search library, collections, genres..." oninput="RTC.ui.syncClear('personalLibrarySearch','btnClearPersonalLibrarySearch'); RTC.render.personalLibrary();">
             <button type="button" id="btnClearPersonalLibrarySearch" class="btn-clear-search" onclick="RTC.ui.clearSearch('personalLibrarySearch','btnClearPersonalLibrarySearch', RTC.render.personalLibrary)">&times;</button>
           </div>
           <div class="toolbar-controls-cluster">
@@ -1170,14 +1193,34 @@
             <button type="button" class="btn btn-secondary" id="btnWatchingPersonal" onclick="RTC.render.toggleWatchingFilter('personal')">
               <i class="fa-solid fa-play-circle"></i> Watching
             </button>
-            <select id="personalFilterType" class="form-select" onchange="RTC.render.personalLibrary()">
-              <option value="all">All Types</option>
-              <option value="Movie">Movies</option>
-              <option value="TV Show">TV Shows</option>
-            </select>
+            <button type="button" class="btn btn-secondary" id="btnTogglePersonalFilters" onclick="RTC.ui.toggleDrawer('personalFiltersDrawer')">
+              <i class="fa-solid fa-sliders"></i> Filters <span id="personalActiveFilterBadge" class="filter-count-pill" style="display:none;">0</span>
+            </button>
             <button type="button" class="btn btn-secondary" id="btnTogglePersonalSelectMode" onclick="RTC.bulk.toggleMode('personal-library')">
               <i class="fa-solid fa-square-check"></i> Select
             </button>
+          </div>
+        </div>
+
+        <div id="personalFiltersDrawer" class="filters-bar">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="filter-label"><i class="fa-solid fa-filter" style="color:var(--accent);"></i> Filter Library</span>
+            <button type="button" id="btnResetPersonalFilters" onclick="RTC.render.resetPersonalFilters()" style="display:none; background:none; border:none; color:var(--accent); font-size:11px; font-weight:700; cursor:pointer;">Reset All</button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px;">
+            <div class="form-field"><label>Type</label><select id="personalFilterType" class="form-select" onchange="RTC.render.personalLibrary()"><option value="all">All Types</option><option value="Movie">Movies</option><option value="TV Show">TV Shows</option></select></div>
+            <div class="form-field"><label>Collection</label><select id="personalFilterCollection" class="form-select" onchange="RTC.render.personalLibrary()"><option value="all">All Titles &amp; Collections</option></select></div>
+            <div class="form-field"><label>Genre</label><select id="personalFilterGenre" class="form-select" onchange="RTC.render.personalLibrary()"><option value="all">All Genres</option></select></div>
+            <div class="form-field"><label>Platform</label>
+              <select id="personalFilterPlatform" class="form-select" onchange="RTC.render.personalLibrary()">
+                <option value="all">All Platforms</option>
+                <option value="Netflix">Netflix</option><option value="Disney+">Disney+</option><option value="Prime Video">Prime Video</option>
+                <option value="Apple TV+">Apple TV+</option><option value="HBO Max">HBO Max</option><option value="BBC iPlayer">BBC iPlayer</option>
+                <option value="ITVX">ITVX</option><option value="Channel 4">Channel 4</option><option value="My5">My5</option>
+                <option value="Sky Go">Sky Go</option><option value="Discovery+">Discovery+</option><option value="MUBI">MUBI</option>
+                <option value="Paramount+">Paramount+</option><option value="Crunchyroll">Crunchyroll</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1367,9 +1410,60 @@
 
       <!-- 8. SETTINGS VIEW -->
       <section id="view-settings" class="app-view">
-        <div class="surface-panel" style="max-width:680px;">
-          <h2 class="section-headline" style="margin-bottom:22px;"><i class="fa-solid fa-gear"></i> System Settings</h2>
-          <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="surface-panel" style="max-width:740px;">
+          <h2 class="section-headline" style="margin-bottom:18px;"><i class="fa-solid fa-gear"></i> System Settings</h2>
+
+          <div class="settings-tabs-bar" role="tablist" aria-label="Settings Categories">
+            <button type="button" class="settings-tab-btn active" data-settings-tab="general" onclick="RTC.settings.switchTab('general')"><i class="fa-solid fa-sliders"></i> General</button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="randomizer" onclick="RTC.settings.switchTab('randomizer')"><i class="fa-solid fa-shuffle"></i> Randomizer</button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="media-server" onclick="RTC.settings.switchTab('media-server')"><i class="fa-solid fa-server"></i> Media Server</button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="grimmlock" onclick="RTC.settings.switchTab('grimmlock')"><i class="fa-solid fa-dragon"></i> Grimmlock</button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="household" onclick="RTC.settings.switchTab('household')"><i class="fa-solid fa-users"></i> Household</button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="backup" onclick="RTC.settings.switchTab('backup')"><i class="fa-solid fa-database"></i> Backup</button>
+          </div>
+
+          <!-- Tab 1: General -->
+          <div id="settings-panel-general" class="settings-tab-panel active">
+            <div class="add-media-section-card">
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-palette"></i> Appearance &amp; Layout</h4>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label>Appearance</label>
+                  <div class="theme-toggle-group">
+                    <button type="button" id="btnThemeDark" class="theme-toggle-btn active" onclick="RTC.settings.setTheme('dark')"><i class="fa-solid fa-moon"></i> Dark</button>
+                    <button type="button" id="btnThemeLight" class="theme-toggle-btn" onclick="RTC.settings.setTheme('light')"><i class="fa-solid fa-sun"></i> Light</button>
+                  </div>
+                </div>
+                <div class="form-field"><label for="settingsCardDensity">Card Density</label>
+                  <select id="settingsCardDensity" class="form-select" onchange="RTC.settings.save()">
+                    <option value="standard">Standard (Balanced)</option>
+                    <option value="compact">Compact (More Titles Per Row)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="add-media-section-card">
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-compass"></i> Navigation &amp; Watchlist Defaults</h4>
+              <div class="form-grid">
+                <div class="form-field"><label for="settingsDefaultView">Default Starting View</label>
+                  <select id="settingsDefaultView" class="form-select" onchange="RTC.settings.save()">
+                    <option value="randomizer">Randomizer</option>
+                    <option value="personal-library">Library (Private)</option>
+                    <option value="library">Backlog</option>
+                    <option value="watched">Watched Vault</option>
+                    <option value="upcoming">Upcoming Releases</option>
+                  </select>
+                </div>
+                <div class="form-field"><label for="settingsDefaultVisibility">Default Watchlist Visibility</label>
+                  <select id="settingsDefaultVisibility" class="form-select" onchange="RTC.settings.save()">
+                    <option value="household">Household (Shared)</option>
+                    <option value="private">Private (Just Me)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
             <div class="add-media-section-card">
               <h4 class="add-media-section-heading"><i class="fa-solid fa-globe"></i> Localization &amp; Region</h4>
               <div class="form-grid">
@@ -1388,23 +1482,64 @@
                 </div>
               </div>
             </div>
+          </div>
 
+          <!-- Tab 2: Randomizer -->
+          <div id="settings-panel-randomizer" class="settings-tab-panel">
             <div class="add-media-section-card">
-              <h4 class="add-media-section-heading"><i class="fa-solid fa-sliders"></i> App Preferences</h4>
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-shuffle"></i> Randomizer Behaviour</h4>
               <div class="form-grid">
-                <div class="form-field">
-                  <label>Appearance</label>
-                  <div class="theme-toggle-group">
-                    <button type="button" id="btnThemeDark" class="theme-toggle-btn active" onclick="RTC.settings.setTheme('dark')"><i class="fa-solid fa-moon"></i> Dark</button>
-                    <button type="button" id="btnThemeLight" class="theme-toggle-btn" onclick="RTC.settings.setTheme('light')"><i class="fa-solid fa-sun"></i> Light</button>
-                  </div>
-                </div>
                 <div class="form-field"><label for="settingsRollSpeed">Randomizer Roll Speed</label>
                   <select id="settingsRollSpeed" class="form-select" onchange="RTC.settings.save()">
                     <option value="cinematic">Cinematic Reel (2.0s)</option>
                     <option value="instant">Instant Decision</option>
                   </select>
                 </div>
+                <div class="form-field"><label for="settingsRandomizerMaxRuntime">Default Max Movie Length</label>
+                  <select id="settingsRandomizerMaxRuntime" class="form-select" onchange="RTC.settings.save()">
+                    <option value="all">Any Length</option>
+                    <option value="90">&le; 90 mins</option>
+                    <option value="120">&le; 120 mins</option>
+                    <option value="150">&le; 150 mins</option>
+                  </select>
+                </div>
+                <label class="checkbox-label form-grid-full" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); padding:12px; border-radius:var(--r-md);">
+                  <input type="checkbox" id="settingsRandomizerExcludeWatching" onchange="RTC.settings.save()">
+                  <span>
+                    <strong>Exclude Currently Watching TV Shows</strong>
+                    <span style="display:block; font-size:11.5px; color:var(--text-muted);">Skips in-progress TV series when spinning the Randomizer.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Media Server -->
+          <div id="settings-panel-media-server" class="settings-tab-panel">
+            <div class="add-media-section-card">
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-server"></i> Streaming &amp; Self-Hosted Server</h4>
+              <div class="form-grid">
+                <label class="checkbox-label form-grid-full" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); padding:12px; border-radius:var(--r-md);">
+                  <input type="checkbox" id="settingsHidePlatforms" onchange="RTC.settings.save()">
+                  <span>
+                    <strong>Hide Streaming Platforms</strong>
+                    <span style="display:block; font-size:11.5px; color:var(--text-muted);">Hides streaming platform badges, filters &amp; refresh controls — ideal for self-hosted media servers.</span>
+                  </span>
+                </label>
+                <div class="form-field form-grid-full">
+                  <label for="settingsCustomServerUrl">Custom Media Server URL (Optional)</label>
+                  <input type="url" id="settingsCustomServerUrl" class="form-input" placeholder="e.g. https://plex.yourdomain.com or http://192.168.1.50:8096" onchange="RTC.settings.save()">
+                  <span style="font-size:11px; color:var(--text-muted);">When Hide Streaming Platforms is on, the detail modal shows a quick &ldquo;Search on Server&rdquo; link instead of JustWatch.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Grimmlock's View -->
+          <div id="settings-panel-grimmlock" class="settings-tab-panel">
+            <div class="add-media-section-card">
+              <h4 class="add-media-section-heading"><i class="fa-solid fa-dragon"></i> Telemetry &amp; Runtime Estimates</h4>
+              <div class="form-grid">
                 <label class="checkbox-label form-grid-full" style="background:var(--accent-soft); border:1px solid var(--accent-border); padding:12px; border-radius:var(--r-md);">
                   <input type="checkbox" id="settingsGrimmlockView" onchange="RTC.settings.save()">
                   <span>
@@ -1412,9 +1547,17 @@
                     <span style="display:block; font-size:11.5px; color:var(--text-muted);">Unlocks remaining TV runtime badges &amp; completion telemetry in Insights.</span>
                   </span>
                 </label>
+                <div class="form-field form-grid-full">
+                  <label for="settingsGrimmlockEpRuntime">Grimmlock Default TV Episode Runtime (mins)</label>
+                  <input type="number" id="settingsGrimmlockEpRuntime" class="form-input" min="5" max="240" value="45" onchange="RTC.settings.save()">
+                  <span style="font-size:11px; color:var(--text-muted);">Fallback episode length (e.g. 24 for anime/sitcoms, 45–60 for dramas) when TMDB runtimes aren't cached.</span>
+                </div>
               </div>
             </div>
+          </div>
 
+          <!-- Tab 5: Household Sync -->
+          <div id="settings-panel-household" class="settings-tab-panel">
             <div class="add-media-section-card">
               <h4 class="add-media-section-heading"><i class="fa-solid fa-users"></i> Household Sync &amp; Invites</h4>
               <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--accent-soft); border:1px solid var(--accent-border); padding:12px; border-radius:var(--r-sm);">
@@ -1441,7 +1584,10 @@
                 <button type="button" class="btn btn-primary" id="btnJoinHousehold" onclick="RTC.sync.joinFromInput()"><i class="fa-solid fa-right-to-bracket"></i> Join</button>
               </div>
             </div>
+          </div>
 
+          <!-- Tab 6: Backup & Danger Zone -->
+          <div id="settings-panel-backup" class="settings-tab-panel">
             <div class="add-media-section-card" style="border-color:rgba(229,9,20,0.3);">
               <h4 class="add-media-section-heading" style="color:#ff5c5c;"><i class="fa-solid fa-triangle-exclamation"></i> Backup &amp; Danger Zone</h4>
               <input type="file" id="importBackupFileInput" accept=".json,application/json" style="display:none;" onchange="RTC.settings.handleImportBackup(event)">
@@ -1618,6 +1764,7 @@
             <div style="display:flex; gap:8px;">
               <button type="button" id="infoQuickPlatformsBtn" class="btn btn-secondary" style="height:32px; font-size:11.5px;"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
               <a id="infoJustWatchLink" href="https://www.justwatch.com/uk" target="_blank" rel="noopener" class="btn btn-secondary" style="height:32px; font-size:11.5px; text-decoration:none; color:#5cd6ff;">JustWatch</a>
+              <a id="infoCustomServerLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary" style="display:none; height:32px; font-size:11.5px; text-decoration:none; color:#5cd6ff;"><i class="fa-solid fa-server"></i> Search on Server</a>
             </div>
           </div>
           <div>
@@ -1858,7 +2005,11 @@
         editingMediaId: null, pendingWatchedId: null, selectedRating: 10,
         omdbApiKey: CONFIG.OMDB_KEY, tmdbApiKey: CONFIG.TMDB_KEY,
         settingsLanguage: "en", settingsCountry: "uk", settingsRollSpeed: "cinematic",
-        settingsTheme: "dark", settingsGrimmlockView: false,
+        settingsDefaultView: "randomizer", settingsDefaultVisibility: "household",
+        settingsRandomizerMaxRuntime: "all", settingsRandomizerExcludeWatching: false,
+        settingsCardDensity: "standard",
+        settingsTheme: "dark", settingsGrimmlockView: false, settingsGrimmlockEpRuntime: 45,
+        settingsHidePlatforms: false, settingsCustomServerUrl: "",
         accountUserId: null, accountEmail: null
       });
 
@@ -1964,6 +2115,7 @@
       };
 
       const platformBadgesHTML = (platforms) => {
+        if (state.settingsHidePlatforms) return "";
         const list = (Array.isArray(platforms) ? platforms : []).filter(p => p && p !== "NOW");
         if (!list.length) return "";
         const styles = {
@@ -2110,6 +2262,40 @@
         const epCount = Object.values(epMap).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
         const sLabel = seasons.length ? `S${Math.max(...seasons)}` : "In Progress";
         return epCount > 0 ? `Watching • ${sLabel} (${epCount} ep)` : `Watching • ${sLabel}`;
+      };
+      const getGrimmlockTvRemainingText = (item) => {
+        if (!item || item.type !== "TV Show") return "TV Series";
+        const epRuntime = Math.min(Math.max(Number(state.settingsGrimmlockEpRuntime) || 45, 5), 240);
+        const seasonsMeta = item._tmdbSeasonsMeta && typeof item._tmdbSeasonsMeta === "object" ? item._tmdbSeasonsMeta : {};
+        const seasonsSummary = item._tmdbSeasonsSummary && typeof item._tmdbSeasonsSummary === "object" ? item._tmdbSeasonsSummary : {};
+        const totalS = item._tmdbTotalSeasons > 0 ? item._tmdbTotalSeasons : Math.min(Math.max(parseInt((String(item.length || "").match(/(\d+)/) || [])[1] || "1", 10) || 1, 1), 40);
+        const ws = new Set((Array.isArray(item.watchedSeasons) ? item.watchedSeasons : []).map(Number).filter(n => n > 0));
+        const epMap = item.watchedEpisodes && typeof item.watchedEpisodes === "object" ? item.watchedEpisodes : {};
+
+        let totalEps = 0, watchedEps = 0, remMins = 0;
+        for (let s = 1; s <= totalS; s++) {
+          const metaList = Array.isArray(seasonsMeta[s]) ? seasonsMeta[s] : null;
+          const sEpCount = metaList ? metaList.length : (Number(seasonsSummary[s]) || 10);
+          const watchedSet = new Set((Array.isArray(epMap[String(s)]) ? epMap[String(s)] : []).map(Number));
+          totalEps += sEpCount;
+          if (ws.has(s)) {
+            watchedEps += sEpCount;
+          } else {
+            watchedEps += Math.min(watchedSet.size, sEpCount);
+            if (metaList && metaList.length) {
+              metaList.forEach(ep => {
+                if (!watchedSet.has(Number(ep.episode_number))) remMins += (Number(ep.runtime) > 0 ? Number(ep.runtime) : epRuntime);
+              });
+            } else {
+              remMins += Math.max(0, sEpCount - watchedSet.size) * epRuntime;
+            }
+          }
+        }
+        const remEps = Math.max(0, totalEps - watchedEps);
+        if (remEps === 0 && totalEps > 0) return "Caught Up";
+        const hrs = remMins / 60;
+        const timeTxt = hrs >= 1 ? `~${hrs.toFixed(1)}h left` : `~${remMins}m left`;
+        return `${remEps} ep (${timeTxt})`;
       };
       const getHouseholdLibrary = () => {
         const ap = activeProfile();
@@ -2345,10 +2531,18 @@
           const gIcon = document.getElementById("globalScopeIcon");
           if (gIcon) gIcon.className = gScope === "private" ? "fa-solid fa-lock" : "fa-solid fa-users";
           document.documentElement.setAttribute("data-theme", state.settingsTheme === "light" ? "light" : "dark");
+          document.documentElement.setAttribute("data-density", state.settingsCardDensity === "compact" ? "compact" : "standard");
           document.getElementById("btnThemeDark")?.classList.toggle("active", state.settingsTheme !== "light");
           document.getElementById("btnThemeLight")?.classList.toggle("active", state.settingsTheme === "light");
           document.getElementById("grimmlockHeaderBadge")?.classList.toggle("active", Boolean(state.settingsGrimmlockView));
           document.getElementById("grimmlockActiveDragonBadge").style.display = state.settingsGrimmlockView ? "inline" : "none";
+          const hidePlats = Boolean(state.settingsHidePlatforms);
+          const refreshPlatsBtn = document.getElementById("btnRefreshPlatforms");
+          if (refreshPlatsBtn) refreshPlatsBtn.style.display = hidePlats ? "none" : "inline-flex";
+          ["libraryFilterPlatform", "personalFilterPlatform"].forEach(id => {
+            const platFilterField = document.getElementById(id)?.closest(".form-field");
+            if (platFilterField) platFilterField.style.display = hidePlats ? "none" : "flex";
+          });
           settings.syncInputs();
           profile.renderSwitcher();
           render.populateDropdowns();
@@ -2361,6 +2555,7 @@
           sync.updateStatusBadge();
           sync.updateBanner();
           if (!ap && !skipView) ui.switchView("profile");
+          else if (!skipView && state.settingsDefaultView && document.getElementById(`view-${state.settingsDefaultView}`)) ui.switchView(state.settingsDefaultView);
         }
       };
 
@@ -2991,12 +3186,28 @@
           if (!ap) { ui.toast("Select or create a profile first!", "error"); return ui.switchView("profile"); }
           const source = state.randomSource === "library" ? getPersonalLibrary() : getHouseholdLibrary();
           const genre = document.getElementById("randomizerGenreSelect")?.value || "all";
+          const maxMins = state.settingsRandomizerMaxRuntime && state.settingsRandomizerMaxRuntime !== "all"
+            ? Number(state.settingsRandomizerMaxRuntime)
+            : 0;
+          const excludeWatching = Boolean(state.settingsRandomizerExcludeWatching);
+          const parseMovieMins = (raw) => {
+            const s = String(raw || "");
+            const hm = s.match(/(\d+)\s*h/i), mm = s.match(/(\d+)\s*m/i);
+            if (hm || mm) return (hm ? parseInt(hm[1], 10) * 60 : 0) + (mm ? parseInt(mm[1], 10) : 0);
+            const n = parseInt(s, 10);
+            return (!isNaN(n) && n > 0) ? n : 0;
+          };
           const pool = source.filter(i => {
             if (state.randomSource === "backlog" && state.randomScope !== "all" && (i.scope || "household") !== state.randomScope) return false;
             if (genre !== "all" && !(Array.isArray(i.genres) ? i.genres : []).includes(genre)) return false;
             if (state.randomType === "Movie" && i.type !== "Movie") return false;
             if (state.randomType === "TV Show" && i.type !== "TV Show") return false;
             if (state.randomType === "Collection" && !colKey(i.collection)) return false;
+            if (excludeWatching && i.type === "TV Show" && isWatchingNow(i)) return false;
+            if (maxMins > 0 && i.type === "Movie") {
+              const mins = parseMovieMins(i.length);
+              if (mins > maxMins) return false;
+            }
             return true;
           });
           if (!pool.length) return ui.toast("No matching titles found for those filters!", "info");
@@ -3117,6 +3328,7 @@
             media.setPlatforms(editItem.platforms || []);
           } else {
             document.getElementById("addMediaModalTitle").innerHTML = `<i class="fa-solid fa-film"></i> ${modalMode === "upcoming" ? "Add Upcoming Release" : "Add Title"}`;
+            document.getElementById("mediaInputScope").value = state.settingsDefaultVisibility === "private" ? "private" : "household";
             media.setGenres([]);
             media.setPlatforms(modalMode === "upcoming" ? ["Cinema"] : []);
             media.setDestination(mode === "personal-library" || mode === "watched" ? mode : "backlog");
@@ -3310,29 +3522,6 @@
           ui.applyAll(true);
           ui.toast(`Updated "${newName}" (${newScope === "private" ? "Private" : "Household"})!`, "success");
         },
-        saveCollectionRename() {
-          const oldKey = media.editingCollectionKey;
-          const newName = colDisplay(document.getElementById("editCollectionNameInput").value);
-          if (!oldKey || !newName) return ui.toast("Enter a valid collection name.", "error");
-          const newKey = colKey(newName);
-          const now = new Date().toISOString();
-          state.profiles.forEach(p => {
-            ["library", "watched", "upcoming"].forEach(lk => {
-              (p[lk] || []).forEach(i => {
-                if (colKey(i.collection) === oldKey) { i.collection = newName; i.updatedAt = now; }
-              });
-            });
-          });
-          if (oldKey !== newKey && state.collectionOrders[oldKey]) {
-            state.collectionOrders[newKey] = state.collectionOrders[oldKey];
-            delete state.collectionOrders[oldKey];
-          }
-          saveLocal(false, true);
-          modals.close("editCollectionModal");
-          modals.close("infoMediaModal");
-          ui.applyAll(true);
-          ui.toast(`Renamed collection to "${newName}"!`, "success");
-        },
         ungroupCollection() {
           const oldKey = media.editingCollectionKey;
           if (!oldKey) return;
@@ -3427,6 +3616,35 @@
           document.getElementById("infoGenres").innerHTML = (Array.isArray(item.genres) ? item.genres : []).map(g => `<span class="pv-genre-pill">${esc(g)}</span>`).join("");
           document.getElementById("infoPlatformsList").innerHTML = platformBadgesHTML(item.platforms) || `<span style="font-size:12px;color:#93a0b5;">No platforms tagged</span>`;
           document.getElementById("infoJustWatchLink").href = `https://www.justwatch.com/${getRegion().jw}/search?q=${encodeURIComponent(item.title)}`;
+          const hidePlats = Boolean(state.settingsHidePlatforms);
+          const customBase = normalizeUrl(state.settingsCustomServerUrl || "").replace(/\/+$/, "");
+          const hasCustomServer = Boolean(customBase);
+          const platPanel = document.getElementById("infoPlatformsList")?.closest(".pv-panel-card");
+          const platLabel = platPanel?.querySelector("span");
+          const qPlatBtnRef = document.getElementById("infoQuickPlatformsBtn");
+          const jwLinkRef = document.getElementById("infoJustWatchLink");
+          const srvLinkRef = document.getElementById("infoCustomServerLink");
+          if (platPanel) {
+            if (hidePlats && hasCustomServer) {
+              platPanel.style.display = "flex";
+              if (platLabel) platLabel.innerHTML = `<i class="fa-solid fa-server"></i> Media Server`;
+              document.getElementById("infoPlatformsList").innerHTML = "";
+              if (qPlatBtnRef) qPlatBtnRef.style.display = "none";
+              if (jwLinkRef) jwLinkRef.style.display = "none";
+              if (srvLinkRef) {
+                srvLinkRef.style.display = "inline-flex";
+                srvLinkRef.href = `${customBase}/#!/search?query=${encodeURIComponent(item.title)}`;
+              }
+            } else if (hidePlats) {
+              platPanel.style.display = "none";
+              if (srvLinkRef) srvLinkRef.style.display = "none";
+            } else {
+              platPanel.style.display = "flex";
+              if (platLabel) platLabel.innerHTML = `<i class="fa-solid fa-tv"></i> Where to Watch`;
+              if (jwLinkRef) jwLinkRef.style.display = "inline-flex";
+              if (srvLinkRef) srvLinkRef.style.display = "none";
+            }
+          }
           document.getElementById("infoFactDuration").textContent = item.length || "-";
           document.getElementById("infoAddedBy").textContent = item.addedByProfileName || "-";
           document.getElementById("infoFactVisibility").textContent = (item.scope || "household") === "private" ? "Private" : "Household";
@@ -3545,7 +3763,7 @@
           } else {
             if (item.type === "TV Show") tvTracker.mount(item);
             else document.getElementById("infoSeasonsTrackerSection").style.display = "none";
-            actionBtn.style.display = "inline-flex"; editBtn.style.display = "inline-flex"; qPlatBtn.style.display = "inline-flex";
+            actionBtn.style.display = "inline-flex"; editBtn.style.display = "inline-flex"; qPlatBtn.style.display = hidePlats ? "none" : "inline-flex";
             qPlatBtn.onclick = () => { modals.close("infoMediaModal"); media.openQuickPlatforms(item.id); };
             editBtn.onclick = () => { modals.close("infoMediaModal"); media.openModal(item.ukReleaseDate ? "upcoming" : "library", item); };
             if (isWatched) {
@@ -3809,7 +4027,7 @@
           mGrid.innerHTML = favMovies.length ? (await Promise.all(favMovies.map(t => buildCard(t, "Movie")))).join("") : `<div style="font-size:12px;color:var(--text-muted);font-style:italic;grid-column:1/-1;">No favourite movies added yet.</div>`;
           sGrid.innerHTML = favShows.length ? (await Promise.all(favShows.map(t => buildCard(t, "TV Show")))).join("") : `<div style="font-size:12px;color:var(--text-muted);font-style:italic;grid-column:1/-1;">No favourite TV shows added yet.</div>`;
         },
-        select(id) { state.activeProfileId = id; saveLocal(false, true); ui.applyAll(true); ui.switchView("randomizer"); },
+        select(id) { state.activeProfileId = id; saveLocal(false, true); ui.applyAll(true); ui.switchView(state.settingsDefaultView || "randomizer"); },
         showSwitcher() { document.getElementById("profileSwitcherArea").style.display = "block"; document.getElementById("profileFormArea").style.display = "none"; },
         selectColor(c) {
           formColor = c;
@@ -3864,7 +4082,7 @@
           saveLocal(false, true);
           profile.showSwitcher();
           ui.applyAll(true);
-          ui.switchView("randomizer");
+          ui.switchView(state.settingsDefaultView || "randomizer");
         },
         requestDeleteFromForm() {
           const id = Number(document.getElementById("profileInputId").value);
@@ -3889,11 +4107,38 @@
       };
 
       const settings = {
+        activeTab: "general",
+        switchTab(tab) {
+          const valid = ["general", "randomizer", "media-server", "grimmlock", "household", "backup"];
+          settings.activeTab = valid.includes(tab) ? tab : "general";
+          document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.settingsTab === settings.activeTab);
+          });
+          document.querySelectorAll(".settings-tab-panel").forEach(panel => {
+            panel.classList.toggle("active", panel.id === `settings-panel-${settings.activeTab}`);
+          });
+        },
         syncInputs() {
           document.getElementById("settingsLanguage").value = state.settingsLanguage || "en";
           document.getElementById("settingsCountry").value = state.settingsCountry || "uk";
           document.getElementById("settingsRollSpeed").value = state.settingsRollSpeed || "cinematic";
+          const dv = document.getElementById("settingsDefaultView");
+          if (dv) dv.value = state.settingsDefaultView || "randomizer";
+          const dvis = document.getElementById("settingsDefaultVisibility");
+          if (dvis) dvis.value = state.settingsDefaultVisibility === "private" ? "private" : "household";
+          const maxRt = document.getElementById("settingsRandomizerMaxRuntime");
+          if (maxRt) maxRt.value = state.settingsRandomizerMaxRuntime || "all";
+          const exclW = document.getElementById("settingsRandomizerExcludeWatching");
+          if (exclW) exclW.checked = Boolean(state.settingsRandomizerExcludeWatching);
+          const cd = document.getElementById("settingsCardDensity");
+          if (cd) cd.value = state.settingsCardDensity === "compact" ? "compact" : "standard";
           document.getElementById("settingsGrimmlockView").checked = Boolean(state.settingsGrimmlockView);
+          const gEp = document.getElementById("settingsGrimmlockEpRuntime");
+          if (gEp) gEp.value = String(state.settingsGrimmlockEpRuntime || 45);
+          const hp = document.getElementById("settingsHidePlatforms");
+          if (hp) hp.checked = Boolean(state.settingsHidePlatforms);
+          const srv = document.getElementById("settingsCustomServerUrl");
+          if (srv) srv.value = state.settingsCustomServerUrl || "";
           settings.updateAgeRatings();
         },
         updateAgeRatings() {
@@ -3907,7 +4152,16 @@
           state.settingsLanguage = document.getElementById("settingsLanguage").value;
           state.settingsCountry = document.getElementById("settingsCountry").value;
           state.settingsRollSpeed = document.getElementById("settingsRollSpeed").value;
+          state.settingsDefaultView = document.getElementById("settingsDefaultView")?.value || "randomizer";
+          state.settingsDefaultVisibility = document.getElementById("settingsDefaultVisibility")?.value === "private" ? "private" : "household";
+          state.settingsRandomizerMaxRuntime = document.getElementById("settingsRandomizerMaxRuntime")?.value || "all";
+          state.settingsRandomizerExcludeWatching = Boolean(document.getElementById("settingsRandomizerExcludeWatching")?.checked);
+          state.settingsCardDensity = document.getElementById("settingsCardDensity")?.value === "compact" ? "compact" : "standard";
           state.settingsGrimmlockView = document.getElementById("settingsGrimmlockView").checked;
+          const rawEp = parseInt(document.getElementById("settingsGrimmlockEpRuntime")?.value || "45", 10);
+          state.settingsGrimmlockEpRuntime = (!isNaN(rawEp) && rawEp >= 5 && rawEp <= 240) ? rawEp : 45;
+          state.settingsHidePlatforms = Boolean(document.getElementById("settingsHidePlatforms")?.checked);
+          state.settingsCustomServerUrl = (document.getElementById("settingsCustomServerUrl")?.value || "").trim();
           saveLocal(false, true);
           ui.applyAll(true);
           ui.toast("Settings saved.", "success");
@@ -3941,7 +4195,7 @@
         const lockBadge = isPersonal
           ? `<span class="card-private-lock">${item._privateSource === "rewatch" ? "REWATCH" : "BACKLOG"}</span>`
           : ((item.scope || "household") === "private" ? `<span class="card-private-lock"><i class="fa-solid fa-lock"></i></span>` : "");
-        const grimm = (state.settingsGrimmlockView && item.type === "TV Show") ? `<div class="grimmlock-tv-remaining-badge"><i class="fa-solid fa-dragon"></i> TV Series</div>` : "";
+        const grimm = (state.settingsGrimmlockView && item.type === "TV Show") ? `<div class="grimmlock-tv-remaining-badge"><i class="fa-solid fa-dragon"></i> ${esc(getGrimmlockTvRemainingText(item))}</div>` : "";
         const watchingLabel = getWatchingProgressLabel(item);
         const watchingBadge = watchingLabel ? `<div class="watching-now-badge"><i class="fa-solid fa-play-circle"></i> ${esc(watchingLabel)}</div>` : "";
         const countdown = isUpcoming ? getUpcomingCountdown(item.ukReleaseDate) : null;
@@ -3964,7 +4218,7 @@
         } else {
           actions = `
             <button type="button" class="btn-card-action btn-mark-watched" onclick="RTC.modals.openRate(${item.id})"><i class="fa-solid fa-check"></i> Watched</button>
-            <button type="button" class="btn-card-action btn-icon" onclick="RTC.media.openQuickPlatforms(${item.id})"><i class="fa-solid fa-tv"></i></button>
+            ${state.settingsHidePlatforms ? "" : `<button type="button" class="btn-card-action btn-icon" onclick="RTC.media.openQuickPlatforms(${item.id})"><i class="fa-solid fa-tv"></i></button>`}
             <button type="button" class="btn-card-action btn-icon" onclick="RTC.media.openModal('library', RTC.findItemById(${item.id}))"><i class="fa-solid fa-pen"></i></button>`;
         }
 
@@ -4123,19 +4377,20 @@
             </div>`).join("");
         },
         populateDropdowns() {
-          const all = [...getHouseholdLibrary(), ...getConsolidatedWatched()];
+          const all = [...getHouseholdLibrary(), ...getConsolidatedWatched(), ...getPersonalLibrary()];
           const genres = Array.from(new Set(all.flatMap(i => Array.isArray(i.genres) ? i.genres : []))).sort();
           const cols = Array.from(new Set(all.map(i => colDisplay(i.collection)).filter(Boolean))).sort();
           const gOpts = `<option value="all">All Genres</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}`;
-          ["libraryFilterGenre", "watchedFilterGenre", "randomizerGenreSelect"].forEach(id => {
+          ["libraryFilterGenre", "personalFilterGenre", "watchedFilterGenre", "randomizerGenreSelect"].forEach(id => {
             const el = document.getElementById(id); if (el) { const prev = el.value; el.innerHTML = gOpts; if (genres.includes(prev)) el.value = prev; }
           });
           const cOpts = `<option value="all">All Titles &amp; Collections</option><option value="collections-only">Collections Only</option><option value="standalone-only">Standalone Only</option>${cols.map(c => `<option value="col:${esc(colKey(c))}">${esc(c)} Collection</option>`).join("")}`;
-          ["libraryFilterCollection", "watchedFilterCollection"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = cOpts; });
+          ["libraryFilterCollection", "personalFilterCollection", "watchedFilterCollection"].forEach(id => { const el = document.getElementById(id); if (el) { const prev = el.value; el.innerHTML = cOpts; if (Array.from(el.options).some(o => o.value === prev)) el.value = prev; } });
           const cSel = document.getElementById("mediaInputCollectionSelect");
           if (cSel) cSel.innerHTML = `<option value="">None (Standalone)</option>${cols.map(c => `<option value="${esc(c)}">${esc(c)} Collection</option>`).join("")}<option value="__new__">+ Create New Collection...</option>`;
         },
         resetLibraryFilters() { ["libraryFilterType", "libraryFilterCollection", "libraryFilterGenre", "libraryFilterPlatform"].forEach(id => document.getElementById(id).value = "all"); render.library(); },
+        resetPersonalFilters() { ["personalFilterType", "personalFilterCollection", "personalFilterGenre", "personalFilterPlatform"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "all"; }); render.personalLibrary(); },
         resetWatchedFilters() { ["watchedFilterType", "watchedFilterCollection", "watchedFilterGenre"].forEach(id => document.getElementById(id).value = "all"); render.watched(); },
         library() {
           const c = document.getElementById("libraryContainer"); if (!c) return;
@@ -4147,6 +4402,12 @@
           const scope = document.getElementById("libraryFilterScope")?.value || "all";
           const sort = document.getElementById("librarySortBy")?.value || "title-asc";
 
+          const activeFilters = [type !== "all", col !== "all", genre !== "all", !state.settingsHidePlatforms && plat !== "all"].filter(Boolean).length;
+          const fBadge = document.getElementById("libraryActiveFilterBadge");
+          const resetBtn = document.getElementById("btnResetLibraryFilters");
+          if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
+          if (resetBtn) resetBtn.style.display = activeFilters ? "inline-block" : "none";
+
           const list = getHouseholdLibrary().filter(i => {
             if (render.watchingFilters.library && !isWatchingNow(i)) return false;
             if (q && !`${i.title} ${i.collection || ""} ${i.desc || ""} ${(i.genres || []).join(" ")}`.toLowerCase().includes(q)) return false;
@@ -4155,7 +4416,7 @@
             if (col === "standalone-only" && colKey(i.collection)) return false;
             if (col.startsWith("col:") && colKey(i.collection) !== col.slice(4)) return false;
             if (genre !== "all" && !(i.genres || []).includes(genre)) return false;
-            if (plat !== "all" && !(i.platforms || []).includes(plat)) return false;
+            if (!state.settingsHidePlatforms && plat !== "all" && !(i.platforms || []).includes(plat)) return false;
             if (scope !== "all" && (i.scope || "household") !== scope) return false;
             return true;
           }).sort((a, b) => sort === "title-desc" ? b.title.localeCompare(a.title) : (sort === "year-desc" ? (Number(b.year) || 0) - (Number(a.year) || 0) : (sort === "year-asc" ? (Number(a.year) || 0) - (Number(b.year) || 0) : a.title.localeCompare(b.title))));
@@ -4174,11 +4435,26 @@
           const q = (document.getElementById("personalLibrarySearch")?.value || "").toLowerCase();
           const src = document.getElementById("personalLibraryFilterSource")?.value || "all";
           const type = document.getElementById("personalFilterType")?.value || "all";
+          const col = document.getElementById("personalFilterCollection")?.value || "all";
+          const genre = document.getElementById("personalFilterGenre")?.value || "all";
+          const plat = document.getElementById("personalFilterPlatform")?.value || "all";
           const sort = document.getElementById("personalLibrarySortBy")?.value || "title-asc";
+
+          const activeFilters = [type !== "all", col !== "all", genre !== "all", !state.settingsHidePlatforms && plat !== "all"].filter(Boolean).length;
+          const fBadge = document.getElementById("personalActiveFilterBadge");
+          const resetBtn = document.getElementById("btnResetPersonalFilters");
+          if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
+          if (resetBtn) resetBtn.style.display = activeFilters ? "inline-block" : "none";
+
           const list = getPersonalLibrary().filter(i => {
             if (render.watchingFilters.personal && !isWatchingNow(i)) return false;
             if (src !== "all" && i._privateSource !== src) return false;
             if (type !== "all" && i.type !== type) return false;
+            if (col === "collections-only" && !colKey(i.collection)) return false;
+            if (col === "standalone-only" && colKey(i.collection)) return false;
+            if (col.startsWith("col:") && colKey(i.collection) !== col.slice(4)) return false;
+            if (genre !== "all" && !(i.genres || []).includes(genre)) return false;
+            if (!state.settingsHidePlatforms && plat !== "all" && !(i.platforms || []).includes(plat)) return false;
             if (q && !`${i.title} ${i.collection || ""} ${(i.genres || []).join(" ")}`.toLowerCase().includes(q)) return false;
             return true;
           }).sort((a, b) => sort === "title-desc" ? b.title.localeCompare(a.title) : (sort === "year-desc" ? (Number(extractYear(b.year)) || 0) - (Number(extractYear(a.year)) || 0) : (sort === "year-asc" ? (Number(extractYear(a.year)) || 0) - (Number(extractYear(b.year)) || 0) : a.title.localeCompare(b.title))));
@@ -4199,6 +4475,12 @@
           const genre = document.getElementById("watchedFilterGenre")?.value || "all";
           const scope = document.getElementById("watchedFilterScope")?.value || "all";
           const sort = document.getElementById("watchedSortBy")?.value || "rating-desc";
+
+          const activeFilters = [type !== "all", col !== "all", genre !== "all"].filter(Boolean).length;
+          const fBadge = document.getElementById("watchedActiveFilterBadge");
+          const resetBtn = document.getElementById("btnResetWatchedFilters");
+          if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
+          if (resetBtn) resetBtn.style.display = activeFilters ? "inline-block" : "none";
 
           const list = getConsolidatedWatched().filter(i => {
             if (render.watchingFilters.watched && !isWatchingNow(i)) return false;
@@ -4250,23 +4532,164 @@
           list.forEach(item => frag.appendChild(renderCard(item, { isUpcoming: true })));
           c.appendChild(frag);
         },
-        setInsightsScope(s) { state.insightsScope = s; render.insights(); },
+        setInsightsScope(s) {
+          state.insightsScope = s === "me" ? "me" : "household";
+          saveLocal(false, true);
+          render.insights();
+        },
         insights() {
-          const items = getConsolidatedWatched();
+          const scope = state.insightsScope === "me" ? "me" : "household";
+          const ap = activeProfile();
+          const btnMe = document.getElementById("btnInsightsScopeMe");
+          const btnHouse = document.getElementById("btnInsightsScopeHouse");
+          if (btnMe && btnHouse) {
+            const isMe = scope === "me";
+            btnMe.style.background = isMe ? "var(--accent)" : "transparent";
+            btnMe.style.color = isMe ? "#07090d" : "var(--text-main)";
+            btnHouse.style.background = !isMe ? "var(--accent)" : "transparent";
+            btnHouse.style.color = !isMe ? "#07090d" : "var(--text-main)";
+          }
+          const titleEl = document.getElementById("insightsHeaderTitle");
+          if (titleEl) {
+            titleEl.innerHTML = scope === "me"
+              ? `<i class="fa-solid fa-user"></i> ${esc(ap?.name || "Private")} Insights`
+              : `<i class="fa-solid fa-chart-pie"></i> Household Insights`;
+          }
+
+          const consolidated = getConsolidatedWatched();
+          const items = scope === "me"
+            ? (ap ? (ap.watched || []).map(w => {
+                const r = Number(w.rating) || Number(w.ratingsByProfile?.[String(ap.id)]?.rating) || 0;
+                return { ...w, _avgRating: r, _ratedCount: r > 0 ? 1 : 0 };
+              }) : [])
+            : consolidated;
+
+          const backlogItems = scope === "me"
+            ? (ap ? (ap.library || []) : [])
+            : getHouseholdLibrary();
+
           document.getElementById("insightsTotalWatched").textContent = String(items.length);
-          const rated = items.filter(i => i._avgRating > 0);
-          document.getElementById("insightsAvgRating").textContent = rated.length ? `${(rated.reduce((s, i) => s + i._avgRating, 0) / rated.length).toFixed(1)} ★` : "0.0 ★";
+          const rated = items.filter(i => (Number(i._avgRating) || 0) > 0);
+          document.getElementById("insightsAvgRating").textContent = rated.length
+            ? `${(rated.reduce((s, i) => s + Number(i._avgRating), 0) / rated.length).toFixed(1)} ★`
+            : "0.0 ★";
           const gCounts = {};
-          items.forEach(i => (i.genres || []).forEach(g => { gCounts[g] = (gCounts[g] || 0) + 1; }));
+          items.forEach(i => (Array.isArray(i.genres) ? i.genres : []).forEach(g => { gCounts[g] = (gCounts[g] || 0) + 1; }));
           const sortedG = Object.entries(gCounts).sort((a, b) => b[1] - a[1]);
           document.getElementById("insightsTopGenre").textContent = sortedG[0]?.[0] || "-";
-          const fav = [...rated].sort((a, b) => b._avgRating - a._avgRating)[0];
+          const fav = [...rated].sort((a, b) => Number(b._avgRating) - Number(a._avgRating))[0];
           document.getElementById("insightsCrowdFavorite").textContent = fav ? `${fav.title} (${fmtRating(fav._avgRating)}★)` : "-";
-          document.getElementById("insightsGenreDistribution").innerHTML = sortedG.slice(0, 6).map(([g, n]) => `<div class="bar-chart-row"><div class="bar-chart-label-row"><span>${esc(g)}</span><span>${n}</span></div><div class="bar-chart-track"><div class="bar-chart-fill" style="width:${Math.round((n / sortedG[0][1]) * 100)}%"></div></div></div>`).join("") || "No data yet.";
+
+          const maxG = sortedG[0]?.[1] || 1;
+          document.getElementById("insightsGenreDistribution").innerHTML = sortedG.length
+            ? sortedG.slice(0, 6).map(([g, n]) => `<div class="bar-chart-row"><div class="bar-chart-label-row"><span>${esc(g)}</span><span>${n}</span></div><div class="bar-chart-track"><div class="bar-chart-fill" style="width:${Math.round((n / maxG) * 100)}%"></div></div></div>`).join("")
+            : `<div style="font-size:12px;color:var(--text-muted);">No genre data yet.</div>`;
+
+          const buckets = [
+            { label: "9 – 10 ★", min: 9, max: 10 },
+            { label: "7 – 8.5 ★", min: 7, max: 8.9 },
+            { label: "5 – 6.5 ★", min: 5, max: 6.9 },
+            { label: "< 5 ★", min: 0.1, max: 4.9 }
+          ];
+          const bCounts = buckets.map(b => ({
+            ...b,
+            count: rated.filter(i => Number(i._avgRating) >= b.min && Number(i._avgRating) <= b.max).length
+          }));
+          const maxB = Math.max(1, ...bCounts.map(b => b.count));
+          const ratingEl = document.getElementById("insightsRatingBreakdown");
+          if (ratingEl) {
+            ratingEl.innerHTML = rated.length
+              ? bCounts.map(b => `<div class="bar-chart-row"><div class="bar-chart-label-row"><span>${esc(b.label)}</span><span>${b.count}</span></div><div class="bar-chart-track"><div class="bar-chart-fill" style="width:${Math.round((b.count / maxB) * 100)}%"></div></div></div>`).join("")
+              : `<div style="font-size:12px;color:var(--text-muted);">No ratings yet.</div>`;
+          }
+
+          // Compute rich standard insights
+          const movies = items.filter(i => i.type === "Movie");
+          const tvShows = items.filter(i => i.type === "TV Show");
+          const ratedMovies = movies.filter(i => (Number(i._avgRating) || 0) > 0);
+          const ratedTv = tvShows.filter(i => (Number(i._avgRating) || 0) > 0);
+          const movieAvg = ratedMovies.length ? (ratedMovies.reduce((s, i) => s + Number(i._avgRating), 0) / ratedMovies.length).toFixed(1) : "-";
+          const tvAvg = ratedTv.length ? (ratedTv.reduce((s, i) => s + Number(i._avgRating), 0) / ratedTv.length).toFixed(1) : "-";
+
+          const totalTracked = items.length + backlogItems.length;
+          const completionPct = totalTracked ? Math.round((items.length / totalTracked) * 100) : 0;
+
+          const lowestRated = rated.length >= 2 ? [...rated].sort((a, b) => Number(a._avgRating) - Number(b._avgRating))[0] : null;
+          const colCount = new Set(items.map(i => colKey(i.collection)).filter(Boolean)).size;
+
+          const debateGrid = document.getElementById("householdDebateCardsGrid");
+          if (debateGrid) {
+            const members = householdMembers();
+            const privateCount = (ap?.watched || []).filter(w => (w.scope || "household") === "private").length;
+            const sharedCount = consolidated.filter(w => w.hasHouseholdScope).length;
+
+            // Household rating spread (biggest disagreement)
+            let biggestDebate = null;
+            if (scope === "household" && members.length >= 2) {
+              consolidated.forEach(w => {
+                const mr = (w._memberRatings || []).filter(r => r.rating > 0);
+                if (mr.length >= 2) {
+                  const vals = mr.map(r => r.rating);
+                  const spread = Math.max(...vals) - Math.min(...vals);
+                  if (!biggestDebate || spread > biggestDebate.spread) {
+                    biggestDebate = { title: w.title, spread, min: Math.min(...vals), max: Math.max(...vals) };
+                  }
+                }
+              });
+            }
+
+            debateGrid.innerHTML = `
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-film"></i> Format Split</div><div class="debate-card-value">${movies.length} Movies • ${tvShows.length} TV</div><div class="debate-card-note">${scope === "me" ? "Based on your private watched log." : "Based on consolidated household watched titles."}</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-star-half-stroke"></i> Rating by Format</div><div class="debate-card-value">${movieAvg}★ Movies • ${tvAvg}★ TV</div><div class="debate-card-note">${ratedMovies.length} rated movie(s) and ${ratedTv.length} rated TV show(s).</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-users"></i> Scope Balance</div><div class="debate-card-value">${sharedCount} Shared • ${privateCount} Private</div><div class="debate-card-note">${members.length} household member${members.length === 1 ? "" : "s"} in scope.</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-percent"></i> Vault Completion</div><div class="debate-card-value">${completionPct}% Complete</div><div class="debate-card-note">${items.length} watched out of ${totalTracked} total tracked title${totalTracked === 1 ? "" : "s"}.</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-layer-group"></i> Collections Watched</div><div class="debate-card-value">${colCount} Franchise${colCount === 1 ? "" : "s"}</div><div class="debate-card-note">${lowestRated ? `Lowest rated: ${esc(lowestRated.title)} (${fmtRating(lowestRated._avgRating)}★).` : "Rate more titles to see rating range."}</div></div>
+              ${biggestDebate ? `<div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-fire"></i> Biggest Debate</div><div class="debate-card-value">${esc(biggestDebate.title)}</div><div class="debate-card-note">${fmtRating(biggestDebate.spread)}★ spread (${fmtRating(biggestDebate.min)}★ vs ${fmtRating(biggestDebate.max)}★).</div></div>` : ""}
+            `;
+          }
+
           document.getElementById("grimmlockInsightsSection").style.display = state.settingsGrimmlockView ? "block" : "none";
           if (state.settingsGrimmlockView) {
-            const hrs = getHouseholdLibrary().length * 2.2;
-            document.getElementById("grimmlockInsightsGrid").innerHTML = `<div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-hourglass-half"></i> Estimated Backlog</div><div class="debate-card-value">${hrs.toFixed(1)} hrs</div><div class="debate-card-note">Across ${getHouseholdLibrary().length} unwatched titles.</div></div>`;
+            const epRuntime = Math.min(Math.max(Number(state.settingsGrimmlockEpRuntime) || 45, 5), 240);
+            const parseMins = (item) => {
+              const raw = String(item?.length || "");
+              const hrM = raw.match(/(\d+)\s*h/i);
+              const minM = raw.match(/(\d+)\s*m/i);
+              if (hrM || minM) return (hrM ? parseInt(hrM[1], 10) * 60 : 0) + (minM ? parseInt(minM[1], 10) : 0);
+              const num = parseInt(raw, 10);
+              if (item?.type === "TV Show") return Math.max(1, num || 1) * 8 * epRuntime;
+              return (!isNaN(num) && num >= 20 && num <= 400) ? num : 115;
+            };
+            const backlogMins = backlogItems.reduce((s, i) => s + parseMins(i), 0);
+            const watchedMins = items.reduce((s, i) => s + parseMins(i), 0);
+            const backlogHrs = backlogMins / 60;
+            const watchedHrs = watchedMins / 60;
+            const weeksAt3 = (backlogHrs / 3).toFixed(1);
+
+            const tvInProgress = [...backlogItems, ...items].filter(isWatchingNow);
+            let trackedEps = 0;
+            tvInProgress.forEach(t => {
+              Object.values(t.watchedEpisodes || {}).forEach(arr => { if (Array.isArray(arr)) trackedEps += arr.length; });
+            });
+
+            const oldestBacklog = backlogItems
+              .filter(i => !isNaN(parseInt(extractYear(i.year), 10)))
+              .sort((a, b) => (parseInt(extractYear(a.year), 10) || 9999) - (parseInt(extractYear(b.year), 10) || 9999))[0];
+
+            const highPct = rated.length ? Math.round((rated.filter(i => Number(i._avgRating) >= 8).length / rated.length) * 100) : 0;
+            const strictLabel = !rated.length ? "-" : (highPct >= 65 ? "Generous" : (highPct <= 30 ? "Tough Critic" : "Balanced"));
+
+            const upcomingItems = getHouseholdUpcoming();
+            const unratedCount = items.length - rated.length;
+
+            document.getElementById("grimmlockInsightsGrid").innerHTML = `
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-hourglass-half"></i> Estimated Backlog</div><div class="debate-card-value">${backlogHrs.toFixed(1)} hrs</div><div class="debate-card-note">Across ${backlogItems.length} unwatched title${backlogItems.length === 1 ? "" : "s"} (${epRuntime}m/ep). ~${weeksAt3} wks at 3 hrs/wk.</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-stopwatch"></i> Time Logged</div><div class="debate-card-value">${watchedHrs.toFixed(1)} hrs</div><div class="debate-card-note">Approx. ${(watchedHrs / 24).toFixed(1)} full days of screen time watched.</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-play-circle"></i> TV Progress</div><div class="debate-card-value">${tvInProgress.length} Active Show${tvInProgress.length === 1 ? "" : "s"}</div><div class="debate-card-note">${trackedEps} episode${trackedEps === 1 ? "" : "s"} checked off across active series.</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-gavel"></i> Critic Profile</div><div class="debate-card-value">${strictLabel}</div><div class="debate-card-note">${highPct}% of rated titles scored 8★ or higher (${unratedCount} unrated).</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-scroll"></i> Oldest in Backlog</div><div class="debate-card-value">${oldestBacklog ? esc(oldestBacklog.title) : "-"}</div><div class="debate-card-note">${oldestBacklog ? `Released in ${esc(extractYear(oldestBacklog.year))}.` : "No dated backlog titles yet."}</div></div>
+              <div class="debate-card"><div class="debate-card-label"><i class="fa-solid fa-calendar-days"></i> Upcoming Pipeline</div><div class="debate-card-value">${upcomingItems.length} Release${upcomingItems.length === 1 ? "" : "s"}</div><div class="debate-card-note">Tracked on your household Upcoming radar.</div></div>
+            `;
           }
         }
       };
