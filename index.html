@@ -657,6 +657,14 @@
     .challenge-search-poster { width: 30px; height: 44px; border-radius: 4px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle); }
     .challenge-search-row.collection-row { background: var(--accent-soft); border-color: var(--accent-border); }
 
+    .challenge-end-goal-card {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 16px;
+      border-radius: var(--r-md);
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(0, 176, 255, 0.08));
+      border: 1px solid rgba(255, 215, 0, 0.35);
+    }
+    .challenge-end-goal-poster { width: 46px; height: 68px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255, 215, 0, 0.45); }
+
     /* Theme Toggle */
     .theme-toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(128, 128, 128, 0.08); border: 1px solid var(--border-subtle); padding: 4px; border-radius: var(--r-md); }
     .theme-toggle-btn { height: 36px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
@@ -828,11 +836,13 @@
     .collection-order-btn { width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
     .collection-order-btn:disabled { opacity: 0.3; cursor: default; }
 
-    /* Mass Import */
+    /* Mass Upload */
     .mass-import-section { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .mass-queue-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
     .mass-queue-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); cursor: pointer; }
     .mass-queue-item.active { background: rgba(229, 9, 20, 0.1); border-color: var(--brand); }
+    .mass-queue-item.ready .mass-status-icon { color: var(--success); }
+    .mass-queue-item.pending .mass-status-icon { color: var(--text-muted); opacity: 0.65; }
     .mass-preview-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); }
 
     /* Bulk Action Bar & Lightbox */
@@ -1103,7 +1113,7 @@
           </button>
           <div id="topNavDropdown" class="dropdown-menu" onclick="event.stopPropagation()">
             <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.media.openModal('library');"><i class="fa-solid fa-plus" style="color:var(--brand);"></i> Add Title to Backlog</div>
-            <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.importer.openModal();"><i class="fa-solid fa-file-import" style="color:var(--accent);"></i> Mass Library Upload</div>
+            <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.importer.openModal();"><i class="fa-solid fa-file-import" style="color:var(--accent);"></i> Mass Upload</div>
             <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.media.openModal('upcoming');"><i class="fa-solid fa-calendar-plus" style="color:var(--accent);"></i> Add Upcoming Release</div>
             <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.ui.switchView('randomizer'); setTimeout(() => RTC.randomizer.roll(), 60);"><i class="fa-solid fa-shuffle" style="color:var(--accent);"></i> Quick Spin Randomizer</div>
             <div class="dropdown-divider"></div>
@@ -1482,6 +1492,13 @@
                     <button type="button" class="date-preset-pill clear" onclick="RTC.challenge.clearEndDate()">Clear</button>
                   </div>
                 </div>
+                <div class="form-field form-grid-full">
+                  <label for="challengeEndGoalSelect"><i class="fa-solid fa-trophy" style="color:var(--gold);"></i> End Goal (Upcoming Release — Optional)</label>
+                  <select id="challengeEndGoalSelect" class="form-select" onchange="RTC.challenge.setEndGoal(this.value)">
+                    <option value="">None (Custom End Date)</option>
+                  </select>
+                  <span style="font-size:11px; color:var(--text-muted);">Choosing an upcoming release automatically sets your Target End Date to its release date.</span>
+                </div>
               </div>
             </div>
 
@@ -1529,6 +1546,8 @@
                 </div>
               </div>
             </div>
+
+            <div id="challengeActiveEndGoalCard" style="display:none;"></div>
 
             <div class="stats-grid" style="margin-bottom:14px;">
               <div class="stat-box"><div class="stat-number" id="challengeStatCompleted">0 / 0</div><div class="stat-label">Completed</div></div>
@@ -2119,10 +2138,10 @@
     </div>
   </div>
 
-  <!-- MODAL: MASS IMPORT -->
+  <!-- MODAL: MASS UPLOAD -->
   <div class="modal-overlay" id="massImportModal">
     <div class="modal-card" style="max-width:780px;">
-      <div class="modal-header"><h3 class="modal-title"><i class="fa-solid fa-file-import"></i> Mass Library Upload</h3><button type="button" class="btn-close-modal" onclick="RTC.modals.close('massImportModal')">&times;</button></div>
+      <div class="modal-header"><h3 class="modal-title"><i class="fa-solid fa-file-import"></i> Mass Upload</h3><button type="button" class="btn-close-modal" onclick="RTC.modals.close('massImportModal')">&times;</button></div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
         <div class="mass-import-section">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -2160,7 +2179,7 @@
         <div class="mass-import-section">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong style="font-size:12px; color:var(--accent); text-transform:uppercase;">3. Active Preview &amp; Edit</strong>
-            <span style="font-size:11px; color:var(--text-muted);">Edit any field below if auto-fill pulled the wrong details.</span>
+            <button type="button" class="btn btn-secondary" id="btnMassRepullMetadata" onclick="RTC.importer.repullActiveMetadata()" style="height:30px; font-size:11.5px; padding:0 12px;" disabled><i class="fa-solid fa-arrows-rotate"></i> Re-Pull Metadata</button>
           </div>
           <div id="massImportDraftsList"></div>
         </div>
@@ -2264,7 +2283,7 @@
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
         mediaTransitions: {}, collectionOrders: {}, dismissedSuggestions: [],
-        challenge: { name: "Watch Challenge", endDate: "", saved: false, items: [] },
+        challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
         editingMediaId: null, pendingWatchedId: null, selectedRating: 10,
@@ -2436,10 +2455,14 @@
           ? {
               name: typeof merged.challenge.name === "string" ? merged.challenge.name : "Watch Challenge",
               endDate: typeof merged.challenge.endDate === "string" ? merged.challenge.endDate : "",
+              endGoalId: merged.challenge.endGoalId ?? null,
+              endGoalTitle: typeof merged.challenge.endGoalTitle === "string" ? merged.challenge.endGoalTitle : "",
+              endGoalPoster: typeof merged.challenge.endGoalPoster === "string" ? merged.challenge.endGoalPoster : "",
+              endGoalDate: typeof merged.challenge.endGoalDate === "string" ? merged.challenge.endGoalDate : "",
               saved: Boolean(merged.challenge.saved),
               items: Array.isArray(merged.challenge.items) ? merged.challenge.items : []
             }
-          : { name: "Watch Challenge", endDate: "", saved: false, items: [] };
+          : { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] };
         return merged;
       };
 
@@ -4279,9 +4302,12 @@
         }
       };
 
-      // --- 9.11 MASS IMPORTER ---
+      // --- 9.11 MASS UPLOAD ---
       const importer = {
         drafts: [], idx: -1, added: 0, destination: "backlog", scope: "household",
+        isDraftReady(d) {
+          return Boolean(d && (d._metaReady || (d.year && (d.poster || d.imdb || d.desc))));
+        },
         openModal() {
           if (!activeProfile()) return ui.switchView("profile");
           const destEl = document.getElementById("massImportDestination");
@@ -4302,6 +4328,19 @@
         setScope(val) {
           importer.scope = val === "private" ? "private" : "household";
         },
+        renderQueue() {
+          const qList = document.getElementById("massImportQueueList");
+          if (!qList) return;
+          qList.innerHTML = importer.drafts.length
+            ? importer.drafts.map((d, i) => {
+                const ready = importer.isDraftReady(d);
+                const statusIcon = ready
+                  ? `<i class="fa-solid fa-circle-check mass-status-icon" title="Metadata ready"></i>`
+                  : `<i class="fa-regular fa-circle mass-status-icon" title="Needs metadata / review"></i>`;
+                return `<div class="mass-queue-item ${ready ? 'ready' : 'pending'} ${i === importer.idx ? 'active' : ''}" onclick="RTC.importer.idx=${i};RTC.importer.render();"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">${statusIcon}<strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#${i + 1} ${esc(d.title)}</strong></span><span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">${esc(d.type)} ${esc(d.year)}</span></div>`;
+              }).join("")
+            : `<div style="font-size:12px;color:var(--text-muted);padding:6px;">Queue is empty.</div>`;
+        },
         updateDraft(field, value) {
           const cur = importer.drafts[importer.idx];
           if (!cur) return;
@@ -4316,12 +4355,45 @@
           } else {
             cur[field] = value;
           }
-          // Keep the queue label in sync when title/type/year change
-          if (field === "title" || field === "type" || field === "year") {
-            const qList = document.getElementById("massImportQueueList");
-            if (qList) {
-              qList.innerHTML = importer.drafts.map((d, i) => `<div class="mass-queue-item ${i === importer.idx ? 'active' : ''}" onclick="RTC.importer.idx=${i};RTC.importer.render();"><strong>#${i + 1} ${esc(d.title)}</strong><span style="font-size:11px;color:var(--text-muted);">${esc(d.type)} ${esc(d.year)}</span></div>`).join("");
+          if (field === "title" || field === "type" || field === "year" || field === "poster" || field === "desc") {
+            importer.renderQueue();
+          }
+        },
+        async repullActiveMetadata() {
+          const cur = importer.drafts[importer.idx];
+          if (!cur || !cur.title) return ui.toast("Enter a title first.", "error");
+          const btn = document.getElementById("btnMassRepullMetadata");
+          if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-arrows-rotate fa-spin"></i> Pulling...`; }
+          try {
+            const yr = extractYear(cur.year);
+            const qs = `t=${encodeURIComponent(cur.title)}${yr ? `&y=${encodeURIComponent(yr)}` : ""}`;
+            let res = await api.fetchOmdb(qs);
+            if ((!res || res.Response !== "True") && yr) {
+              res = await api.fetchOmdb(`t=${encodeURIComponent(cur.title)}`);
             }
+            if (res?.Response === "True") {
+              cur.title = res.Title;
+              cur.type = res.Type === "series" ? "TV Show" : "Movie";
+              cur.year = extractYear(res.Year);
+              cur.length = cur.type === "TV Show" ? `${res.totalSeasons || 1} ${(Number(res.totalSeasons) || 1) === 1 ? "Season" : "Seasons"}` : (res.Runtime !== "N/A" ? res.Runtime : "120 mins");
+              cur.desc = res.Plot !== "N/A" ? res.Plot : "";
+              cur.poster = res.Poster !== "N/A" ? res.Poster : "";
+              cur.imdb = res.imdbID ? `https://www.imdb.com/title/${res.imdbID}/` : "";
+              cur.genres = res.Genre !== "N/A" ? res.Genre.split(",").map(normalizeGenre) : ["Drama"];
+              if (res.Released && res.Released !== "N/A") {
+                const dt = new Date(res.Released);
+                if (!isNaN(dt)) cur.ukReleaseDate = dt.toISOString().split("T")[0];
+              }
+              cur._metaReady = true;
+              ui.toast(`Updated metadata for "${cur.title}"!`, "success");
+            } else {
+              ui.toast(`No OMDb match found for "${cur.title}".`, "error");
+            }
+          } catch {
+            ui.toast("Could not re-pull metadata.", "error");
+          } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Re-Pull Metadata`; }
+            importer.render();
           }
         },
         async handleFile(e) {
@@ -4342,7 +4414,7 @@
           } catch { return ui.toast("Could not parse file.", "error"); }
           importer.drafts = lines.map(s => s.replace(/^["'\s\d.\-*]+|["'\s]+$/g, "").trim()).filter(Boolean).map(title => ({
             title, type: "Movie", year: "", length: "120 mins", age: "12A", collection: "",
-            desc: "", poster: "", imdb: "", ukReleaseDate: "", rating: 8, genres: ["Drama"], platforms: []
+            desc: "", poster: "", imdb: "", ukReleaseDate: "", rating: 8, genres: ["Drama"], platforms: [], _metaReady: false
           }));
           importer.idx = importer.drafts.length ? 0 : -1;
           importer.added = 0;
@@ -4363,6 +4435,7 @@
                 const dt = new Date(res.Released);
                 if (!isNaN(dt)) d.ukReleaseDate = dt.toISOString().split("T")[0];
               }
+              d._metaReady = true;
               importer.render();
             }
           }
@@ -4420,9 +4493,9 @@
           document.getElementById("massImportProgressCounter").textContent = `${importer.added} of ${importer.added + importer.drafts.length} Added`;
           document.getElementById("btnAddAllRemainingMass").disabled = !importer.drafts.length;
           document.getElementById("btnAddActiveMassAndNext").disabled = importer.idx < 0;
-          document.getElementById("massImportQueueList").innerHTML = importer.drafts.length
-            ? importer.drafts.map((d, i) => `<div class="mass-queue-item ${i === importer.idx ? 'active' : ''}" onclick="RTC.importer.idx=${i};RTC.importer.render();"><strong>#${i + 1} ${esc(d.title)}</strong><span style="font-size:11px;color:var(--text-muted);">${esc(d.type)} ${esc(d.year)}</span></div>`).join("")
-            : `<div style="font-size:12px;color:var(--text-muted);padding:6px;">Queue is empty.</div>`;
+          const repullBtn = document.getElementById("btnMassRepullMetadata");
+          if (repullBtn) repullBtn.disabled = importer.idx < 0 || !importer.drafts.length;
+          importer.renderQueue();
           const cur = importer.drafts[importer.idx];
           const showRate = importer.destination === "watched" || importer.destination === "personal-library";
           const showRelease = importer.destination === "upcoming";
@@ -4725,10 +4798,46 @@
         draggedIdx: null,
         ensure() {
           if (!state.challenge || typeof state.challenge !== "object") {
-            state.challenge = { name: "Watch Challenge", endDate: "", saved: false, items: [] };
+            state.challenge = { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, items: [] };
           }
           if (!Array.isArray(state.challenge.items)) state.challenge.items = [];
           return state.challenge;
+        },
+        setEndGoal(rawId) {
+          const ch = challenge.ensure();
+          if (!rawId) {
+            ch.endGoalId = null; ch.endGoalTitle = ""; ch.endGoalPoster = ""; ch.endGoalDate = "";
+            saveLocal(false, true);
+            challenge.renderStats();
+            return;
+          }
+          const up = getHouseholdUpcoming().find(i => String(i.id) === String(rawId));
+          if (!up) return;
+          ch.endGoalId = up.id;
+          ch.endGoalTitle = up.title;
+          ch.endGoalPoster = up.poster || "";
+          ch.endGoalDate = up.ukReleaseDate || "";
+          if (up.ukReleaseDate) {
+            ch.endDate = up.ukReleaseDate;
+            const dateEl = document.getElementById("challengeEndDateInput");
+            if (dateEl) dateEl.value = up.ukReleaseDate;
+          }
+          const nameEl = document.getElementById("challengeNameInput");
+          if (nameEl && (!nameEl.value.trim() || nameEl.value.trim() === "Watch Challenge")) {
+            ch.name = `Catch-Up for ${up.title}`;
+            nameEl.value = ch.name;
+          }
+          saveLocal(false, true);
+          challenge.renderStats();
+          ui.toast(`End goal set to "${up.title}"!`, "success");
+        },
+        clearEndGoal() {
+          const ch = challenge.ensure();
+          ch.endGoalId = null; ch.endGoalTitle = ""; ch.endGoalPoster = ""; ch.endGoalDate = "";
+          const sel = document.getElementById("challengeEndGoalSelect");
+          if (sel) sel.value = "";
+          saveLocal(false, true);
+          challenge.render();
         },
         moveItem(fromIdx, toIdx) {
           const ch = challenge.ensure();
@@ -5038,6 +5147,44 @@
           if (setupScreen && activeScreen) {
             setupScreen.style.display = ch.saved ? "none" : "block";
             activeScreen.style.display = ch.saved ? "block" : "none";
+          }
+
+          const goalSel = document.getElementById("challengeEndGoalSelect");
+          if (goalSel) {
+            const upcoming = getHouseholdUpcoming().sort((a, b) => (a.ukReleaseDate || "9999-12-31").localeCompare(b.ukReleaseDate || "9999-12-31"));
+            goalSel.innerHTML = `<option value="">None (Custom End Date)</option>` + upcoming.map(u => {
+              const dt = u.ukReleaseDate ? ` (${u.ukReleaseDate})` : "";
+              return `<option value="${esc(u.id)}">${esc(u.title)}${esc(dt)}</option>`;
+            }).join("");
+            if (ch.endGoalId && upcoming.some(u => String(u.id) === String(ch.endGoalId))) {
+              goalSel.value = String(ch.endGoalId);
+            } else {
+              goalSel.value = "";
+            }
+          }
+
+          const goalCard = document.getElementById("challengeActiveEndGoalCard");
+          if (goalCard) {
+            if (ch.endGoalTitle) {
+              const liveUp = ch.endGoalId ? getHouseholdUpcoming().find(u => String(u.id) === String(ch.endGoalId)) : null;
+              const gPoster = liveUp?.poster || ch.endGoalPoster || "";
+              const gDate = liveUp?.ukReleaseDate || ch.endGoalDate || ch.endDate || "";
+              const cd = getUpcomingCountdown(gDate);
+              goalCard.style.display = "block";
+              goalCard.innerHTML = `
+                <div class="challenge-end-goal-card">
+                  <img class="challenge-end-goal-poster" src="${getPoster(gPoster)}" alt="${esc(ch.endGoalTitle)}" onerror="handlePosterError(this)">
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--gold); letter-spacing:0.6px; margin-bottom:2px;"><i class="fa-solid fa-trophy"></i> End Goal Release</div>
+                    <div class="challenge-item-title" style="font-size:15px;">${esc(ch.endGoalTitle)}</div>
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${esc(cd ? `${cd.formatted} • ${cd.label}` : (gDate || "Release date TBD"))}</div>
+                  </div>
+                  <button type="button" class="btn-card-action btn-icon" style="color:var(--text-muted);" onclick="RTC.challenge.clearEndGoal()" title="Clear End Goal"><i class="fa-solid fa-xmark"></i></button>
+                </div>`;
+            } else {
+              goalCard.style.display = "none";
+              goalCard.innerHTML = "";
+            }
           }
 
           const nameEl = document.getElementById("challengeNameInput");
