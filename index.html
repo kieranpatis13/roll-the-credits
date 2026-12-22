@@ -1223,7 +1223,15 @@
             <div class="section-meta-group">
               <span id="personalLibraryCountBadge" class="section-count-pill">0 Titles</span>
               <span class="header-scope-pill">
-                <i class="fa-solid fa-lock" style="color:var(--accent);"></i>
+                <i class="fa-solid fa-users" style="color:var(--accent);"></i>
+                <select id="personalLibraryFilterScope" onchange="RTC.render.personalLibrary()">
+                  <option value="all">All Watchlists</option>
+                  <option value="household">Household</option>
+                  <option value="private">Private</option>
+                </select>
+              </span>
+              <span class="header-scope-pill">
+                <i class="fa-solid fa-layer-group" style="color:var(--accent);"></i>
                 <select id="personalLibraryFilterSource" onchange="RTC.render.personalLibrary()">
                   <option value="all">All Sources</option>
                   <option value="backlog">Backlog Only</option>
@@ -2417,6 +2425,41 @@
         return Array.from(map.values());
       };
 
+      const getLibraryPool = (scope = "all") => {
+        const ap = activeProfile();
+        if (!ap) return [];
+        const personalMap = new Map();
+        getPersonalLibrary().forEach(item => personalMap.set(mediaKey(item.title, item.type, item.year), item));
+
+        if (scope === "private") {
+          return Array.from(personalMap.values()).filter(item => (item.scope || "household") === "private");
+        }
+
+        const householdMap = new Map();
+        getHouseholdLibrary().forEach(item => {
+          if ((item.scope || "household") === "household") {
+            householdMap.set(mediaKey(item.title, item.type, item.year), { ...item, _privateSource: "backlog" });
+          }
+        });
+        const rewatchKeys = new Set(Array.isArray(ap.rewatchLibraryKeys) ? ap.rewatchLibraryKeys : []);
+        getConsolidatedWatched().forEach(item => {
+          const k = mediaKey(item.title, item.type, item.year);
+          if (item.hasHouseholdScope && !householdMap.has(k)) {
+            householdMap.set(k, { ...item, _privateSource: rewatchKeys.has(k) ? "rewatch" : "watched" });
+          }
+        });
+
+        if (scope === "household") {
+          return Array.from(householdMap.values());
+        }
+
+        const combined = new Map(householdMap);
+        personalMap.forEach((item, k) => {
+          if (!combined.has(k) || (item.scope || "household") === "private") combined.set(k, item);
+        });
+        return Array.from(combined.values());
+      };
+
       const getHouseholdUpcoming = () => {
         const ap = activeProfile();
         if (!ap) return [];
@@ -2555,7 +2598,7 @@
         closeLightbox() { document.getElementById("posterLightboxOverlay").classList.remove("open"); },
         updateGlobalStats() {
           document.getElementById("statsLibraryCount").innerHTML = `<i class="fa-solid fa-clapperboard"></i> ${getHouseholdLibrary().length} Backlog`;
-          document.getElementById("statsPersonalLibraryCount").innerHTML = `<i class="fa-solid fa-book-bookmark"></i> ${getPersonalLibrary().length} Library`;
+          document.getElementById("statsPersonalLibraryCount").innerHTML = `<i class="fa-solid fa-book-bookmark"></i> ${getLibraryPool("all").length} Library`;
           document.getElementById("statsWatchedCount").innerHTML = `<i class="fa-solid fa-eye"></i> ${getConsolidatedWatched().length} Watched`;
         },
         setGlobalScope(scope) {
@@ -2563,7 +2606,7 @@
           state.globalScope = norm;
           state.randomScope = norm;
           state.insightsScope = norm === "private" ? "me" : "household";
-          ["libraryFilterScope", "watchedFilterScope", "randomizerScopeSelect", "globalScopeSelect"].forEach(id => {
+          ["libraryFilterScope", "personalLibraryFilterScope", "watchedFilterScope", "randomizerScopeSelect", "globalScopeSelect"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = norm;
           });
@@ -2571,6 +2614,7 @@
           if (icon) icon.className = norm === "private" ? "fa-solid fa-lock" : "fa-solid fa-users";
           saveLocal(false, true);
           render.library();
+          render.personalLibrary();
           render.watched();
           const insightsView = document.getElementById("view-insights");
           if (insightsView?.classList.contains("active")) render.insights();
@@ -2580,7 +2624,7 @@
           const ap = activeProfile();
           if (ap?.color) document.documentElement.style.setProperty("--accent", ap.color);
           const gScope = state.globalScope || "all";
-          ["globalScopeSelect", "libraryFilterScope", "watchedFilterScope", "randomizerScopeSelect"].forEach(id => {
+          ["globalScopeSelect", "libraryFilterScope", "personalLibraryFilterScope", "watchedFilterScope", "randomizerScopeSelect"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = gScope;
           });
@@ -4433,7 +4477,7 @@
             </div>`).join("");
         },
         populateDropdowns() {
-          const all = [...getHouseholdLibrary(), ...getConsolidatedWatched(), ...getPersonalLibrary()];
+          const all = [...getHouseholdLibrary(), ...getConsolidatedWatched(), ...getLibraryPool("all")];
           const genres = Array.from(new Set(all.flatMap(i => Array.isArray(i.genres) ? i.genres : []))).sort();
           const cols = Array.from(new Set(all.map(i => colDisplay(i.collection)).filter(Boolean))).sort();
           const gOpts = `<option value="all">All Genres</option>${genres.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}`;
@@ -4490,6 +4534,7 @@
           const c = document.getElementById("personalLibraryContainer"); if (!c) return;
           const q = (document.getElementById("personalLibrarySearch")?.value || "").toLowerCase();
           const src = document.getElementById("personalLibraryFilterSource")?.value || "all";
+          const scope = document.getElementById("personalLibraryFilterScope")?.value || "all";
           const type = document.getElementById("personalFilterType")?.value || "all";
           const col = document.getElementById("personalFilterCollection")?.value || "all";
           const genre = document.getElementById("personalFilterGenre")?.value || "all";
@@ -4502,7 +4547,7 @@
           if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
           if (resetBtn) resetBtn.style.display = activeFilters ? "inline-block" : "none";
 
-          const list = getPersonalLibrary().filter(i => {
+          const list = getLibraryPool(scope).filter(i => {
             if (render.watchingFilters.personal && !isWatchingNow(i)) return false;
             if (src !== "all" && i._privateSource !== src) return false;
             if (type !== "all" && i.type !== type) return false;
@@ -4517,7 +4562,7 @@
           if (bulk.context === "personal-library") bulk.visibleIds = list.map(i => i.id);
           document.getElementById("personalLibraryCountBadge").textContent = `${list.length} Title${list.length === 1 ? "" : "s"}`;
           c.innerHTML = "";
-          if (!list.length) return c.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><i class="fa-solid fa-book-bookmark empty-state-icon"></i><h4 class="empty-state-title">Your Private Library is empty</h4></div>`;
+          if (!list.length) return c.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><i class="fa-solid fa-book-bookmark empty-state-icon"></i><h4 class="empty-state-title">${scope === "private" ? "Your Private Library is empty" : "No matching library titles"}</h4></div>`;
           const grouped = groupItemsWithCollections(list, { isWatched: false, isPersonal: true });
           const frag = document.createDocumentFragment();
           grouped.forEach(item => frag.appendChild(item.isCollection ? renderCollectionCard(item, { isWatched: false, isPersonal: true }) : renderCard(item, { isPersonal: true, isWatched: item._privateSource === "rewatch" })));
