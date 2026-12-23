@@ -2141,6 +2141,27 @@
             </div>
           </div>
 
+          <!-- Tab 4: Grimmlock's View -->
+          <div id="settings-panel-grimmlock" class="settings-tab-panel">
+            <div class="add-media-section-card" style="border-color:var(--accent-border);">
+              <h4 class="add-media-section-heading" style="color:var(--accent);"><i class="fa-solid fa-dragon"></i> Grimmlock's View Telemetry <span id="grimmlockActiveDragonBadge" style="display:none; margin-left:6px; font-size:10px; background:var(--accent-soft); border:1px solid var(--accent-border); padding:2px 7px; border-radius:var(--r-full);">ACTIVE</span></h4>
+              <div class="form-grid">
+                <label class="checkbox-label form-grid-full" style="background:var(--accent-soft); border:1px solid var(--accent-border); padding:12px; border-radius:var(--r-md);">
+                  <input type="checkbox" id="settingsGrimmlockView" onchange="RTC.settings.save()">
+                  <span>
+                    <strong>Enable Grimmlock's View</strong>
+                    <span style="display:block; font-size:11.5px; color:var(--text-muted);">Shows remaining episode/runtime badges on TV show cards and unlocks telemetry cards in Insights.</span>
+                  </span>
+                </label>
+                <div class="form-field form-grid-full">
+                  <label for="settingsGrimmlockEpRuntime">Default TV Episode Runtime Estimate (mins)</label>
+                  <input type="number" id="settingsGrimmlockEpRuntime" class="form-input" min="5" max="240" value="45" onchange="RTC.settings.save()">
+                  <span style="font-size:11px; color:var(--text-muted);">Used as a fallback when calculating remaining watch time if TMDB episode runtimes aren't cached yet.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Tab 5: Household Sync -->
           <div id="settings-panel-household" class="settings-tab-panel">
             <div class="add-media-section-card">
