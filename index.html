@@ -2183,12 +2183,14 @@
                     <button type="button" class="btn btn-primary" style="height:34px; font-size:12px;" onclick="RTC.sync.copyInvite(true)">Copy Link</button>
                     <button type="button" class="btn btn-secondary" style="height:34px; font-size:12px;" onclick="RTC.sync.copyInvite(false)">Copy Code</button>
                   </div>
+                  <div id="settingsInviteStatus" style="font-size:11.5px; color:var(--text-muted);"></div>
                 </div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="text" id="settingsJoinInput" class="form-input" style="flex:1; min-width:200px; font-family:monospace;" placeholder="Paste invite code (RTC-XXXXXX) or link...">
                 <button type="button" class="btn btn-primary" id="btnJoinHousehold" onclick="RTC.sync.joinFromInput()"><i class="fa-solid fa-right-to-bracket"></i> Join</button>
               </div>
+              <div id="settingsJoinStatus" style="font-size:11.5px; color:var(--text-muted);"></div>
             </div>
           </div>
         </div>
@@ -3904,6 +3906,10 @@
         },
         async createInvite() {
           const ap = activeProfile();
+          const statusEl = document.getElementById("settingsInviteStatus");
+          const setStatus = (msg, color = "var(--text-muted)") => {
+            if (statusEl) { statusEl.style.color = color; statusEl.textContent = msg; }
+          };
           if (!ap) return ui.toast("Create a profile first.", "error");
           if (!state.sharedHouseholdCode) {
             const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -3918,10 +3924,12 @@
           saveLocal(true);
 
           if (!supabase || !isCloudConnected || !currentUser) {
+            setStatus("Saved locally only — sign in to Cloud Sync to publish this invite code online.", "var(--warning)");
             ui.toast(`Code ${state.sharedHouseholdCode} created locally. Sign in to Cloud Sync to share it online.`, "info");
             return;
           }
 
+          setStatus("Publishing invite code to Cloud Sync...", "var(--accent)");
           try {
             const { error: hhErr } = await withTimeout(
               supabase.from("shared_households").upsert({
@@ -3934,40 +3942,79 @@
             );
             if (hhErr) {
               if (/does not exist|schema cache/i.test(hhErr.message || "")) isSharedTableAvailable = false;
+              setStatus(`Could not publish invite code: ${hhErr.message}`, "#ff6b6b");
               ui.toast(`Could not publish invite code: ${hhErr.message}`, "error");
               return;
             }
             isSharedTableAvailable = true;
             await sync.push();
+            setStatus(`Live in Cloud Sync! Ready to share.`, "var(--success)");
             ui.toast(`Invite code ${state.sharedHouseholdCode} published & ready to share!`, "success");
           } catch (err) {
-            ui.toast(`Invite publish failed: ${err.message || "Network error"}`, "error");
+            const msg = err.message || "Network error";
+            setStatus(`Invite publish failed: ${msg}`, "#ff6b6b");
+            ui.toast(`Invite publish failed: ${msg}`, "error");
           }
         },
         copyInvite(fullUrl) {
           const val = fullUrl ? document.getElementById("settingsInviteUrl").value : state.sharedHouseholdCode;
-          navigator.clipboard?.writeText(val).then(() => ui.toast("Copied to clipboard!", "success"));
+          if (!val) return;
+          const fallbackCopy = () => {
+            const ta = document.createElement("textarea");
+            ta.value = val;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); ui.toast("Copied to clipboard!", "success"); }
+            catch { ui.toast("Could not copy automatically. Please copy manually.", "error"); }
+            document.body.removeChild(ta);
+          };
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(val).then(() => ui.toast("Copied to clipboard!", "success")).catch(fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
         },
         async joinCode(raw) {
+          const statusEl = document.getElementById("settingsJoinStatus");
+          const setStatus = (msg, color = "var(--text-muted)") => {
+            if (statusEl) { statusEl.style.color = color; statusEl.textContent = msg; }
+          };
           const code = (String(raw || "").toUpperCase().match(/RTC-[A-Z0-9]{4,10}/) || [String(raw || "").trim().toUpperCase()])[0];
-          if (!code || !supabase || !isCloudConnected) return ui.toast("Sign in to Cloud Sync to join a household.", "info");
+          if (!code) {
+            setStatus("Please enter a valid invite code (e.g. RTC-XXXXXX).", "var(--warning)");
+            return ui.toast("Please enter an invite code.", "info");
+          }
+          if (!supabase || !isCloudConnected || !currentUser) {
+            setStatus("Sign in to Cloud Sync first to join a shared household.", "var(--warning)");
+            return ui.toast("Sign in to Cloud Sync to join a household.", "info");
+          }
+          setStatus(`Looking up ${code} in Cloud Sync...`, "var(--accent)");
           try {
             const { data: hh, error } = await withTimeout(
               supabase.from("shared_households").select("*").eq("invite_code", code).maybeSingle()
             );
             if (error) {
+              setStatus(`Lookup failed: ${error.message}`, "#ff6b6b");
               ui.toast(`Household lookup failed: ${error.message}`, "error");
               return;
             }
-            if (!hh) return ui.toast(`Invite code "${code}" not found in Cloud Sync.`, "error");
+            if (!hh) {
+              setStatus(`Invite code "${code}" was not found in Cloud Sync. Ask the host to regenerate it while signed in.`, "#ff6b6b");
+              return ui.toast(`Invite code "${code}" not found in Cloud Sync.`, "error");
+            }
             state.sharedHouseholdCode = code;
             state.profiles.forEach(p => { p.household = hh.household_name || "Main Household"; p.householdCode = code; });
             state.profiles = mergeProfiles(state.profiles, hh.profiles || [], state.deletedProfileIds);
             saveLocal(false, true);
             ui.applyAll(true);
+            setStatus(`Joined "${hh.household_name || "Main Household"}" successfully!`, "var(--success)");
             ui.toast(`Joined "${hh.household_name}"!`, "success");
           } catch (err) {
-            ui.toast(`Could not join household: ${err.message || "Network error"}`, "error");
+            const msg = err.message || "Network error";
+            setStatus(`Could not join household: ${msg}`, "#ff6b6b");
+            ui.toast(`Could not join household: ${msg}`, "error");
           }
         },
         joinFromInput() { sync.joinCode(document.getElementById("settingsJoinInput").value); },
