@@ -3902,7 +3902,7 @@
           if (state.sharedHouseholdCode) { b.style.display = "flex"; document.getElementById("activeHouseholdCodeLabel").textContent = state.sharedHouseholdCode; }
           else b.style.display = "none";
         },
-        createInvite() {
+        async createInvite() {
           const ap = activeProfile();
           if (!ap) return ui.toast("Create a profile first.", "error");
           if (!state.sharedHouseholdCode) {
@@ -3915,8 +3915,34 @@
           document.getElementById("settingsInviteCodeBadge").textContent = state.sharedHouseholdCode;
           document.getElementById("settingsInviteUrl").value = url;
           sync.updateBanner();
-          saveLocal(false, true);
-          ui.toast(`Invite code ${state.sharedHouseholdCode} created!`, "success");
+          saveLocal(true);
+
+          if (!supabase || !isCloudConnected || !currentUser) {
+            ui.toast(`Code ${state.sharedHouseholdCode} created locally. Sign in to Cloud Sync to share it online.`, "info");
+            return;
+          }
+
+          try {
+            const { error: hhErr } = await withTimeout(
+              supabase.from("shared_households").upsert({
+                invite_code: state.sharedHouseholdCode,
+                household_name: ap.household || "Main Household",
+                profiles: householdMembers(),
+                media_transitions: state.mediaTransitions || {},
+                updated_at: new Date().toISOString()
+              }, { onConflict: "invite_code" })
+            );
+            if (hhErr) {
+              if (/does not exist|schema cache/i.test(hhErr.message || "")) isSharedTableAvailable = false;
+              ui.toast(`Could not publish invite code: ${hhErr.message}`, "error");
+              return;
+            }
+            isSharedTableAvailable = true;
+            await sync.push();
+            ui.toast(`Invite code ${state.sharedHouseholdCode} published & ready to share!`, "success");
+          } catch (err) {
+            ui.toast(`Invite publish failed: ${err.message || "Network error"}`, "error");
+          }
         },
         copyInvite(fullUrl) {
           const val = fullUrl ? document.getElementById("settingsInviteUrl").value : state.sharedHouseholdCode;
@@ -3925,14 +3951,24 @@
         async joinCode(raw) {
           const code = (String(raw || "").toUpperCase().match(/RTC-[A-Z0-9]{4,10}/) || [String(raw || "").trim().toUpperCase()])[0];
           if (!code || !supabase || !isCloudConnected) return ui.toast("Sign in to Cloud Sync to join a household.", "info");
-          const { data: hh } = await supabase.from("shared_households").select("*").eq("invite_code", code).maybeSingle();
-          if (!hh) return ui.toast("Invite code not found.", "error");
-          state.sharedHouseholdCode = code;
-          state.profiles.forEach(p => { p.household = hh.household_name || "Main Household"; p.householdCode = code; });
-          state.profiles = mergeProfiles(state.profiles, hh.profiles || [], state.deletedProfileIds);
-          saveLocal(false, true);
-          ui.applyAll(true);
-          ui.toast(`Joined "${hh.household_name}"!`, "success");
+          try {
+            const { data: hh, error } = await withTimeout(
+              supabase.from("shared_households").select("*").eq("invite_code", code).maybeSingle()
+            );
+            if (error) {
+              ui.toast(`Household lookup failed: ${error.message}`, "error");
+              return;
+            }
+            if (!hh) return ui.toast(`Invite code "${code}" not found in Cloud Sync.`, "error");
+            state.sharedHouseholdCode = code;
+            state.profiles.forEach(p => { p.household = hh.household_name || "Main Household"; p.householdCode = code; });
+            state.profiles = mergeProfiles(state.profiles, hh.profiles || [], state.deletedProfileIds);
+            saveLocal(false, true);
+            ui.applyAll(true);
+            ui.toast(`Joined "${hh.household_name}"!`, "success");
+          } catch (err) {
+            ui.toast(`Could not join household: ${err.message || "Network error"}`, "error");
+          }
         },
         joinFromInput() { sync.joinCode(document.getElementById("settingsJoinInput").value); },
         leaveHousehold() {
