@@ -882,51 +882,6 @@
       font-size: 14px; line-height: 1.55; color: #e2e8f0;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .pv-actors-list {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      width: 100%;
-      margin-top: 8px;
-    }
-    @media (max-width: 640px) {
-      .pv-actors-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    }
-    .pv-actor-chip {
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
-      padding: 12px 10px; border-radius: 12px;
-      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #f4f6fa; font-size: 12.5px; font-weight: 700;
-      transition: transform var(--ease-fast), border-color var(--ease-fast), background var(--ease-fast);
-    }
-    .pv-actor-avatar {
-      width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
-      background: linear-gradient(135deg, var(--accent), var(--brand));
-      color: #fff; font-size: 14px; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center;
-      text-transform: uppercase; letter-spacing: 0.3px;
-      border: 2px solid rgba(255, 255, 255, 0.18);
-    }
-    .pv-actor-card {
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
-      padding: 12px 10px; border-radius: 12px;
-      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #f4f6fa; width: 100%; min-width: 0;
-      transition: transform var(--ease-fast), border-color var(--ease-fast), background var(--ease-fast);
-    }
-    .pv-actor-card:hover, .pv-actor-chip:hover {
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.08);
-      border-color: var(--accent-border);
-    }
-    .pv-actor-photo {
-      width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: center 20%;
-      flex-shrink: 0; border: 2px solid rgba(255, 255, 255, 0.24); background: #171d28;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-    }
-    .pv-actor-meta { display: flex; flex-direction: column; align-items: center; min-width: 0; width: 100%; line-height: 1.3; gap: 2px; }
-    .pv-actor-name { font-size: 12.5px; font-weight: 700; color: #f4f6fa; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pv-actor-role { font-size: 11px; font-weight: 500; color: #93a0b5; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Title Card Modules */
     .pv-module {
       background: rgba(255, 255, 255, 0.032);
@@ -2354,9 +2309,6 @@
             <h4 class="add-media-section-heading"><i class="fa-solid fa-align-left"></i> Storyline &amp; Links</h4>
             <div class="form-grid">
               <div class="form-field form-grid-full"><label>Description *</label><textarea id="mediaInputDesc" class="form-input" rows="3" required></textarea></div>
-              <div class="form-field"><label>Director</label><input type="text" id="mediaInputDirector" class="form-input" placeholder="e.g. Christopher Nolan"></div>
-              <div class="form-field"><label>Writer</label><input type="text" id="mediaInputWriter" class="form-input" placeholder="e.g. Jonathan Nolan"></div>
-              <div class="form-field form-grid-full"><label>Actors / Cast</label><input type="text" id="mediaInputActors" class="form-input" placeholder="e.g. Leonardo DiCaprio, Joseph Gordon-Levitt"></div>
               <div class="form-field"><label>Poster URL</label><input type="text" id="mediaInputPoster" class="form-input" placeholder="https://..."></div>
               <div class="form-field"><label>IMDb ID / URL</label><input type="text" id="mediaInputImdb" class="form-input" placeholder="tt1375666"></div>
               <div class="form-field form-grid-full">
@@ -2436,22 +2388,6 @@
             </div>
             <div class="pv-module-body">
               <div id="infoDesc" class="pv-synopsis-clamp"></div>
-            </div>
-          </div>
-
-          <div class="pv-module" id="infoCreditsGrid" style="display:none;">
-            <div class="pv-module-header">
-              <span class="pv-module-title"><i class="fa-solid fa-users"></i> Credits &amp; Cast</span>
-            </div>
-            <div class="pv-module-body" style="display:flex; flex-direction:column; gap:12px;">
-              <div style="display:flex; flex-wrap:wrap; gap:12px 22px;">
-                <div class="pv-fact-tile" id="infoFactDirectorTile" style="display:none;"><span class="pv-fact-title"><i class="fa-solid fa-video" style="color:var(--accent); margin-right:4px;"></i>Director</span><span class="pv-fact-value" id="infoFactDirector">-</span></div>
-                <div class="pv-fact-tile" id="infoFactWriterTile" style="display:none;"><span class="pv-fact-title"><i class="fa-solid fa-pen-nib" style="color:var(--accent); margin-right:4px;"></i>Writer</span><span class="pv-fact-value" id="infoFactWriter">-</span></div>
-              </div>
-              <div id="infoFactActorsTile" style="display:none; flex-direction:column; align-items:flex-start; gap:4px; width:100%;">
-                <span class="pv-fact-title"><i class="fa-solid fa-users" style="color:var(--accent); margin-right:4px;"></i>Top Cast</span>
-                <div id="infoFactActors" class="pv-actors-list"></div>
-              </div>
             </div>
           </div>
 
@@ -3324,28 +3260,6 @@
             return [];
           }
         },
-        async fetchCast(imdbId, title, year, type) {
-          const mtDefault = type === "TV Show" ? "tv" : "movie";
-          let mt = mtDefault, tmdbId = null;
-          if (imdbId) {
-            const found = await api.fetchTmdb(`/find/${imdbId}?external_source=imdb_id`);
-            if (found?.movie_results?.length) { mt = "movie"; tmdbId = found.movie_results[0].id; }
-            else if (found?.tv_results?.length) { mt = "tv"; tmdbId = found.tv_results[0].id; }
-          }
-          if (!tmdbId && title) {
-            const q = `/search/${mt}?query=${encodeURIComponent(title)}${extractYear(year) && mt === "movie" ? `&year=${extractYear(year)}` : ""}`;
-            const s = await api.fetchTmdb(q);
-            if (s?.results?.length) tmdbId = s.results[0].id;
-          }
-          if (!tmdbId) return [];
-          const cred = await api.fetchTmdb(`/${mt}/${tmdbId}/credits`);
-          if (!Array.isArray(cred?.cast)) return [];
-          return cred.cast.slice(0, 6).map(c => ({
-            name: c.name || "",
-            character: c.character || "",
-            profile: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : ""
-          })).filter(c => c.name);
-        },
         async fetchCollectionPoster(collectionName) {
           const clean = colDisplay(collectionName);
           if (!clean) return "";
@@ -3421,9 +3335,6 @@
           document.getElementById("mediaInputYear").value = extractYear(d.Year) || new Date().getFullYear();
           document.getElementById("mediaInputLength").value = isTv ? `${d.totalSeasons || 1} ${(Number(d.totalSeasons) || 1) === 1 ? 'Season' : 'Seasons'}` : (d.Runtime !== "N/A" ? d.Runtime : "120 mins");
           document.getElementById("mediaInputDesc").value = d.Plot !== "N/A" ? d.Plot : "";
-          document.getElementById("mediaInputDirector").value = d.Director && d.Director !== "N/A" ? d.Director : "";
-          document.getElementById("mediaInputWriter").value = d.Writer && d.Writer !== "N/A" ? d.Writer : "";
-          document.getElementById("mediaInputActors").value = d.Actors && d.Actors !== "N/A" ? d.Actors : "";
           document.getElementById("mediaInputPoster").value = d.Poster !== "N/A" ? d.Poster : "";
           document.getElementById("mediaInputImdb").value = `https://www.imdb.com/title/${d.imdbID}/`;
           if (d.Released && d.Released !== "N/A") {
@@ -4203,9 +4114,6 @@
             document.getElementById("mediaInputAge").value = editItem.age || "12A";
             document.getElementById("mediaInputScope").value = editItem.scope || "household";
             document.getElementById("mediaInputDesc").value = editItem.desc || "";
-            document.getElementById("mediaInputDirector").value = editItem.director || "";
-            document.getElementById("mediaInputWriter").value = editItem.writer || "";
-            document.getElementById("mediaInputActors").value = editItem.actors || "";
             document.getElementById("mediaInputPoster").value = editItem.poster || "";
             document.getElementById("mediaInputImdb").value = editItem.imdb || "";
             document.getElementById("mediaInputUkRelease").value = editItem.ukReleaseDate || "";
@@ -4244,9 +4152,6 @@
             age: document.getElementById("mediaInputAge").value,
             scope: document.getElementById("mediaInputScope").value,
             desc: document.getElementById("mediaInputDesc").value.trim(),
-            director: document.getElementById("mediaInputDirector").value.trim(),
-            writer: document.getElementById("mediaInputWriter").value.trim(),
-            actors: document.getElementById("mediaInputActors").value.trim(),
             poster: normalizeUrl(document.getElementById("mediaInputPoster").value),
             imdb: normalizeUrl(document.getElementById("mediaInputImdb").value),
             imdbRating: previewImdbRating || "",
@@ -4554,71 +4459,6 @@
           document.getElementById("infoAge").textContent = item.age || "12A";
           document.getElementById("infoType").textContent = item.isCollection ? "Collection" : (item.type || "Movie");
           document.getElementById("infoDesc").textContent = item.desc || (item.isCollection ? "Ordered collection." : "No synopsis available.");
-          const creditsGrid = document.getElementById("infoCreditsGrid");
-          const dirTile = document.getElementById("infoFactDirectorTile");
-          const writTile = document.getElementById("infoFactWriterTile");
-          const actTile = document.getElementById("infoFactActorsTile");
-          const applyCreditsUI = (src) => {
-            const hasDir = !src.isCollection && Boolean(src.director && src.director !== "N/A");
-            const hasWrit = !src.isCollection && Boolean(src.writer && src.writer !== "N/A");
-            const hasAct = !src.isCollection && Boolean(src.actors && src.actors !== "N/A");
-            if (dirTile) { dirTile.style.display = hasDir ? "inline-flex" : "none"; document.getElementById("infoFactDirector").textContent = hasDir ? src.director : "-"; }
-            if (writTile) { writTile.style.display = hasWrit ? "inline-flex" : "none"; document.getElementById("infoFactWriter").textContent = hasWrit ? src.writer : "-"; }
-            if (actTile) {
-              const hasCastObjs = !src.isCollection && Array.isArray(src.cast) && src.cast.length > 0;
-              actTile.style.display = (hasAct || hasCastObjs) ? "flex" : "none";
-              const actorsEl = document.getElementById("infoFactActors");
-              if (actorsEl) {
-                if (hasCastObjs) {
-                  actorsEl.innerHTML = src.cast.slice(0, 6).map(c => {
-                    const initials = String(c.name || "").split(/\s+/).map(p => p.charAt(0)).join("").slice(0, 2).toUpperCase();
-                    const avatar = c.profile
-                      ? `<img class="pv-actor-photo" src="${esc(c.profile)}" alt="${esc(c.name)}" loading="lazy" onerror="this.outerHTML='<span class=&quot;pv-actor-avatar&quot; style=&quot;width:64px;height:64px;font-size:18px;&quot;>${esc(initials)}</span>'">`
-                      : `<span class="pv-actor-avatar" style="width:64px;height:64px;font-size:18px;">${esc(initials)}</span>`;
-                    return `<span class="pv-actor-card">${avatar}<span class="pv-actor-meta"><span class="pv-actor-name">${esc(c.name)}</span>${c.character ? `<span class="pv-actor-role">${esc(c.character)}</span>` : ""}</span></span>`;
-                  }).join("");
-                } else if (hasAct) {
-                  actorsEl.innerHTML = String(src.actors).split(",").map(a => a.trim()).filter(Boolean).slice(0, 6).map(name => {
-                    const initials = name.split(/\s+/).map(p => p.charAt(0)).join("").slice(0, 2).toUpperCase();
-                    return `<span class="pv-actor-chip"><span class="pv-actor-avatar">${esc(initials)}</span>${esc(name)}</span>`;
-                  }).join("");
-                } else {
-                  actorsEl.innerHTML = "";
-                }
-              }
-            }
-            if (creditsGrid) creditsGrid.style.display = (hasDir || hasWrit || hasAct || (!src.isCollection && Array.isArray(src.cast) && src.cast.length > 0)) ? "flex" : "none";
-          };
-          applyCreditsUI(item);
-          if (!item.isCollection && !(Array.isArray(item.cast) && item.cast.length) && item.title) {
-            api.fetchCast(extractImdbId(item.imdb), item.title, item.year, item.type).then(castList => {
-              if (!castList.length) return;
-              item.cast = castList;
-              const stored = findItemById(item.id);
-              if (stored && stored !== item) stored.cast = castList;
-              saveLocal(false, true);
-              applyCreditsUI(item);
-            }).catch(() => {});
-          }
-          if (!item.isCollection && !item.director && !item.writer && !item.actors && item.title) {
-            const imdb = extractImdbId(item.imdb);
-            const qs = imdb ? `i=${encodeURIComponent(imdb)}` : `t=${encodeURIComponent(item.title)}${extractYear(item.year) ? `&y=${encodeURIComponent(extractYear(item.year))}` : ""}`;
-            api.fetchOmdb(qs).then(d => {
-              if (!d || d.Response !== "True") return;
-              const stored = findItemById(item.id);
-              const patch = {
-                director: d.Director && d.Director !== "N/A" ? d.Director : "",
-                writer: d.Writer && d.Writer !== "N/A" ? d.Writer : "",
-                actors: d.Actors && d.Actors !== "N/A" ? d.Actors : ""
-              };
-              if (!patch.director && !patch.writer && !patch.actors) return;
-              Object.assign(item, patch);
-              if (stored && stored !== item) Object.assign(stored, patch);
-              saveLocal(false, true);
-              applyCreditsUI(item);
-              render.library(); render.personalLibrary(); render.watched();
-            }).catch(() => {});
-          }
           document.getElementById("infoGenres").innerHTML = (Array.isArray(item.genres) ? item.genres : []).map(g => `<span class="pv-genre-pill">${esc(g)}</span>`).join("");
           document.getElementById("infoPlatformsList").innerHTML = platformBadgesHTML(item.platforms) || `<span style="font-size:12px;color:#93a0b5;">No platforms tagged</span>`;
           document.getElementById("infoJustWatchLink").href = `https://www.justwatch.com/${getRegion().jw}/search?q=${encodeURIComponent(item.title)}`;
@@ -4960,9 +4800,6 @@
               cur.year = extractYear(res.Year);
               cur.length = cur.type === "TV Show" ? `${res.totalSeasons || 1} ${(Number(res.totalSeasons) || 1) === 1 ? "Season" : "Seasons"}` : (res.Runtime !== "N/A" ? res.Runtime : "120 mins");
               cur.desc = res.Plot !== "N/A" ? res.Plot : "";
-              cur.director = res.Director && res.Director !== "N/A" ? res.Director : "";
-              cur.writer = res.Writer && res.Writer !== "N/A" ? res.Writer : "";
-              cur.actors = res.Actors && res.Actors !== "N/A" ? res.Actors : "";
               cur.poster = res.Poster !== "N/A" ? res.Poster : "";
               cur.imdb = res.imdbID ? `https://www.imdb.com/title/${res.imdbID}/` : "";
               cur.genres = res.Genre !== "N/A" ? res.Genre.split(",").map(normalizeGenre) : ["Drama"];
@@ -5000,7 +4837,7 @@
           } catch { return ui.toast("Could not parse file.", "error"); }
           importer.drafts = lines.map(s => s.replace(/^["'\s\d.\-*]+|["'\s]+$/g, "").trim()).filter(Boolean).map(title => ({
             title, type: "Movie", year: "", length: "120 mins", age: "12A", collection: "",
-            desc: "", director: "", writer: "", actors: "", poster: "", imdb: "", ukReleaseDate: "", rating: 8, genres: ["Drama"], platforms: [], _metaReady: false
+            desc: "", poster: "", imdb: "", ukReleaseDate: "", rating: 8, genres: ["Drama"], platforms: [], _metaReady: false
           }));
           importer.idx = importer.drafts.length ? 0 : -1;
           importer.added = 0;
@@ -5014,9 +4851,6 @@
               d.year = extractYear(res.Year);
               d.length = d.type === "TV Show" ? `${res.totalSeasons || 1} ${(Number(res.totalSeasons) || 1) === 1 ? "Season" : "Seasons"}` : (res.Runtime !== "N/A" ? res.Runtime : "120 mins");
               d.desc = res.Plot !== "N/A" ? res.Plot : "";
-              d.director = res.Director && res.Director !== "N/A" ? res.Director : "";
-              d.writer = res.Writer && res.Writer !== "N/A" ? res.Writer : "";
-              d.actors = res.Actors && res.Actors !== "N/A" ? res.Actors : "";
               d.poster = res.Poster !== "N/A" ? res.Poster : "";
               d.imdb = res.imdbID ? `https://www.imdb.com/title/${res.imdbID}/` : "";
               d.genres = res.Genre !== "N/A" ? res.Genre.split(",").map(normalizeGenre) : ["Drama"];
@@ -5042,9 +4876,6 @@
             scope,
             collection: colDisplay(d.collection || ""),
             desc: String(d.desc || `Imported: ${d.title}`).trim(),
-            director: String(d.director || "").trim(),
-            writer: String(d.writer || "").trim(),
-            actors: String(d.actors || "").trim(),
             poster: normalizeUrl(d.poster || ""),
             imdb: normalizeUrl(d.imdb || ""),
             genres: Array.isArray(d.genres) && d.genres.length ? [...d.genres] : ["Drama"],
@@ -6258,8 +6089,6 @@
               <div class="media-meta-row"><span>${esc(dateMeta)}</span><span>${esc(item.length || "")}</span></div>
               ${grimm}
               <div class="media-genres">${esc(Array.isArray(item.genres) ? item.genres.join(", ") : (item.genres || ""))}</div>
-              ${(item.director && item.director !== "N/A") ? `<div class="media-genres" style="margin-top:2px; color:var(--text-main); opacity:0.85;"><i class="fa-solid fa-video" style="font-size:9px; color:var(--accent); margin-right:3px;"></i>${esc(item.director)}</div>` : ""}
-              ${(item.actors && item.actors !== "N/A") ? `<div class="media-genres" style="margin-top:1px; opacity:0.8;"><i class="fa-solid fa-user-group" style="font-size:9px; color:var(--text-muted); margin-right:3px;"></i>${esc(item.actors)}</div>` : ""}
               ${platformBadgesHTML(item.platforms)}
             </div>
             <div class="card-actions-overlay" onclick="event.stopPropagation()">${actions}</div>
