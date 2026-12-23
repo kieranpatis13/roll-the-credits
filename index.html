@@ -2233,11 +2233,11 @@
             <span id="imdbSearchLiveStatus" style="color:var(--text-muted);"></span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="imdbSearchInput" class="form-input" style="flex:2; min-width:180px;" placeholder="Title or IMDb ID (e.g. tt1375666)" oninput="RTC.api.searchTitles(this.value, 1)">
+            <input type="text" id="imdbSearchInput" class="form-input" style="flex:2; min-width:180px;" placeholder="Title or IMDb ID (e.g. tt1375666)" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" oninput="RTC.api.searchTitles(this.value, 1)">
             <select id="imdbSearchTypeFilter" class="form-select" style="flex:1; min-width:110px;" onchange="RTC.api.searchTitles(document.getElementById('imdbSearchInput').value, 1)">
               <option value="">All Types</option><option value="movie">Movies</option><option value="series">TV Shows</option>
             </select>
-            <input type="number" id="imdbSearchYearFilter" class="form-input" style="width:90px;" placeholder="Year" oninput="RTC.api.searchTitles(document.getElementById('imdbSearchInput').value, 1)">
+            <input type="number" id="imdbSearchYearFilter" class="form-input" style="width:90px;" placeholder="Year" autocomplete="off" data-lpignore="true" oninput="RTC.api.searchTitles(document.getElementById('imdbSearchInput').value, 1)">
           </div>
           <div id="imdbSearchDropdown" class="dropdown-menu" style="left:14px; right:14px; width:auto; max-height:260px; overflow-y:auto;"></div>
         </div>
@@ -2263,7 +2263,7 @@
           </div>
         </div>
 
-        <form id="addMediaForm" onsubmit="RTC.media.saveForm(event)" oninput="RTC.media.updatePreview()" onchange="RTC.media.updatePreview()" style="display:flex; flex-direction:column; gap:12px;">
+        <form id="addMediaForm" autocomplete="off" onsubmit="RTC.media.saveForm(event)" oninput="RTC.media.updatePreview()" onchange="RTC.media.updatePreview()" style="display:flex; flex-direction:column; gap:12px;">
           <div id="mediaDestinationCard" class="add-media-section-card">
             <h4 class="add-media-section-heading"><i class="fa-solid fa-folder-plus"></i> Add To</h4>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
@@ -6588,6 +6588,16 @@
       // --- 9.14 BOOTSTRAP & GLOBAL LISTENERS ---
       async function init() {
         setTimeout(ui.dismissSplash, 2400);
+        // Suppress native browser autocomplete/history popups on search & form fields
+        document.querySelectorAll('input[type="text"], input[type="search"], input[type="number"], input[type="url"], textarea').forEach(el => {
+          if (el.id === "authEmail" || el.id === "authPassword") return;
+          el.setAttribute("autocomplete", "new-password");
+          el.setAttribute("autocorrect", "off");
+          el.setAttribute("autocapitalize", "off");
+          el.setAttribute("spellcheck", "false");
+          el.setAttribute("data-lpignore", "true");
+          el.setAttribute("data-form-type", "other");
+        });
         document.addEventListener("click", () => ui.closeMenus());
         document.addEventListener("keydown", e => {
           if (e.key === "Escape") { ui.closeMenus(); ui.closeLightbox(); document.querySelectorAll(".modal-overlay.open").forEach(m => { if (m.id !== "supabaseAuthOverlay") m.classList.remove("open"); }); }
