@@ -6589,14 +6589,23 @@
       async function init() {
         setTimeout(ui.dismissSplash, 2400);
         // Suppress native browser autocomplete/history popups on search & form fields
-        document.querySelectorAll('input[type="text"], input[type="search"], input[type="number"], input[type="url"], textarea').forEach(el => {
+        document.querySelectorAll('input[type="text"], input[type="search"], input[type="number"], input[type="url"], textarea').forEach((el, idx) => {
           if (el.id === "authEmail" || el.id === "authPassword") return;
-          el.setAttribute("autocomplete", "new-password");
+          el.setAttribute("autocomplete", "off");
           el.setAttribute("autocorrect", "off");
           el.setAttribute("autocapitalize", "off");
           el.setAttribute("spellcheck", "false");
           el.setAttribute("data-lpignore", "true");
           el.setAttribute("data-form-type", "other");
+          if (!el.name) el.setAttribute("name", `rtc_field_${idx}_${Date.now().toString(36)}`);
+          // Browser history popups are suppressed when an input starts readonly and unlocks on interaction
+          if (!el.readOnly && (el.id === "imdbSearchInput" || /search/i.test(el.id))) {
+            el.readOnly = true;
+            const unlock = () => { el.readOnly = false; };
+            el.addEventListener("focus", unlock, { once: true });
+            el.addEventListener("pointerdown", unlock, { once: true });
+            el.addEventListener("blur", () => { el.readOnly = true; });
+          }
         });
         document.addEventListener("click", () => ui.closeMenus());
         document.addEventListener("keydown", e => {
