@@ -1798,23 +1798,10 @@
                   </div>
                 </div>
                 <div class="form-field form-grid-full">
-                <label><i class="fa-solid fa-film" style="color:var(--accent);"></i> Top 5 Favourite Movies</label>
-                <div style="display:grid; gap:8px;">
-                  <div style="position:relative;"><input type="text" id="profileFavMovie1" class="form-input" style="width:100%;" placeholder="Favourite Movie 1" oninput="RTC.profile.searchFav(this.value,'profileFavMovie1','movie')"><div id="profileFavMovie1-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavMovie2" class="form-input" style="width:100%;" placeholder="Favourite Movie 2" oninput="RTC.profile.searchFav(this.value,'profileFavMovie2','movie')"><div id="profileFavMovie2-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavMovie3" class="form-input" style="width:100%;" placeholder="Favourite Movie 3" oninput="RTC.profile.searchFav(this.value,'profileFavMovie3','movie')"><div id="profileFavMovie3-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavMovie4" class="form-input" style="width:100%;" placeholder="Favourite Movie 4" oninput="RTC.profile.searchFav(this.value,'profileFavMovie4','movie')"><div id="profileFavMovie4-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavMovie5" class="form-input" style="width:100%;" placeholder="Favourite Movie 5" oninput="RTC.profile.searchFav(this.value,'profileFavMovie5','movie')"><div id="profileFavMovie5-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                </div>
-              </div>
-              <div class="form-field form-grid-full">
-                <label><i class="fa-solid fa-tv" style="color:var(--accent);"></i> Top 5 Favourite TV Shows</label>
-                <div style="display:grid; gap:8px;">
-                  <div style="position:relative;"><input type="text" id="profileFavShow1" class="form-input" style="width:100%;" placeholder="Favourite TV Show 1" oninput="RTC.profile.searchFav(this.value,'profileFavShow1','series')"><div id="profileFavShow1-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavShow2" class="form-input" style="width:100%;" placeholder="Favourite TV Show 2" oninput="RTC.profile.searchFav(this.value,'profileFavShow2','series')"><div id="profileFavShow2-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavShow3" class="form-input" style="width:100%;" placeholder="Favourite TV Show 3" oninput="RTC.profile.searchFav(this.value,'profileFavShow3','series')"><div id="profileFavShow3-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavShow4" class="form-input" style="width:100%;" placeholder="Favourite TV Show 4" oninput="RTC.profile.searchFav(this.value,'profileFavShow4','series')"><div id="profileFavShow4-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
-                  <div style="position:relative;"><input type="text" id="profileFavShow5" class="form-input" style="width:100%;" placeholder="Favourite TV Show 5" oninput="RTC.profile.searchFav(this.value,'profileFavShow5','series')"><div id="profileFavShow5-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <label for="challengeEndGoalSelect"><i class="fa-solid fa-trophy" style="color:var(--gold);"></i> End Goal Release (Optional)</label>
+                  <select id="challengeEndGoalSelect" class="form-select" onchange="RTC.challenge.setEndGoal(this.value)">
+                    <option value="">None (Custom End Date)</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -1945,29 +1932,23 @@
               <div class="form-field"><label for="profileInputName">Profile Name</label><input type="text" id="profileInputName" class="form-input" required oninput="RTC.profile.updateAvatarPreview()"></div>
               <div class="form-field"><label for="profileInputHousehold">Household Group</label><input type="text" id="profileInputHousehold" class="form-input" required value="Main Household"></div>
               <div class="form-field form-grid-full">
-                <label>Accent Color</label>
-                <div class="color-swatch-list">
-                  <div class="color-swatch" style="background:#00b0ff;" data-color="#00b0ff" onclick="RTC.profile.selectColor('#00b0ff')"></div>
-                  <div class="color-swatch" style="background:#e50914;" data-color="#e50914" onclick="RTC.profile.selectColor('#e50914')"></div>
-                  <div class="color-swatch" style="background:#00e676;" data-color="#00e676" onclick="RTC.profile.selectColor('#00e676')"></div>
-                  <div class="color-swatch" style="background:#ff9100;" data-color="#ff9100" onclick="RTC.profile.selectColor('#ff9100')"></div>
-                  <div class="color-swatch" style="background:#d500f9;" data-color="#d500f9" onclick="RTC.profile.selectColor('#d500f9')"></div>
-                </div>
-              </div>
-              <div class="form-field form-grid-full">
-                <label><i class="fa-solid fa-film" style="color:var(--accent);"></i> Top 3 Favourite Movies</label>
+                <label><i class="fa-solid fa-film" style="color:var(--accent);"></i> Top 5 Favourite Movies</label>
                 <div style="display:grid; gap:8px;">
                   <div style="position:relative;"><input type="text" id="profileFavMovie1" class="form-input" style="width:100%;" placeholder="Favourite Movie 1" oninput="RTC.profile.searchFav(this.value,'profileFavMovie1','movie')"><div id="profileFavMovie1-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
                   <div style="position:relative;"><input type="text" id="profileFavMovie2" class="form-input" style="width:100%;" placeholder="Favourite Movie 2" oninput="RTC.profile.searchFav(this.value,'profileFavMovie2','movie')"><div id="profileFavMovie2-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
                   <div style="position:relative;"><input type="text" id="profileFavMovie3" class="form-input" style="width:100%;" placeholder="Favourite Movie 3" oninput="RTC.profile.searchFav(this.value,'profileFavMovie3','movie')"><div id="profileFavMovie3-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <div style="position:relative;"><input type="text" id="profileFavMovie4" class="form-input" style="width:100%;" placeholder="Favourite Movie 4" oninput="RTC.profile.searchFav(this.value,'profileFavMovie4','movie')"><div id="profileFavMovie4-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <div style="position:relative;"><input type="text" id="profileFavMovie5" class="form-input" style="width:100%;" placeholder="Favourite Movie 5" oninput="RTC.profile.searchFav(this.value,'profileFavMovie5','movie')"><div id="profileFavMovie5-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
                 </div>
               </div>
               <div class="form-field form-grid-full">
-                <label><i class="fa-solid fa-tv" style="color:var(--accent);"></i> Top 3 Favourite TV Shows</label>
+                <label><i class="fa-solid fa-tv" style="color:var(--accent);"></i> Top 5 Favourite TV Shows</label>
                 <div style="display:grid; gap:8px;">
                   <div style="position:relative;"><input type="text" id="profileFavShow1" class="form-input" style="width:100%;" placeholder="Favourite TV Show 1" oninput="RTC.profile.searchFav(this.value,'profileFavShow1','series')"><div id="profileFavShow1-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
                   <div style="position:relative;"><input type="text" id="profileFavShow2" class="form-input" style="width:100%;" placeholder="Favourite TV Show 2" oninput="RTC.profile.searchFav(this.value,'profileFavShow2','series')"><div id="profileFavShow2-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
                   <div style="position:relative;"><input type="text" id="profileFavShow3" class="form-input" style="width:100%;" placeholder="Favourite TV Show 3" oninput="RTC.profile.searchFav(this.value,'profileFavShow3','series')"><div id="profileFavShow3-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <div style="position:relative;"><input type="text" id="profileFavShow4" class="form-input" style="width:100%;" placeholder="Favourite TV Show 4" oninput="RTC.profile.searchFav(this.value,'profileFavShow4','series')"><div id="profileFavShow4-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
+                  <div style="position:relative;"><input type="text" id="profileFavShow5" class="form-input" style="width:100%;" placeholder="Favourite TV Show 5" oninput="RTC.profile.searchFav(this.value,'profileFavShow5','series')"><div id="profileFavShow5-suggestions" class="dropdown-menu" style="width:100%; max-height:180px; overflow-y:auto;"></div></div>
                 </div>
               </div>
               <div class="form-field form-grid-full" style="display:flex; flex-direction:row; justify-content:space-between; align-items:center; gap:10px; margin-top:8px;">
