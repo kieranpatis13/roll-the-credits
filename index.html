@@ -1009,6 +1009,83 @@
     .add-media-preview-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--text-muted); }
     .add-media-preview-pill { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 2px 7px; font-weight: 700; color: var(--text-main); }
     .add-media-preview-desc { font-size: 12px; color: var(--text-muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .prefill-block {
+      position: relative;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--r-md);
+      padding: 14px;
+    }
+    .add-media-section-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    :root[data-theme="light"] .add-media-section-card {
+      background: rgba(20, 24, 33, 0.03);
+    }
+    .add-media-section-heading {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+    .add-media-section-heading i { color: var(--accent); }
+    .add-media-preview-card {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .add-media-preview-poster {
+      width: 82px;
+      height: 122px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      background: #0b0d12;
+      cursor: zoom-in;
+      box-shadow: var(--shadow-sm);
+    }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: var(--ease-fast);
+    }
+    .checkbox-label:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--accent-border);
+    }
+    .checkbox-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
     .genre-picker-box { background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
     .genre-selected-chips, .genre-preset-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .genre-selected-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-main); font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: var(--r-full); }
@@ -2427,6 +2504,49 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="RTC.modals.close('bulkCollectionModal')">Cancel</button>
         <button type="button" class="btn btn-primary" onclick="RTC.bulk.applyCollection()">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT COLLECTION -->
+  <div class="modal-overlay" id="editCollectionModal">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-layer-group" style="color:var(--accent);"></i> Edit Collection</h3>
+        <button type="button" class="btn-close-modal" onclick="RTC.modals.close('editCollectionModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; gap:14px; align-items:flex-start;">
+          <img id="editCollectionPosterPreview" src="" alt="Collection Poster" onerror="handlePosterError(this)" style="width:76px; height:114px; object-fit:cover; border-radius:8px; border:1px solid var(--border-strong); background:#0b0d12; flex-shrink:0;">
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:10px;">
+            <div class="form-field">
+              <label for="editCollectionNameInput">Collection Name</label>
+              <input type="text" id="editCollectionNameInput" class="form-input" placeholder="e.g. Harry Potter">
+            </div>
+            <div class="form-field">
+              <label for="editCollectionScopeSelect">Visibility</label>
+              <select id="editCollectionScopeSelect" class="form-select">
+                <option value="household">Household (Shared)</option>
+                <option value="private">Private (Just Me)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="editCollectionPosterInput">Custom Collection Poster URL</label>
+          <input type="text" id="editCollectionPosterInput" class="form-input" placeholder="https://..." oninput="RTC.media.updateCollectionPosterPreview()">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <button type="button" class="btn btn-accent" id="btnFetchCollectionPoster" style="height:34px; font-size:12px; flex:1;" onclick="RTC.media.autoFetchCollectionPoster()"><i class="fa-solid fa-wand-magic-sparkles"></i> Fetch Poster (TMDB / TPDB)</button>
+            <button type="button" class="btn btn-secondary" style="height:34px; font-size:12px;" onclick="RTC.media.clearCollectionPoster()">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" class="btn btn-danger-soft" onclick="RTC.media.ungroupCollection()"><i class="fa-solid fa-link-slash"></i> Ungroup</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" onclick="RTC.modals.close('editCollectionModal')">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="RTC.media.saveCollectionRename()">Save Collection</button>
+        </div>
       </div>
     </div>
   </div>
