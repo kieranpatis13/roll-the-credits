@@ -6451,15 +6451,17 @@
 
           const consolidated = getConsolidatedWatched();
           const items = scope === "me"
-            ? (ap ? (ap.watched || []).map(w => {
-                const r = Number(w.rating) || Number(w.ratingsByProfile?.[String(ap.id)]?.rating) || 0;
-                return { ...w, _avgRating: r, _ratedCount: r > 0 ? 1 : 0 };
-              }) : [])
-            : consolidated;
+            ? (ap ? (ap.watched || [])
+                .filter(w => (w.scope || "household") === "private")
+                .map(w => {
+                  const r = Number(w.rating) || Number(w.ratingsByProfile?.[String(ap.id)]?.rating) || 0;
+                  return { ...w, _avgRating: r, _ratedCount: r > 0 ? 1 : 0 };
+                }) : [])
+            : consolidated.filter(w => w.hasHouseholdScope);
 
           const backlogItems = scope === "me"
-            ? (ap ? (ap.library || []) : [])
-            : getHouseholdLibrary();
+            ? (ap ? (ap.library || []).filter(i => (i.scope || "household") === "private") : [])
+            : getHouseholdLibrary().filter(i => (i.scope || "household") === "household");
 
           document.getElementById("insightsTotalWatched").textContent = String(items.length);
           const rated = items.filter(i => (Number(i._avgRating) || 0) > 0);
