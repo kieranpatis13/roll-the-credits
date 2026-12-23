@@ -2519,6 +2519,32 @@
     </div>
   </div>
 
+  <!-- MODAL: RATE / EDIT RATING -->
+  <div class="modal-overlay" id="rateMediaModal">
+    <div class="modal-card" style="max-width:460px; text-align:center;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="rateModalTitle"><i class="fa-solid fa-star" style="color:var(--gold);"></i> Rate Title</h3>
+        <button type="button" class="btn-close-modal" onclick="RTC.modals.close('rateMediaModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+        <h4 id="rateTitleHeadline" style="font-size:17px; font-weight:800; color:var(--text-main);">Title</h4>
+        <div id="rateNumericPreview" style="font-size:20px; font-weight:800; color:var(--gold);">10 / 10 ★</div>
+        <div id="starContainer" class="rating-container"></div>
+        <div class="form-field" style="text-align:left; margin-top:4px;">
+          <label for="rateInputScope">Visibility</label>
+          <select id="rateInputScope" class="form-select">
+            <option value="household">Household (Shared)</option>
+            <option value="private">Private (Just Me)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button type="button" class="btn btn-secondary" onclick="RTC.modals.close('rateMediaModal')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="RTC.media.confirmMarkWatched()"><i class="fa-solid fa-circle-check"></i> Save Rating</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Poster Lightbox -->
   <div id="posterLightboxOverlay" class="poster-lightbox-overlay" onclick="RTC.ui.closeLightbox()">
     <div class="poster-lightbox-content" onclick="event.stopPropagation()">
@@ -4403,10 +4429,15 @@
       // --- 9.9 MODALS (INFO, RATE, CONFIRM) ---
       const modals = {
         close(id) { document.getElementById(id)?.classList.remove("open"); },
-        openRate(id) {
+        openRate(id, isEdit = false) {
           const item = findItemById(id);
           if (!item) return;
-          state.pendingWatchedId = id; state.selectedRating = 10;
+          const ap = activeProfile();
+          const existingRating = (ap && item.ratingsByProfile?.[String(ap.id)]?.rating) || item.rating || 10;
+          state.pendingWatchedId = id;
+          state.selectedRating = Number(existingRating) > 0 ? Number(existingRating) : 10;
+          const titleEl = document.getElementById("rateModalTitle");
+          if (titleEl) titleEl.innerHTML = isEdit ? `<i class="fa-solid fa-star" style="color:var(--gold);"></i> Edit Rating` : `<i class="fa-solid fa-star" style="color:var(--gold);"></i> Rate Title`;
           document.getElementById("rateTitleHeadline").textContent = item.title;
           document.getElementById("rateInputScope").value = item.scope || "household";
           modals.renderRateStars();
@@ -4619,7 +4650,17 @@
               actionBtn.onclick = () => { modals.close("infoMediaModal"); modals.confirmDelete(item.id, item.title); };
               moveBtn.style.display = "inline-flex"; moveBtn.onclick = () => { modals.close("infoMediaModal"); media.moveToBacklog(item.id); };
               rewatchBtn.style.display = "inline-flex"; rewatchBtn.onclick = () => media.toggleRewatch(item.id);
+              const rateEditBtn = document.createElement("button");
+              rateEditBtn.type = "button";
+              rateEditBtn.className = "pv-circle-btn";
+              rateEditBtn.title = "Edit Rating";
+              rateEditBtn.innerHTML = `<i class="fa-solid fa-star" style="color:var(--gold);"></i>`;
+              rateEditBtn.onclick = () => { modals.close("infoMediaModal"); modals.openRate(item.id, true); };
+              editBtn.parentElement?.querySelector(".pv-edit-rating-btn")?.remove();
+              rateEditBtn.classList.add("pv-edit-rating-btn");
+              editBtn.parentElement?.insertBefore(rateEditBtn, editBtn);
             } else {
+              editBtn.parentElement?.querySelector(".pv-edit-rating-btn")?.remove();
               actionBtn.className = "pv-primary-cta"; actionBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Mark Watched`;
               actionBtn.onclick = () => { modals.close("infoMediaModal"); modals.openRate(item.id); };
               moveBtn.style.display = "none"; rewatchBtn.style.display = "none";
@@ -6060,9 +6101,10 @@
             <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.modals.confirmDelete(${item.id}, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})"><i class="fa-solid fa-trash-can"></i></button>`;
         } else if (isWatched) {
           actions = `
-            <button type="button" class="btn-card-action" onclick="RTC.media.moveToBacklog(${item.id})"><i class="fa-solid fa-rotate-left"></i> Backlog</button>
-            <button type="button" class="btn-card-action btn-icon" onclick="RTC.media.toggleRewatch(${item.id})"><i class="fa-solid fa-book-bookmark"></i></button>
-            <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.modals.confirmDelete(${item.id}, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})"><i class="fa-solid fa-trash-can"></i></button>`;
+            <button type="button" class="btn-card-action" onclick="RTC.modals.openRate(${item.id}, true)" title="Edit Rating"><i class="fa-solid fa-star" style="color:var(--gold);"></i> Rate</button>
+            <button type="button" class="btn-card-action btn-icon" onclick="RTC.media.moveToBacklog(${item.id})" title="Move to Backlog"><i class="fa-solid fa-rotate-left"></i></button>
+            <button type="button" class="btn-card-action btn-icon" onclick="RTC.media.toggleRewatch(${item.id})" title="Toggle Rewatch"><i class="fa-solid fa-book-bookmark"></i></button>
+            <button type="button" class="btn-card-action btn-icon" style="color:#ff6b6b;" onclick="RTC.modals.confirmDelete(${item.id}, ${JSON.stringify(item.title).replace(/"/g, '&quot;')})" title="Delete"><i class="fa-solid fa-trash-can"></i></button>`;
         } else {
           actions = `
             <button type="button" class="btn-card-action btn-mark-watched" onclick="RTC.modals.openRate(${item.id})"><i class="fa-solid fa-check"></i> Watched</button>
