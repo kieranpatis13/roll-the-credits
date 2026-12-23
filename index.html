@@ -6602,8 +6602,8 @@
           if (!el.readOnly && (el.id === "imdbSearchInput" || /search/i.test(el.id))) {
             el.readOnly = true;
             const unlock = () => { el.readOnly = false; };
-            el.addEventListener("focus", unlock, { once: true });
-            el.addEventListener("pointerdown", unlock, { once: true });
+            el.addEventListener("focus", unlock);
+            el.addEventListener("pointerdown", unlock);
             el.addEventListener("blur", () => { el.readOnly = true; });
           }
         });
