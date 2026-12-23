@@ -6598,14 +6598,6 @@
           el.setAttribute("data-lpignore", "true");
           el.setAttribute("data-form-type", "other");
           if (!el.name) el.setAttribute("name", `rtc_field_${idx}_${Date.now().toString(36)}`);
-          // Browser history popups are suppressed when an input starts readonly and unlocks on interaction
-          if (!el.readOnly && (el.id === "imdbSearchInput" || /search/i.test(el.id))) {
-            el.readOnly = true;
-            const unlock = () => { el.readOnly = false; };
-            el.addEventListener("focus", unlock);
-            el.addEventListener("pointerdown", unlock);
-            el.addEventListener("blur", () => { el.readOnly = true; });
-          }
         });
         document.addEventListener("click", () => ui.closeMenus());
         document.addEventListener("keydown", e => {
