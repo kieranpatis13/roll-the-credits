@@ -2223,6 +2223,12 @@
       <button type="button" class="mobile-nav-btn" data-view="watched" onclick="RTC.ui.switchView('watched')">
         <i class="fa-solid fa-circle-check"></i><span>Watched</span>
       </button>
+      <button type="button" class="mobile-nav-btn" data-view="upcoming" onclick="RTC.ui.switchView('upcoming')">
+        <i class="fa-solid fa-calendar-plus"></i><span>Upcoming</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" id="mobileNavChallenge" data-view="challenge" onclick="RTC.ui.switchView('challenge')" style="display:none;">
+        <i class="fa-solid fa-flag-checkered"></i><span>Challenge</span>
+      </button>
       <button type="button" class="mobile-nav-btn" data-view="profile" onclick="RTC.ui.switchView('profile')">
         <i class="fa-solid fa-user"></i><span>Profile</span>
       </button>
@@ -3228,6 +3234,8 @@
           document.getElementById("btnThemeLight")?.classList.toggle("active", state.settingsTheme === "light");
           const chTab = document.getElementById("navTabChallenge");
           if (chTab) chTab.style.display = state.settingsShowChallengeTab ? "inline-flex" : "none";
+          const mobChTab = document.getElementById("mobileNavChallenge");
+          if (mobChTab) mobChTab.style.display = state.settingsShowChallengeTab ? "flex" : "none";
           document.getElementById("grimmlockHeaderBadge")?.classList.toggle("active", Boolean(state.settingsGrimmlockView));
           const grimmActiveBadge = document.getElementById("grimmlockActiveDragonBadge");
           if (grimmActiveBadge) grimmActiveBadge.style.display = state.settingsGrimmlockView ? "inline" : "none";
@@ -3776,7 +3784,7 @@
               const { error: hhErr } = await withTimeout(
                 supabase.from("shared_households").upsert({
                   invite_code: state.sharedHouseholdCode, household_name: ap?.household || "Main Household",
-                  profiles: householdMembers(), media_transitions: state.mediaTransitions || {}, updated_at: new Date().toISOString()
+                  profiles: householdMembers(), updated_at: new Date().toISOString()
                 }, { onConflict: "invite_code" })
               );
               if (hhErr && /does not exist|schema cache/i.test(hhErr.message || "")) isSharedTableAvailable = false;
@@ -3794,7 +3802,7 @@
             if (error) throw error;
             if (data?.payload) sync.applyPayload(data.payload);
             if (state.sharedHouseholdCode && isSharedTableAvailable !== false) {
-              const { data: hh } = await supabase.from("shared_households").select("profiles, media_transitions").eq("invite_code", state.sharedHouseholdCode).maybeSingle();
+              const { data: hh } = await supabase.from("shared_households").select("profiles").eq("invite_code", state.sharedHouseholdCode).maybeSingle();
               if (hh?.profiles) {
                 state.profiles = mergeProfiles(state.profiles, hh.profiles, state.deletedProfileIds);
                 saveLocal(true);
@@ -3936,7 +3944,6 @@
                 invite_code: state.sharedHouseholdCode,
                 household_name: ap.household || "Main Household",
                 profiles: householdMembers(),
-                media_transitions: state.mediaTransitions || {},
                 updated_at: new Date().toISOString()
               }, { onConflict: "invite_code" })
             );
