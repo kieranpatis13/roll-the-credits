@@ -1455,6 +1455,7 @@
             <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.ui.switchView('insights');"><i class="fa-solid fa-chart-pie"></i> Household Insights</div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.ui.switchView('profile');"><i class="fa-solid fa-id-badge" style="color:var(--accent);"></i> My Profile</div>
+            <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.onboarding.open(true);"><i class="fa-solid fa-compass" style="color:var(--accent);"></i> Welcome Guide</div>
             <div class="dropdown-item" onclick="RTC.ui.closeMenus(); RTC.ui.switchView('settings');"><i class="fa-solid fa-gear"></i> System Settings</div>
           </div>
         </div>
@@ -2078,6 +2079,7 @@
               <h4 class="add-media-section-heading" style="color:#ff5c5c;"><i class="fa-solid fa-triangle-exclamation"></i> Backup &amp; Danger Zone</h4>
               <input type="file" id="importBackupFileInput" accept=".json,application/json" style="display:none;" onchange="RTC.settings.handleImportBackup(event)">
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="RTC.onboarding.open(true)"><i class="fa-solid fa-compass"></i> Replay Welcome Guide</button>
                 <button type="button" class="btn btn-secondary" style="flex:1;" onclick="RTC.settings.exportBackup()"><i class="fa-solid fa-download"></i> Export Backup</button>
                 <button type="button" class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('importBackupFileInput').click()"><i class="fa-solid fa-upload"></i> Import Backup</button>
                 <button type="button" class="btn btn-primary" style="flex:1;" onclick="RTC.modals.confirmResetHousehold()"><i class="fa-solid fa-trash-arrow-up"></i> Reset Database</button>
@@ -2583,6 +2585,30 @@
     </div>
   </div>
 
+  <!-- MODAL: FIRST-TIME WELCOME GUIDE -->
+  <div class="modal-overlay" id="onboardingModal">
+    <div class="modal-card" style="max-width:520px; text-align:center;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-clapperboard" style="color:var(--brand);"></i> Welcome to Roll the Credits</h3>
+        <button type="button" class="btn-close-modal" onclick="RTC.onboarding.finish()">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:26px 24px;">
+        <div id="onboardingStepIcon" style="width:68px; height:68px; border-radius:20px; background:var(--accent-soft); border:1px solid var(--accent-border); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:28px;"></div>
+        <div id="onboardingStepKicker" style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:var(--accent);">Step 1 of 4</div>
+        <h4 id="onboardingStepTitle" style="font-size:20px; font-weight:800; color:var(--text-main);"></h4>
+        <p id="onboardingStepDesc" style="font-size:13.5px; line-height:1.55; color:var(--text-muted); max-width:410px;"></p>
+        <div id="onboardingStepDots" style="display:flex; gap:7px; margin-top:4px;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" class="btn btn-secondary" onclick="RTC.onboarding.finish()">Skip</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="btnOnboardingPrev" onclick="RTC.onboarding.prev()">Back</button>
+          <button type="button" class="btn btn-primary" id="btnOnboardingNext" onclick="RTC.onboarding.next()">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" style="position:fixed; bottom:62px; right:20px; z-index:10000; display:flex; flex-direction:column; gap:8px; pointer-events:none;"></div>
 
@@ -2619,6 +2645,7 @@
       const freshState = () => ({
         profiles: [], activeProfileId: null, sharedHouseholdCode: null, deletedProfileIds: [],
         mediaTransitions: {}, collectionOrders: {}, collectionPosters: {}, dismissedSuggestions: [],
+        hasSeenOnboarding: false,
         challenge: { name: "Watch Challenge", endDate: "", endGoalId: null, endGoalTitle: "", endGoalPoster: "", endGoalDate: "", saved: false, viewMode: "list", updatedAt: "", items: [] },
         globalScope: "all",
         randomType: "all", randomSource: "backlog", randomScope: "all", insightsScope: "household",
@@ -3746,6 +3773,7 @@
           clearInterval(pollTimer);
           pollTimer = setInterval(() => sync.pull(true), 25000);
           ui.applyAll(false);
+          if (!state.hasSeenOnboarding) onboarding.open(false);
         },
         async signOut() {
           clearTimeout(syncDebounceTimer); clearInterval(pollTimer);
@@ -3762,6 +3790,7 @@
           state = loadLocal(CONFIG.STORAGE_GUEST) || loadLocal(CONFIG.STORAGE_LEGACY) || state;
           ui.applyAll(false);
           ui.toast("Running in Local Storage Mode.", "info");
+          if (!state.hasSeenOnboarding) onboarding.open(false);
         }
       };
 
@@ -6698,6 +6727,42 @@
         }
       };
 
+      // --- 9.13b FIRST-TIME WELCOME GUIDE ---
+      const onboarding = {
+        step: 0,
+        steps: [
+          { icon: "fa-solid fa-users", title: "Household & Private Watchlists", desc: "Use the top-right scope selector to switch between Household (shared with everyone) and Private (just for you). Keep your Backlog, Library, and Watched Vault cleanly separated." },
+          { icon: "fa-solid fa-bolt", title: "Quick Auto-Fill & Collections", desc: "Add movies or TV shows in seconds with TMDB + OMDb auto-fill. Group franchises into custom-ordered Collections, track Upcoming Releases, or import lists with Mass Upload." },
+          { icon: "fa-solid fa-shuffle", title: "Randomizer & Episode Tracking", desc: "Can't decide what to watch? Spin the Randomizer by type, source, watchlist, or genre. Open any TV show to check off watched seasons and individual episodes." },
+          { icon: "fa-solid fa-cloud-check", title: "Cloud Sync, Insights & Extras", desc: "Sign in to sync across devices and share your household with an invite code. Explore your viewing stats in Insights, and toggle Grimmlock's View or Catch-Up Challenge in Settings." }
+        ],
+        open(force = false) {
+          if (!force && state.hasSeenOnboarding) return;
+          onboarding.step = 0;
+          onboarding.render();
+          document.getElementById("onboardingModal")?.classList.add("open");
+        },
+        render() {
+          const s = onboarding.steps[onboarding.step];
+          if (!s) return;
+          document.getElementById("onboardingStepIcon").innerHTML = `<i class="${s.icon}"></i>`;
+          document.getElementById("onboardingStepKicker").textContent = `Step ${onboarding.step + 1} of ${onboarding.steps.length}`;
+          document.getElementById("onboardingStepTitle").textContent = s.title;
+          document.getElementById("onboardingStepDesc").textContent = s.desc;
+          document.getElementById("onboardingStepDots").innerHTML = onboarding.steps
+            .map((_, i) => `<span style="width:${i === onboarding.step ? 22 : 8}px;height:8px;border-radius:99px;background:${i === onboarding.step ? 'var(--accent)' : 'var(--border-strong)'};transition:all 0.2s;"></span>`).join("");
+          document.getElementById("btnOnboardingPrev").style.visibility = onboarding.step === 0 ? "hidden" : "visible";
+          document.getElementById("btnOnboardingNext").innerHTML = onboarding.step === onboarding.steps.length - 1 ? `Get Started` : `Next`;
+        },
+        prev() { if (onboarding.step > 0) { onboarding.step--; onboarding.render(); } },
+        next() { if (onboarding.step < onboarding.steps.length - 1) { onboarding.step++; onboarding.render(); } else onboarding.finish(); },
+        finish() {
+          state.hasSeenOnboarding = true;
+          saveLocal(false, true);
+          modals.close("onboardingModal");
+        }
+      };
+
       // --- 9.14 BOOTSTRAP & GLOBAL LISTENERS ---
       async function init() {
         setTimeout(ui.dismissSplash, 2400);
@@ -6749,7 +6814,7 @@
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
       else init();
 
-      return { ui, api, auth, sync, randomizer, media, modals, bulk, importer, profile, settings, challenge, render, findItemById };
+      return { ui, api, auth, sync, randomizer, media, modals, bulk, importer, profile, settings, challenge, onboarding, render, findItemById };
     })();
   </script>
 </body>
