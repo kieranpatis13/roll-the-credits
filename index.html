@@ -3430,6 +3430,19 @@
             (d.imdbRating && d.imdbRating !== "N/A") ? d.imdbRating : "",
             (rtObj?.Value && rtObj.Value !== "N/A") ? rtObj.Value : ""
           );
+          if (d.Rated && d.Rated !== "N/A") {
+            const ageSel = document.getElementById("mediaInputAge");
+            const rRaw = String(d.Rated).trim().toUpperCase();
+            const mapByCountry = {
+              uk: { "G": "U", "TV-G": "U", "TV-Y": "U", "TV-Y7": "PG", "PG": "PG", "TV-PG": "PG", "PG-13": "12A", "TV-14": "15", "R": "15", "TV-MA": "18", "NC-17": "18", "X": "18" },
+              us: { "U": "G", "PG": "PG", "12": "PG-13", "12A": "PG-13", "15": "R", "18": "NC-17", "TV-Y": "G", "TV-G": "G", "TV-PG": "PG", "TV-14": "PG-13", "TV-MA": "R" },
+              ca: { "U": "G", "G": "G", "PG": "PG", "PG-13": "14A", "12A": "PG", "15": "14A", "R": "18A", "TV-MA": "18A", "NC-17": "18A" },
+              au: { "U": "G", "G": "G", "PG": "PG", "PG-13": "M", "12A": "M", "15": "MA15+", "R": "MA15+", "TV-MA": "R18+", "NC-17": "R18+" }
+            };
+            const cmap = mapByCountry[(state.settingsCountry || "uk").toLowerCase()] || mapByCountry.uk;
+            const mappedAge = cmap[rRaw] || rRaw;
+            if (ageSel && Array.from(ageSel.options).some(o => o.value === mappedAge)) ageSel.value = mappedAge;
+          }
           media.setGenres((d.Genre || "Drama").split(",").map(normalizeGenre));
           const plats = await api.fetchPlatforms(d.imdbID, d.Title, extractYear(d.Year), isTv ? "TV Show" : "Movie");
           media.setPlatforms(plats);
@@ -4105,7 +4118,34 @@
             return true;
           });
           if (!pool.length) return ui.toast("No matching titles found for those filters!", "info");
-          const winner = pool[Math.floor(Math.random() * pool.length)];
+
+          // Group matching collection titles so rolling a collection always picks its current #1 entry
+          const collectionGroups = new Map();
+          const candidates = [];
+          pool.forEach(item => {
+            const ck = colKey(item.collection);
+            if (!ck) {
+              candidates.push(item);
+              return;
+            }
+            if (!collectionGroups.has(ck)) {
+              collectionGroups.set(ck, []);
+              candidates.push({ __collectionKey: ck });
+            }
+            collectionGroups.get(ck).push(item);
+          });
+
+          const rawPick = state.randomType === "Collection"
+            ? (() => {
+                const keys = Array.from(collectionGroups.keys());
+                return { __collectionKey: keys[Math.floor(Math.random() * keys.length)] };
+              })()
+            : candidates[Math.floor(Math.random() * candidates.length)];
+
+          const winner = rawPick.__collectionKey
+            ? sortCollectionItems(collectionGroups.get(rawPick.__collectionKey), rawPick.__collectionKey)[0]
+            : rawPick;
+
           clearInterval(spinInterval); clearTimeout(spinTimeout);
 
           const ph = document.getElementById("roulettePlaceholder");
@@ -4629,6 +4669,27 @@
           document.getElementById("infoYear").textContent = item.year || "";
           document.getElementById("infoAge").textContent = item.age || "12A";
           document.getElementById("infoType").textContent = item.isCollection ? "Collection" : (item.type || "Movie");
+          const imdbPill = document.getElementById("infoImdbScorePill");
+          if (imdbPill) {
+            if (item.imdbRating && item.imdbRating !== "N/A") {
+              imdbPill.innerHTML = `<i class="fa-brands fa-imdb" style="font-size:13px;"></i> ${esc(item.imdbRating)}`;
+              imdbPill.style.display = "inline-flex";
+            } else {
+              imdbPill.style.display = "none";
+            }
+          }
+          const rtPill = document.getElementById("infoRottenTomatoesPill");
+          if (rtPill) {
+            if (item.rtScore && item.rtScore !== "N/A") {
+              const pct = parseInt(item.rtScore, 10);
+              const isRotten = !isNaN(pct) && pct < 60;
+              rtPill.className = `pv-rt-pill${isRotten ? " rotten" : ""}`;
+              rtPill.innerHTML = `<i class="fa-solid ${isRotten ? "fa-splat" : "fa-tomato"}"></i> RT ${esc(item.rtScore)}`;
+              rtPill.style.display = "inline-flex";
+            } else {
+              rtPill.style.display = "none";
+            }
+          }
           document.getElementById("infoDesc").textContent = item.desc || (item.isCollection ? "Ordered collection." : "No synopsis available.");
           document.getElementById("infoGenres").innerHTML = (Array.isArray(item.genres) ? item.genres : []).map(g => `<span class="pv-genre-pill">${esc(g)}</span>`).join("");
           document.getElementById("infoPlatformsList").innerHTML = platformBadgesHTML(item.platforms) || `<span style="font-size:12px;color:#93a0b5;">No platforms tagged</span>`;
