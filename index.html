@@ -531,7 +531,7 @@
     .platform-badge.itvx { background: rgba(208, 255, 0, 0.14); color: #d4ff33; border-color: rgba(208, 255, 0, 0.4); }
     .platform-badge.channel4 { background: rgba(114, 241, 184, 0.14); color: #72f1b8; border-color: rgba(114, 241, 184, 0.4); }
     .platform-badge.my5 { background: rgba(0, 212, 255, 0.14); color: #5ce1e6; border-color: rgba(0, 212, 255, 0.4); }
-    .platform-badge.skygo { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); }
+    .platform-badge.nowtv { background: rgba(0, 200, 120, 0.16); color: #4ade80; border-color: rgba(0, 200, 120, 0.42); }
     .platform-badge.discoveryplus { background: rgba(37, 99, 235, 0.18); color: #60a5fa; border-color: rgba(37, 99, 235, 0.45); }
     .platform-badge.mubi { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
 
@@ -1608,7 +1608,7 @@
                 <option value="Netflix">Netflix</option><option value="Disney+">Disney+</option><option value="Prime Video">Prime Video</option>
                 <option value="Apple TV+">Apple TV+</option><option value="HBO Max">HBO Max</option><option value="BBC iPlayer">BBC iPlayer</option>
                 <option value="ITVX">ITVX</option><option value="Channel 4">Channel 4</option><option value="My5">My5</option>
-                <option value="Sky Go">Sky Go</option><option value="Discovery+">Discovery+</option><option value="MUBI">MUBI</option>
+                <option value="NOW TV">NOW TV</option><option value="Discovery+">Discovery+</option><option value="MUBI">MUBI</option>
                 <option value="Paramount+">Paramount+</option><option value="Crunchyroll">Crunchyroll</option>
               </select>
             </div>
@@ -1688,7 +1688,7 @@
                 <option value="Netflix">Netflix</option><option value="Disney+">Disney+</option><option value="Prime Video">Prime Video</option>
                 <option value="Apple TV+">Apple TV+</option><option value="HBO Max">HBO Max</option><option value="BBC iPlayer">BBC iPlayer</option>
                 <option value="ITVX">ITVX</option><option value="Channel 4">Channel 4</option><option value="My5">My5</option>
-                <option value="Sky Go">Sky Go</option><option value="Discovery+">Discovery+</option><option value="MUBI">MUBI</option>
+                <option value="NOW TV">NOW TV</option><option value="Discovery+">Discovery+</option><option value="MUBI">MUBI</option>
                 <option value="Paramount+">Paramount+</option><option value="Crunchyroll">Crunchyroll</option>
               </select>
             </div>
@@ -2632,7 +2632,7 @@
         OMDB_TTL: 7 * 24 * 60 * 60 * 1000,
         PLATFORMS: [
           "Netflix", "Disney+", "Prime Video", "Apple TV+", "HBO Max",
-          "BBC iPlayer", "ITVX", "Channel 4", "My5", "Sky Go",
+          "BBC iPlayer", "ITVX", "Channel 4", "My5", "NOW TV",
           "Discovery+", "MUBI", "Paramount+", "Crunchyroll", "Cinema"
         ],
         GENRES: [
@@ -2720,7 +2720,7 @@
         if (n.includes("itvx") || n === "itv") return "ITVX";
         if (n.includes("channel 4") || n === "all 4") return "Channel 4";
         if (n === "my5" || n.includes("channel 5")) return "My5";
-        if (n.includes("sky go") || n.includes("sky cinema")) return "Sky Go";
+        if (n.includes("now tv") || n === "now" || n.includes("sky go") || n.includes("sky cinema")) return "NOW TV";
         if (n.includes("discovery")) return "Discovery+";
         if (n.includes("mubi")) return "MUBI";
         if (n.includes("paramount")) return "Paramount+";
@@ -2765,14 +2765,14 @@
 
       const platformBadgesHTML = (platforms) => {
         if (state.settingsHidePlatforms) return "";
-        const list = (Array.isArray(platforms) ? platforms : []).filter(p => p && p !== "NOW");
+        const list = Array.from(new Set((Array.isArray(platforms) ? platforms : []).filter(Boolean).map(p => (p === "Sky Go" || p === "NOW") ? "NOW TV" : p)));
         if (!list.length) return "";
         const styles = {
           "Netflix": ["netflix", "fa-solid fa-n"], "Disney+": ["disney", "fa-solid fa-sparkles"],
           "Prime Video": ["prime", "fa-brands fa-amazon"], "Apple TV+": ["appletv", "fa-brands fa-apple"],
           "HBO Max": ["hbomax", "fa-solid fa-crown"], "BBC iPlayer": ["bbciplayer", "fa-solid fa-tv"],
           "ITVX": ["itvx", "fa-solid fa-play"], "Channel 4": ["channel4", "fa-solid fa-4"],
-          "My5": ["my5", "fa-solid fa-5"], "Sky Go": ["skygo", "fa-solid fa-cloud"],
+          "My5": ["my5", "fa-solid fa-5"], "NOW TV": ["nowtv", "fa-solid fa-circle-play"],
           "Discovery+": ["discoveryplus", "fa-solid fa-compass"], "MUBI": ["mubi", "fa-solid fa-film"],
           "Paramount+": ["paramount", "fa-solid fa-mountain"], "Crunchyroll": ["crunchyroll", "fa-solid fa-dragon"],
           "Cinema": ["cinema", "fa-solid fa-ticket"]
