@@ -6492,6 +6492,10 @@
 
         const ratingBadge = isWatched && col._avgRating > 0 ? `<div class="media-rating-overlay">Avg ${fmtRating(col._avgRating)}/10 <i class="fa-solid fa-star"></i></div>` : "";
         const nextTitle = col.items[0]?.title || "";
+        const jfCount = col.items.filter(i => Boolean(i.onJellyfin)).length;
+        const jellyfinBadge = (state.settingsShowJellyfinBadge && jfCount > 0)
+          ? `<div class="jellyfin-home-pill">${jellyfinSvg} Jellyfin${jfCount < col.items.length ? ` • ${jfCount}/${col.items.length}` : ""}</div>`
+          : "";
         card.innerHTML = `
           <div class="media-poster-wrapper">
             ${showCheck ? `<div class="card-select-checkbox">${isSelected ? '<i class="fa-solid fa-check"></i>' : ''}</div>` : ""}
@@ -6503,6 +6507,7 @@
           <div class="media-card-info">
             <div>
               <h4 class="media-title">${esc(col.title)}</h4>
+              ${jellyfinBadge}
               <div class="media-meta-row"><span>${esc(col.year || "")}</span><span>${col.items.length} Title${col.items.length === 1 ? "" : "s"}</span></div>
               ${nextTitle ? `<div style="font-size:11px;color:var(--accent);font-weight:600;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><i class="fa-solid fa-forward-step" style="font-size:10px;"></i> ${isWatched ? "Latest" : "Next"}: ${esc(nextTitle)}</div>` : ""}
               <div class="media-genres">${esc((col.genres || []).join(", "))}</div>
