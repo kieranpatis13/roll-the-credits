@@ -1626,6 +1626,13 @@
                 <option value="Paramount+">Paramount+</option><option value="Crunchyroll">Crunchyroll</option>
               </select>
             </div>
+            <div class="form-field" id="libraryFilterServerWrap" style="display:none;"><label>Home Server</label>
+              <select id="libraryFilterServer" class="form-select" onchange="RTC.render.library()">
+                <option value="all">All Titles</option>
+                <option value="on">On Home Server</option>
+                <option value="off">Not on Server</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1706,6 +1713,13 @@
                 <option value="Paramount+">Paramount+</option><option value="Crunchyroll">Crunchyroll</option>
               </select>
             </div>
+            <div class="form-field" id="personalFilterServerWrap" style="display:none;"><label>Home Server</label>
+              <select id="personalFilterServer" class="form-select" onchange="RTC.render.personalLibrary()">
+                <option value="all">All Titles</option>
+                <option value="on">On Home Server</option>
+                <option value="off">Not on Server</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1770,6 +1784,13 @@
             <div class="form-field"><label>Type</label><select id="watchedFilterType" class="form-select" onchange="RTC.render.watched()"><option value="all">All Types</option><option value="Movie">Movies</option><option value="TV Show">TV Shows</option></select></div>
             <div class="form-field"><label>Collection</label><select id="watchedFilterCollection" class="form-select" onchange="RTC.render.watched()"><option value="all">All Titles &amp; Collections</option></select></div>
             <div class="form-field"><label>Genre</label><select id="watchedFilterGenre" class="form-select" onchange="RTC.render.watched()"><option value="all">All Genres</option></select></div>
+            <div class="form-field" id="watchedFilterServerWrap" style="display:none;"><label>Home Server</label>
+              <select id="watchedFilterServer" class="form-select" onchange="RTC.render.watched()">
+                <option value="all">All Titles</option>
+                <option value="on">On Home Server</option>
+                <option value="off">Not on Server</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -3310,6 +3331,11 @@
           ["libraryFilterPlatform", "personalFilterPlatform"].forEach(id => {
             const platFilterField = document.getElementById(id)?.closest(".form-field");
             if (platFilterField) platFilterField.style.display = hidePlats ? "none" : "flex";
+          });
+          const showJfFilter = Boolean(state.settingsShowJellyfinBadge);
+          ["libraryFilterServerWrap", "personalFilterServerWrap", "watchedFilterServerWrap"].forEach(id => {
+            const wrap = document.getElementById(id);
+            if (wrap) wrap.style.display = showJfFilter ? "flex" : "none";
           });
           settings.syncInputs();
           profile.renderSwitcher();
@@ -6545,12 +6571,10 @@
           });
           const cOpts = `<option value="all">All Titles &amp; Collections</option><option value="collections-only">Collections Only</option><option value="standalone-only">Standalone Only</option>${cols.map(c => `<option value="col:${esc(colKey(c))}">${esc(c)} Collection</option>`).join("")}`;
           ["libraryFilterCollection", "personalFilterCollection", "watchedFilterCollection"].forEach(id => { const el = document.getElementById(id); if (el) { const prev = el.value; el.innerHTML = cOpts; if (Array.from(el.options).some(o => o.value === prev)) el.value = prev; } });
-          const cSel = document.getElementById("mediaInputCollectionSelect");
-          if (cSel) cSel.innerHTML = `<option value="">None (Standalone)</option>${cols.map(c => `<option value="${esc(c)}">${esc(c)} Collection</option>`).join("")}<option value="__new__">+ Create New Collection...</option>`;
         },
-        resetLibraryFilters() { ["libraryFilterType", "libraryFilterCollection", "libraryFilterGenre", "libraryFilterPlatform"].forEach(id => document.getElementById(id).value = "all"); render.library(); },
-        resetPersonalFilters() { ["personalFilterType", "personalFilterCollection", "personalFilterGenre", "personalFilterPlatform"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "all"; }); render.personalLibrary(); },
-        resetWatchedFilters() { ["watchedFilterType", "watchedFilterCollection", "watchedFilterGenre"].forEach(id => document.getElementById(id).value = "all"); render.watched(); },
+        resetLibraryFilters() { ["libraryFilterType", "libraryFilterCollection", "libraryFilterGenre", "libraryFilterPlatform", "libraryFilterServer"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "all"; }); render.library(); },
+        resetPersonalFilters() { ["personalFilterType", "personalFilterCollection", "personalFilterGenre", "personalFilterPlatform", "personalFilterServer"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "all"; }); render.personalLibrary(); },
+        resetWatchedFilters() { ["watchedFilterType", "watchedFilterCollection", "watchedFilterGenre", "watchedFilterServer"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "all"; }); render.watched(); },
         library() {
           const c = document.getElementById("libraryContainer"); if (!c) return;
           const q = (document.getElementById("librarySearch")?.value || "").toLowerCase();
@@ -6558,10 +6582,11 @@
           const col = document.getElementById("libraryFilterCollection")?.value || "all";
           const genre = document.getElementById("libraryFilterGenre")?.value || "all";
           const plat = document.getElementById("libraryFilterPlatform")?.value || "all";
+          const server = document.getElementById("libraryFilterServer")?.value || "all";
           const scope = document.getElementById("libraryFilterScope")?.value || "all";
           const sort = document.getElementById("librarySortBy")?.value || "title-asc";
 
-          const activeFilters = [type !== "all", col !== "all", genre !== "all", !state.settingsHidePlatforms && plat !== "all"].filter(Boolean).length;
+          const activeFilters = [type !== "all", col !== "all", genre !== "all", !state.settingsHidePlatforms && plat !== "all", state.settingsShowJellyfinBadge && server !== "all"].filter(Boolean).length;
           const fBadge = document.getElementById("libraryActiveFilterBadge");
           const resetBtn = document.getElementById("btnResetLibraryFilters");
           if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
@@ -6576,6 +6601,8 @@
             if (col.startsWith("col:") && colKey(i.collection) !== col.slice(4)) return false;
             if (genre !== "all" && !(i.genres || []).includes(genre)) return false;
             if (!state.settingsHidePlatforms && plat !== "all" && !(i.platforms || []).includes(plat)) return false;
+            if (state.settingsShowJellyfinBadge && server === "on" && !i.onJellyfin) return false;
+            if (state.settingsShowJellyfinBadge && server === "off" && i.onJellyfin) return false;
             if (scope !== "all" && (i.scope || "household") !== scope) return false;
             return true;
           }).sort((a, b) => sort === "title-desc" ? b.title.localeCompare(a.title) : (sort === "year-desc" ? (Number(b.year) || 0) - (Number(a.year) || 0) : (sort === "year-asc" ? (Number(a.year) || 0) - (Number(b.year) || 0) : a.title.localeCompare(b.title))));
@@ -6598,9 +6625,10 @@
           const col = document.getElementById("personalFilterCollection")?.value || "all";
           const genre = document.getElementById("personalFilterGenre")?.value || "all";
           const plat = document.getElementById("personalFilterPlatform")?.value || "all";
+          const server = document.getElementById("personalFilterServer")?.value || "all";
           const sort = document.getElementById("personalLibrarySortBy")?.value || "title-asc";
 
-          const activeFilters = [type !== "all", col !== "all", genre !== "all", !state.settingsHidePlatforms && plat !== "all"].filter(Boolean).length;
+          const activeFilters = [type !== "all", col !== "all", genre !== "all", !state.settingsHidePlatforms && plat !== "all", state.settingsShowJellyfinBadge && server !== "all"].filter(Boolean).length;
           const fBadge = document.getElementById("personalActiveFilterBadge");
           const resetBtn = document.getElementById("btnResetPersonalFilters");
           if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
@@ -6615,6 +6643,8 @@
             if (col.startsWith("col:") && colKey(i.collection) !== col.slice(4)) return false;
             if (genre !== "all" && !(i.genres || []).includes(genre)) return false;
             if (!state.settingsHidePlatforms && plat !== "all" && !(i.platforms || []).includes(plat)) return false;
+            if (state.settingsShowJellyfinBadge && server === "on" && !i.onJellyfin) return false;
+            if (state.settingsShowJellyfinBadge && server === "off" && i.onJellyfin) return false;
             if (q && !`${i.title} ${i.collection || ""} ${(i.genres || []).join(" ")}`.toLowerCase().includes(q)) return false;
             return true;
           }).sort((a, b) => sort === "title-desc" ? b.title.localeCompare(a.title) : (sort === "year-desc" ? (Number(extractYear(b.year)) || 0) - (Number(extractYear(a.year)) || 0) : (sort === "year-asc" ? (Number(extractYear(a.year)) || 0) - (Number(extractYear(b.year)) || 0) : a.title.localeCompare(b.title))));
@@ -6633,10 +6663,11 @@
           const type = document.getElementById("watchedFilterType")?.value || "all";
           const col = document.getElementById("watchedFilterCollection")?.value || "all";
           const genre = document.getElementById("watchedFilterGenre")?.value || "all";
+          const server = document.getElementById("watchedFilterServer")?.value || "all";
           const scope = document.getElementById("watchedFilterScope")?.value || "all";
           const sort = document.getElementById("watchedSortBy")?.value || "rating-desc";
 
-          const activeFilters = [type !== "all", col !== "all", genre !== "all"].filter(Boolean).length;
+          const activeFilters = [type !== "all", col !== "all", genre !== "all", state.settingsShowJellyfinBadge && server !== "all"].filter(Boolean).length;
           const fBadge = document.getElementById("watchedActiveFilterBadge");
           const resetBtn = document.getElementById("btnResetWatchedFilters");
           if (fBadge) { fBadge.textContent = String(activeFilters); fBadge.style.display = activeFilters ? "inline-flex" : "none"; }
@@ -6650,6 +6681,8 @@
             if (col === "standalone-only" && colKey(i.collection)) return false;
             if (col.startsWith("col:") && colKey(i.collection) !== col.slice(4)) return false;
             if (genre !== "all" && !(i.genres || []).includes(genre)) return false;
+            if (state.settingsShowJellyfinBadge && server === "on" && !i.onJellyfin) return false;
+            if (state.settingsShowJellyfinBadge && server === "off" && i.onJellyfin) return false;
             if (scope === "household" && !i.hasHouseholdScope) return false;
             if (scope === "private" && i.hasHouseholdScope) return false;
             return true;
