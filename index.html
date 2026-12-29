@@ -2274,6 +2274,7 @@
     <button type="button" class="btn btn-accent" id="btnBulkCollection" onclick="RTC.bulk.openCollectionModal()"><i class="fa-solid fa-layer-group"></i> Collection</button>
     <button type="button" class="btn btn-secondary" id="btnBulkShare" onclick="RTC.bulk.setVisibility('household')"><i class="fa-solid fa-users"></i> Share</button>
     <button type="button" class="btn btn-secondary" id="btnBulkPrivate" onclick="RTC.bulk.setVisibility('private')"><i class="fa-solid fa-lock"></i> Private</button>
+    <button type="button" class="btn btn-secondary" id="btnBulkJellyfin" onclick="RTC.bulk.toggleJellyfin()" title="Toggle Available on Jellyfin Home Server" style="border-color:rgba(170,92,195,0.45);"><svg viewBox="0 0 24 24" width="13" height="13" style="flex-shrink:0;" aria-hidden="true"><path fill="#a78bfa" d="M12 2.2c-2.6 0-9.6 12.7-8.3 15.3 1.3 2.6 15.3 2.6 16.6 0C21.6 14.9 14.6 2.2 12 2.2zm0 5.1c1.3 0 5.1 6.8 4.4 8.2-.7 1.4-8.1 1.4-8.8 0-.7-1.4 3.1-8.2 4.4-8.2zm0 3.2c-.6 0-2.1 2.7-1.8 3.3.3.6 3.3.6 3.6 0 .3-.6-1.2-3.3-1.8-3.3z"/></svg> Home Server</button>
     <button type="button" class="btn btn-secondary" id="btnBulkToBacklog" onclick="RTC.bulk.moveWatchedToBacklog()" style="display:none;"><i class="fa-solid fa-rotate-left"></i> To Backlog</button>
     <button type="button" class="btn btn-secondary" id="btnBulkWatched" onclick="RTC.bulk.openRateModal()"><i class="fa-solid fa-circle-check"></i> Watched</button>
     <button type="button" class="btn btn-danger-soft" id="btnBulkDelete" onclick="RTC.bulk.requestDelete()"><i class="fa-solid fa-trash-can"></i> Delete</button>
@@ -4946,6 +4947,24 @@
         setVisibility(scope) {
           bulk.selected.forEach(id => { const item = findItemById(id); if (item) item.scope = scope; });
           saveLocal(false, true); bulk.toggleMode(null, false); ui.toast(`Updated visibility to ${scope}.`, "success");
+        },
+        toggleJellyfin() {
+          if (!bulk.selected.size) return ui.toast("Select titles first.", "info");
+          const items = Array.from(bulk.selected).map(findItemById).filter(Boolean);
+          if (!items.length) return;
+          const allOn = items.every(i => Boolean(i.onJellyfin));
+          const nextState = !allOn;
+          const now = new Date().toISOString();
+          items.forEach(i => { i.onJellyfin = nextState; i.updatedAt = now; });
+          saveLocal(false, true);
+          bulk.toggleMode(null, false);
+          ui.applyAll(true);
+          ui.toast(
+            nextState
+              ? `Marked ${items.length} title${items.length === 1 ? "" : "s"} as on Jellyfin Home Server.`
+              : `Removed Jellyfin Home Server badge from ${items.length} title${items.length === 1 ? "" : "s"}.`,
+            "success"
+          );
         },
         moveWatchedToBacklog() { bulk.selected.forEach(id => media.moveToBacklog(id)); bulk.toggleMode(null, false); },
         openCollectionModal() {
