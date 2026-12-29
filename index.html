@@ -534,6 +534,20 @@
     .platform-badge.nowtv { background: rgba(0, 200, 120, 0.16); color: #4ade80; border-color: rgba(0, 200, 120, 0.42); }
     .platform-badge.discoveryplus { background: rgba(37, 99, 235, 0.18); color: #60a5fa; border-color: rgba(37, 99, 235, 0.45); }
     .platform-badge.mubi { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
+    .jellyfin-badge {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.3px;
+      background: linear-gradient(135deg, rgba(170, 92, 195, 0.24), rgba(0, 164, 220, 0.22));
+      color: #d8b4fe; border: 1px solid rgba(170, 92, 195, 0.55);
+    }
+    .jellyfin-badge svg { width: 11px; height: 11px; flex-shrink: 0; }
+    .jellyfin-home-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800;
+      padding: 2px 8px; border-radius: var(--r-full); margin-bottom: 5px;
+      background: linear-gradient(135deg, rgba(170, 92, 195, 0.22), rgba(0, 164, 220, 0.2));
+      color: #d8b4fe; border: 1px solid rgba(170, 92, 195, 0.55);
+    }
+    .jellyfin-home-pill svg { width: 11px; height: 11px; flex-shrink: 0; }
 
     /* =====================================================================
        6. RANDOMIZER, INSIGHTS, PROFILES & SETTINGS
@@ -2129,6 +2143,22 @@
                     <span style="display:block; font-size:11.5px; color:var(--text-muted);">Hides streaming platform badges, filters &amp; refresh controls — ideal for self-hosted media servers.</span>
                   </span>
                 </label>
+                <label class="checkbox-label form-grid-full" style="background:linear-gradient(135deg,rgba(170,92,195,0.08),rgba(0,164,220,0.08)); border:1px solid rgba(170,92,195,0.38); padding:12px; border-radius:var(--r-md);">
+                  <input type="checkbox" id="settingsShowJellyfinBadge" onchange="RTC.settings.save()">
+                  <svg viewBox="0 0 24 24" width="22" height="22" style="flex-shrink:0;" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="jfGradSettings" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#aa5cc3"/>
+                        <stop offset="100%" stop-color="#00a4dc"/>
+                      </linearGradient>
+                    </defs>
+                    <path fill="url(#jfGradSettings)" d="M12 2.2c-2.6 0-9.6 12.7-8.3 15.3 1.3 2.6 15.3 2.6 16.6 0C21.6 14.9 14.6 2.2 12 2.2zm0 5.1c1.3 0 5.1 6.8 4.4 8.2-.7 1.4-8.1 1.4-8.8 0-.7-1.4 3.1-8.2 4.4-8.2zm0 3.2c-.6 0-2.1 2.7-1.8 3.3.3.6 3.3.6 3.6 0 .3-.6-1.2-3.3-1.8-3.3z"/>
+                  </svg>
+                  <span>
+                    <strong>Show Jellyfin Home Server Badge</strong>
+                    <span style="display:block; font-size:11.5px; color:var(--text-muted);">Displays a Jellyfin icon on titles marked as available on your home server (works even when streaming platforms are hidden).</span>
+                  </span>
+                </label>
                 <div class="form-field form-grid-full">
                   <label for="settingsCustomServerUrl">Custom Media Server URL (Optional)</label>
                   <input type="url" id="settingsCustomServerUrl" class="form-input" placeholder="e.g. https://plex.yourdomain.com or http://192.168.1.50:8096" onchange="RTC.settings.save()">
@@ -2353,6 +2383,13 @@
           <div class="add-media-section-card">
             <h4 class="add-media-section-heading"><i class="fa-solid fa-tv"></i> Where to Watch</h4>
             <div class="checkbox-grid" id="modalPlatformsGrid"></div>
+            <label class="checkbox-label" style="margin-top:4px; background:linear-gradient(135deg,rgba(170,92,195,0.08),rgba(0,164,220,0.08)); border-color:rgba(170,92,195,0.4);">
+              <input type="checkbox" id="mediaInputOnJellyfin">
+              <svg viewBox="0 0 24 24" width="16" height="16" style="flex-shrink:0;" aria-hidden="true">
+                <path fill="#a78bfa" d="M12 2.2c-2.6 0-9.6 12.7-8.3 15.3 1.3 2.6 15.3 2.6 16.6 0C21.6 14.9 14.6 2.2 12 2.2zm0 5.1c1.3 0 5.1 6.8 4.4 8.2-.7 1.4-8.1 1.4-8.8 0-.7-1.4 3.1-8.2 4.4-8.2zm0 3.2c-.6 0-2.1 2.7-1.8 3.3.3.6 3.3.6 3.6 0 .3-.6-1.2-3.3-1.8-3.3z"/>
+              </svg>
+              <span>Available on Jellyfin Home Server</span>
+            </label>
           </div>
 
           <div class="modal-footer" style="padding:12px 0 0 0; justify-content:space-between;">
@@ -2657,7 +2694,7 @@
         settingsRandomizerMaxRuntime: "all", settingsRandomizerExcludeWatching: false,
         settingsCardDensity: "standard",
         settingsTheme: "dark", settingsGrimmlockView: false, settingsGrimmlockEpRuntime: 45,
-        settingsHidePlatforms: false, settingsCustomServerUrl: "", settingsTpdbApiKey: "",
+        settingsHidePlatforms: false, settingsShowJellyfinBadge: false, settingsCustomServerUrl: "", settingsTpdbApiKey: "",
         accountUserId: null, accountEmail: null
       });
 
@@ -2762,7 +2799,7 @@
         const months = Math.max(1, Math.round(diffDays / 30));
         return { label: `In ${months} month${months === 1 ? "" : "s"}`, cls: "", icon: "fa-hourglass-half", formatted, diffDays };
       };
-
+      const jellyfinSvg = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2c-2.6 0-9.6 12.7-8.3 15.3 1.3 2.6 15.3 2.6 16.6 0C21.6 14.9 14.6 2.2 12 2.2zm0 5.1c1.3 0 5.1 6.8 4.4 8.2-.7 1.4-8.1 1.4-8.8 0-.7-1.4 3.1-8.2 4.4-8.2zm0 3.2c-.6 0-2.1 2.7-1.8 3.3.3.6 3.3.6 3.6 0 .3-.6-1.2-3.3-1.8-3.3z"/></svg>`;
       const platformBadgesHTML = (platforms) => {
         if (state.settingsHidePlatforms) return "";
         const list = Array.from(new Set((Array.isArray(platforms) ? platforms : []).filter(Boolean).map(p => (p === "Sky Go" || p === "NOW") ? "NOW TV" : p)));
@@ -4325,12 +4362,16 @@
             document.getElementById("mediaInputUkRelease").value = editItem.ukReleaseDate || "";
             document.getElementById("mediaInputUpcomingSeason").value = editItem.upcomingSeason || "";
             document.getElementById("mediaInputCollection").value = colDisplay(editItem.collection);
+            const jfCb = document.getElementById("mediaInputOnJellyfin");
+            if (jfCb) jfCb.checked = Boolean(editItem.onJellyfin);
             media.setPreviewRatings(editItem.imdbRating || "", editItem.rtScore || "");
             media.setGenres(Array.isArray(editItem.genres) ? editItem.genres : String(editItem.genres || "").split(","));
             media.setPlatforms(editItem.platforms || []);
           } else {
             document.getElementById("addMediaModalTitle").innerHTML = `<i class="fa-solid fa-film"></i> ${modalMode === "upcoming" ? "Add Upcoming Release" : "Add Title"}`;
             document.getElementById("mediaInputScope").value = state.settingsDefaultVisibility === "private" ? "private" : "household";
+            const jfCb = document.getElementById("mediaInputOnJellyfin");
+            if (jfCb) jfCb.checked = false;
             media.setPreviewRatings("", "");
             media.setGenres([]);
             media.setPlatforms(modalMode === "upcoming" ? ["Cinema"] : []);
@@ -4364,6 +4405,7 @@
             rtScore: previewRtScore || "",
             collection: colDisplay(document.getElementById("mediaInputCollection").value),
             platforms: media.getPlatforms("platformOption"),
+            onJellyfin: Boolean(document.getElementById("mediaInputOnJellyfin")?.checked),
             genres: modalGenres.length ? [...modalGenres] : ["Drama"],
             seriesStartDate: document.getElementById("mediaInputSeriesStart").value.trim(),
             seriesEndDate: document.getElementById("mediaInputSeriesEnd").value.trim(),
@@ -5484,6 +5526,8 @@
           if (gEp) gEp.value = String(state.settingsGrimmlockEpRuntime || 45);
           const hp = document.getElementById("settingsHidePlatforms");
           if (hp) hp.checked = Boolean(state.settingsHidePlatforms);
+          const jf = document.getElementById("settingsShowJellyfinBadge");
+          if (jf) jf.checked = Boolean(state.settingsShowJellyfinBadge);
           const srv = document.getElementById("settingsCustomServerUrl");
           if (srv) srv.value = state.settingsCustomServerUrl || "";
           const tpdb = document.getElementById("settingsTpdbApiKey");
@@ -5511,6 +5555,7 @@
           const rawEp = parseInt(document.getElementById("settingsGrimmlockEpRuntime")?.value || "45", 10);
           state.settingsGrimmlockEpRuntime = (!isNaN(rawEp) && rawEp >= 5 && rawEp <= 240) ? rawEp : 45;
           state.settingsHidePlatforms = Boolean(document.getElementById("settingsHidePlatforms")?.checked);
+          state.settingsShowJellyfinBadge = Boolean(document.getElementById("settingsShowJellyfinBadge")?.checked);
           state.settingsCustomServerUrl = (document.getElementById("settingsCustomServerUrl")?.value || "").trim();
           state.settingsTpdbApiKey = (document.getElementById("settingsTpdbApiKey")?.value || "").trim();
           saveLocal(false, true);
@@ -6286,6 +6331,7 @@
           ? `<span class="card-private-lock">${item._privateSource === "rewatch" ? "REWATCH" : "BACKLOG"}</span>`
           : ((item.scope || "household") === "private" ? `<span class="card-private-lock"><i class="fa-solid fa-lock"></i></span>` : "");
         const grimm = (state.settingsGrimmlockView && item.type === "TV Show") ? `<div class="grimmlock-tv-remaining-badge"><i class="fa-solid fa-dragon"></i> ${esc(getGrimmlockTvRemainingText(item))}</div>` : "";
+        const jellyfinBadge = (state.settingsShowJellyfinBadge && item.onJellyfin) ? `<div class="jellyfin-home-pill">${jellyfinSvg} Jellyfin</div>` : "";
         const watchingLabel = getWatchingProgressLabel(item);
         const watchingBadge = watchingLabel ? `<div class="watching-now-badge"><i class="fa-solid fa-play-circle"></i> ${esc(watchingLabel)}</div>` : "";
         const countdown = isUpcoming ? getUpcomingCountdown(item.ukReleaseDate) : null;
@@ -6328,6 +6374,7 @@
             <div>
               <h4 class="media-title">${esc(item.title)}</h4>
               ${watchingBadge}
+              ${jellyfinBadge}
               ${countdownBadge}
               <div class="media-meta-row"><span>${esc(dateMeta)}</span><span>${esc(item.length || "")}</span></div>
               ${grimm}
