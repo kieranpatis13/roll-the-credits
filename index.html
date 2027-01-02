@@ -2644,6 +2644,65 @@
     </div>
   </div>
 
+  <!-- MODAL: MASS UPLOAD -->
+  <div class="modal-overlay" id="massImportModal">
+    <div class="modal-card" style="max-width:780px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-file-import" style="color:var(--accent);"></i> Mass Upload</h3>
+        <button type="button" class="btn-close-modal" onclick="RTC.modals.close('massImportModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="mass-import-section">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="massImportDestination">Destination</label>
+              <select id="massImportDestination" class="form-select" onchange="RTC.importer.setDestination(this.value)">
+                <option value="backlog">Backlog</option>
+                <option value="personal-library">Library (Rewatch)</option>
+                <option value="watched">Watched Vault</option>
+                <option value="upcoming">Upcoming Releases</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="massImportScope">Visibility</label>
+              <select id="massImportScope" class="form-select" onchange="RTC.importer.setScope(this.value)">
+                <option value="household">Household (Shared)</option>
+                <option value="private">Private (Just Me)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px;">
+            <input type="file" id="massImportFileInput" accept=".csv,.txt,.json,.xlsx,.xls" style="display:none;" onchange="RTC.importer.handleFile(event)">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('massImportFileInput').click()"><i class="fa-solid fa-upload"></i> Choose File (.csv, .txt, .json, .xlsx)</button>
+            <span id="massImportFileStatus" style="font-size:12px; color:var(--text-muted);">No file selected</span>
+            <span id="massImportProgressCounter" class="section-count-pill" style="margin-left:auto; height:28px; font-size:11px;">0 of 0 Added</span>
+          </div>
+        </div>
+
+        <div class="mass-import-section">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="filter-label"><i class="fa-solid fa-list-check" style="color:var(--accent);"></i> Queue</span>
+            <button type="button" class="btn btn-secondary" id="btnMassRepullMetadata" style="height:28px; font-size:11px;" onclick="RTC.importer.repullActiveMetadata()" disabled><i class="fa-solid fa-arrows-rotate"></i> Re-Pull Metadata</button>
+          </div>
+          <div id="massImportQueueList" class="mass-queue-list"></div>
+        </div>
+
+        <div class="mass-import-section">
+          <span class="filter-label"><i class="fa-solid fa-pen-to-square" style="color:var(--accent);"></i> Active Draft</span>
+          <div id="massImportDraftsList"></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger-soft" id="btnClearMassImport" onclick="RTC.importer.clear()" disabled><i class="fa-solid fa-trash-can"></i> Clear Queue</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" onclick="RTC.modals.close('massImportModal')">Close</button>
+          <button type="button" class="btn btn-accent" id="btnAddActiveMassAndNext" onclick="RTC.importer.addActiveAndNext()" disabled><i class="fa-solid fa-check"></i> Add &amp; Next</button>
+          <button type="button" class="btn btn-primary" id="btnAddAllRemainingMass" onclick="RTC.importer.addAll()" disabled><i class="fa-solid fa-layer-group"></i> Add All Remaining</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: FIRST-TIME WELCOME GUIDE -->
   <div class="modal-overlay" id="onboardingModal">
     <div class="modal-card" style="max-width:520px; text-align:center;">
@@ -5060,38 +5119,17 @@
         isDraftReady(d) {
           return Boolean(d && (d._metaReady || (d.year && (d.poster || d.imdb || d.desc))));
         },
-        openModal() {
-          if (!activeProfile()) return ui.switchView("profile");
-          const destEl = document.getElementById("massImportDestination");
-          const scopeEl = document.getElementById("massImportScope");
-          if (destEl) destEl.value = importer.destination;
-          if (scopeEl) {
-            importer.scope = state.settingsDefaultVisibility === "private" ? "private" : "household";
-            scopeEl.value = importer.scope;
-          }
-          document.getElementById("massImportModal").classList.add("open");
+        setDestination(dest) {
+          importer.destination = dest || "backlog";
           importer.render();
         },
-        setDestination(val) {
-          const valid = ["backlog", "personal-library", "watched", "upcoming"];
-          importer.destination = valid.includes(val) ? val : "backlog";
+        setScope(scope) {
+          importer.scope = scope === "private" ? "private" : "household";
+        },
+        selectDraft(index) {
+          if (index < 0 || index >= importer.drafts.length) return;
+          importer.idx = index;
           importer.render();
-        },
-        setScope(val) {
-          importer.scope = val === "private" ? "private" : "household";
-        },
-        renderQueue() {
-          const qList = document.getElementById("massImportQueueList");
-          if (!qList) return;
-          qList.innerHTML = importer.drafts.length
-            ? importer.drafts.map((d, i) => {
-                const ready = importer.isDraftReady(d);
-                const statusIcon = ready
-                  ? `<i class="fa-solid fa-circle-check mass-status-icon" title="Metadata ready"></i>`
-                  : `<i class="fa-regular fa-circle mass-status-icon" title="Needs metadata / review"></i>`;
-                return `<div class="mass-queue-item ${ready ? 'ready' : 'pending'} ${i === importer.idx ? 'active' : ''}" onclick="RTC.importer.idx=${i};RTC.importer.render();"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">${statusIcon}<strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#${i + 1} ${esc(d.title)}</strong></span><span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">${esc(d.type)} ${esc(d.year)}</span></div>`;
-              }).join("")
-            : `<div style="font-size:12px;color:var(--text-muted);padding:6px;">Queue is empty.</div>`;
         },
         updateDraft(field, value) {
           const cur = importer.drafts[importer.idx];
@@ -5100,15 +5138,60 @@
             cur.genres = String(value || "").split(",").map(normalizeGenre).filter(Boolean);
           } else if (field === "rating") {
             cur.rating = Math.min(10, Math.max(0.5, Number(value) || 8));
-          } else if (field === "poster") {
-            cur.poster = value;
-            const img = document.getElementById("massDraftPosterPreview");
-            if (img) { img.dataset.fallbackApplied = "false"; img.src = getPoster(normalizeUrl(value)); }
           } else {
             cur[field] = value;
           }
-          if (field === "title" || field === "type" || field === "year" || field === "poster" || field === "desc") {
-            importer.renderQueue();
+          if (field === "poster") {
+            const img = document.getElementById("massDraftPosterPreview");
+            if (img) {
+              img.dataset.fallbackApplied = "false";
+              img.src = getPoster(normalizeUrl(value));
+            }
+          }
+          importer.renderQueue();
+        },
+        renderQueue() {
+          const list = document.getElementById("massImportQueueList");
+          if (!list) return;
+          if (!importer.drafts.length) {
+            list.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px;text-align:center;">Upload a .csv, .txt, .json, or .xlsx file to populate the queue.</div>`;
+            return;
+          }
+          list.innerHTML = importer.drafts.map((d, i) => {
+            const ready = importer.isDraftReady(d);
+            const active = i === importer.idx;
+            return `<div class="mass-queue-item ${active ? "active" : ""} ${ready ? "ready" : "pending"}" onclick="RTC.importer.selectDraft(${i})">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <i class="mass-status-icon fa-solid ${ready ? "fa-circle-check" : "fa-circle-dot"}"></i>
+                <span style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(d.title || "Untitled")}</span>
+              </div>
+              <span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">${esc([d.type, extractYear(d.year)].filter(Boolean).join(" • ") || "Pending")}</span>
+            </div>`;
+          }).join("");
+        },
+        openModal() {
+          if (!activeProfile()) {
+            ui.toast("Create or select a profile first to use Mass Upload.", "info");
+            return ui.switchView("profile");
+          }
+          const modal = document.getElementById("massImportModal");
+          if (!modal) {
+            ui.toast("Mass Upload modal could not be found.", "error");
+            return;
+          }
+          try {
+            const destEl = document.getElementById("massImportDestination");
+            const scopeEl = document.getElementById("massImportScope");
+            if (destEl) destEl.value = importer.destination;
+            if (scopeEl) {
+              importer.scope = state.settingsDefaultVisibility === "private" ? "private" : "household";
+              scopeEl.value = importer.scope;
+            }
+            modal.classList.add("open");
+            importer.render();
+          } catch (err) {
+            console.error("Mass Upload open error:", err);
+            ui.toast("Could not open Mass Upload.", "error");
           }
         },
         async repullActiveMetadata() {
